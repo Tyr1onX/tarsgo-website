@@ -119,7 +119,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await wait(`JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null")?.view==="follow"&&!!${targets}.explore&&!${targets}.take`,"automatic sentry cannot be taken");
     await hit("explore");await ready();await wait(`!!${targets}.robots`,"return from sentry");
     await hit("robots");await hit("red");await hit("robot-red-2027-infantry-03");
-    await wait(`!!${targets}.take`,"selected robot can be taken");
+    await wait(`(()=>{const frame=JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null");return frame?.view==="follow"&&!frame.driving&&frame.panel===null&&!!${targets}.take})()`,"selected robot follow frame presented");
     // Reproduce the actual transition race: logical driving state changes
     // before the next frame. The still-visible return button must remain usable.
     await evaluate("window.__qaHoldWorldFrame=true");
@@ -137,15 +137,26 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await hit("territory");
     await wait('document.querySelector(".rmuc-catalog")?.innerText.includes("完整实战")',"eight-chapter catalog");
     assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li").length'),8);
-    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),1);
+    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),2);
     await screenshot("01b-world-catalog");
-    await hit("lessonStart");
+    await click('button[data-chapter="1"]');
+    for(const topic of ["intro-lineup","intro-field","intro-flow","intro-outcome"]){
+      if(topic!=="intro-lineup")await click('button[data-topic="'+topic+'"]');
+      await wait('document.querySelector("main").dataset.teachingTopic==='+JSON.stringify(topic),"intro "+topic);
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
+      await sameWorld();await screenshot("textbook-"+topic);
+      await click('button[data-world-command="resume"]');
+      await wait('document.querySelector("main").dataset.teachingFinished==="true"',"finished "+topic,120000);
+      if(topic==="intro-outcome")assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText.includes("红方胜利")'));
+      assert.deepEqual(await rows(),[]);
+    }
+    await click(".rmuc-textbook-chapter","阵地争夺");
     await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
     const topics=["field","activation","benefit","capture","contest","recovery","building","practice"];
     for(const topic of topics){
       if(topic!=="field")await click('button[data-topic="'+topic+'"]');
       await wait('document.querySelector("main")?.dataset.teachingTopic==='+JSON.stringify(topic),"textbook "+topic);
-      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article h2").length'),6);
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
       assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-nav button[aria-current=page]").length'),1);
       assert.ok(await evaluate('document.querySelector(".rmuc-textbook h1")?.innerText.startsWith("4.")'));
       assert.equal(await evaluate('!!document.querySelector(".rmuc-lesson")'),false);

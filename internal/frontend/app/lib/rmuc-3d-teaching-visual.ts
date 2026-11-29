@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {territoryStatus,zoneActivated,type Match} from "./rmuc-3d-match";
 import {ARENA_ZONES} from "./rmuc-3d-zones";
-import type {OutpostTopic} from "./rmuc-outpost-textbook";
+import type {OutpostTopic} from "./rmuc-textbook";
 import type {ArenaTerrain} from "./rmuc-3d-terrain";
 
 function label(group:THREE.Group){

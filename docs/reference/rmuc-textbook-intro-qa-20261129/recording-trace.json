@@ -1,0 +1,192 @@
+[
+  {
+    "label": "00-console",
+    "wallMs": 1441,
+    "data": {
+      "state": {
+        "touchControls": "true",
+        "territoryCompleted": "false",
+        "worldView": "first",
+        "worldMode": "explore",
+        "worldDriving": "false",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "420",
+        "worldOutpost": "1000"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1440,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": null,
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": null,
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0,
+            "font": "16px",
+            "scroll": 0,
+            "client": 0
+          },
+          ".rmul3d-crosshair": {
+            "x": 702,
+            "y": 482,
+            "w": 36,
+            "h": 36,
+            "right": 738,
+            "bottom": 518,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": null
+        },
+        "score": [],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "01-catalog",
+    "wallMs": 2145,
+    "data": {
+      "state": {
+        "touchControls": "false",
+        "territoryCompleted": "false",
+        "worldView": "first",
+        "worldMode": "explore",
+        "worldDriving": "false",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "420",
+        "worldOutpost": "1000"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1440,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": null,
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": null,
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": null,
+          ".rmul3d-crosshair": {
+            "x": 702,
+            "y": 482,
+            "w": 36,
+            "h": 36,
+            "right": 738,
+            "bottom": 518,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": {
+            "x": 470,
+            "y": 195,
+            "w": 500,
+            "h": 610,
+            "right": 970,
+            "bottom": 805,
+            "font": "16px",
+            "scroll": 498,
+            "client": 498
+          }
+        },
+        "score": [],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "read intro-lineup",
+    "wallMs": 2186,
+    "data": {
+      "title": "1.1.1 机器人阵容与编号",
+      "same": true,
+      "metrics": "当前观察对象\n全场\n地面机器人（红 / 蓝）\n4 / 4 台"
+    }
+  },
+  {
+    "label": "finished intro-lineup",
+    "wallMs": 15780,
+    "data": "当前观察对象\n全场\n地面机器人（红 / 蓝）\n4 / 4 台"
+  },
+  {
+    "label": "read intro-field",
+    "wallMs": 17604,
+    "data": {
+      "title": "1.1.2 比赛场地与主要机构",
+      "same": true,
+      "metrics": "当前观察位置\n整体战场"
+    }
+  },
+  {
+    "label": "finished intro-field",
+    "wallMs": 34210,
+    "data": "当前观察位置\n俯视全场"
+  },
+  {
+    "label": "read intro-flow",
+    "wallMs": 36030,
+    "data": {
+      "title": "1.2.1 准备、倒计时与正式比赛",
+      "same": true,
+      "metrics": "比赛阶段\n准备阶段\n比赛剩余时间\n7:00"
+    }
+  },
+  {
+    "label": "finished intro-flow",
+    "wallMs": 45586,
+    "data": "比赛阶段\n正式比赛\n比赛剩余时间\n6:55"
+  },
+  {
+    "label": "read intro-outcome",
+    "wallMs": 47408,
+    "data": {
+      "title": "1.2.2 胜负判定与结算优先级",
+      "same": true,
+      "metrics": "比赛阶段\n准备阶段\n比赛剩余时间\n0:02\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n未结束"
+    }
+  },
+  {
+    "label": "finished intro-outcome",
+    "wallMs": 50996,
+    "data": "比赛阶段\n比赛结束\n比赛剩余时间\n0:00\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n红方胜利"
+  },
+  {
+    "label": "cross chapter",
+    "wallMs": 52915,
+    "data": {
+      "title": "4.1.1 前哨站与中央高地",
+      "init": 1,
+      "same": true
+    }
+  },
+  {
+    "label": "PASS",
+    "wallMs": 54919,
+    "data": {
+      "frames": 977
+    }
+  }
+]

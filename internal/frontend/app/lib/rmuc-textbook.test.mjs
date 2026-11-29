@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {existsSync} from "node:fs";
-import {OUTPOST_POINTS,OUTPOST_RULES,OUTPOST_FIGURES,OUTPOST_FAQ,rulePage,faqUrl} from "./rmuc-outpost-textbook.ts";
+import {OUTPOST_POINTS,TEXTBOOK_POINTS,INTRO_POINTS,TEXTBOOK_RULES,TEXTBOOK_FIGURES,TEXTBOOK_FAQ,rulePage,faqUrl} from "./rmuc-textbook.ts";
 
-test("all eight textbook points use the same versioned official source index",()=>{
+test("all textbook points use the same versioned official source index",()=>{
   assert.equal(OUTPOST_POINTS.length,8);
-  for(const point of OUTPOST_POINTS){
+  assert.equal(INTRO_POINTS.length,4);
+  for(const point of TEXTBOOK_POINTS){
     assert.ok(point.rules.length>0,point.id);
     for(const id of point.rules){
-      const rule=OUTPOST_RULES[id];
+      const rule=TEXTBOOK_RULES[id];
       assert.ok(rule.text&&rule.clause,point.id);
       assert.ok(rulePage(rule.page).endsWith("#page="+(rule.page+1)));
     }
-    for(const id of point.faq)assert.ok(faqUrl(id).endsWith("applyId="+OUTPOST_FAQ[id]));
+    for(const id of point.faq)assert.ok(faqUrl(id).endsWith("applyId="+TEXTBOOK_FAQ[id]));
     for(const id of point.figures){
-      assert.ok(OUTPOST_FIGURES[id]);
+      assert.ok(TEXTBOOK_FIGURES[id]);
       assert.ok(existsSync(new URL("../../../../public/assets/images/arena/rmuc-rule-"+id+".png",import.meta.url)));
     }
   }

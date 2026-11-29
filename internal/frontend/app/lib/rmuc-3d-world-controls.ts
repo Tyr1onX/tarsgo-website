@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
-export type WorldAction="territory"|"match"|"pause"|"resume"|"replay"|"explore"|"take"|"view"|"settings"|"actions"|"interact"|"exit"|"close"|"lessonStart"|"radar"|"free"|"robots";
+export type WorldAction="territory"|"match"|"pause"|"resume"|"replay"|"explore"|"take"|"view"|"settings"|"actions"|"interact"|"exit"|"close"|"radar"|"free"|"robots";
 export type WorldCommand={id:string;symbol:string;label:string;detail?:string;color?:string;selected?:boolean;disabled?:boolean;run:()=>void};
-const icons:Record<WorldAction,string>={territory:"◎",lessonStart:"▶",match:"▶",pause:"Ⅱ",resume:"▶",replay:"↻",explore:"⌂",take:"✥",view:"◉",settings:"⚙",actions:"✣",interact:"↔",exit:"⏻",close:"×",radar:"⌖",free:"↗",robots:"▣"};
-const labels:Record<WorldAction,string>={territory:"教学目录",lessonStart:"开始学习",match:"开始比赛",pause:"暂停",resume:"继续",replay:"重播",explore:"返回控制区",free:"自由探索",robots:"机器人选择",take:"接管机器人",view:"切换视角",settings:"比赛设置",actions:"机器人操作",interact:"上下机器人",exit:"退出战场",close:"返回",radar:"雷达地图"};
+const icons:Record<WorldAction,string>={territory:"◎",match:"▶",pause:"Ⅱ",resume:"▶",replay:"↻",explore:"⌂",take:"✥",view:"◉",settings:"⚙",actions:"✣",interact:"↔",exit:"⏻",close:"×",radar:"⌖",free:"↗",robots:"▣"};
+const labels:Record<WorldAction,string>={territory:"教学目录",match:"开始比赛",pause:"暂停",resume:"继续",replay:"重播",explore:"返回控制区",free:"自由探索",robots:"机器人选择",take:"接管机器人",view:"切换视角",settings:"比赛设置",actions:"机器人操作",interact:"上下机器人",exit:"退出战场",close:"返回",radar:"雷达地图"};
 const descriptions:Record<string,string>={match:"启动完整的420秒模拟比赛",take:"控制当前选中的机器人",explore:"结束当前情境并返回场外",free:"进入正式场地自由探索"};
 type Button={mesh:THREE.Mesh;texture:THREE.CanvasTexture;material:THREE.MeshBasicMaterial;command:WorldCommand|null;draw:(c:WorldCommand,hovered?:boolean,pressed?:boolean)=>void};
 const GOLD="#d4bc80";

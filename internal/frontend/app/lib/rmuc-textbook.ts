@@ -3,13 +3,28 @@
 export const RULEBOOK_VERSION="V1.0.0 · 2026-10-15";
 const PDF="https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf";
 export const rulePage=(page:number)=>PDF+"#page="+(page+1);
-export const OUTPOST_FIGURES={
+export const TEXTBOOK_FIGURES={
+  "table-3-1":{name:"表3-1 · 机器人阵容（官方整页）",page:20},
+  "figure-4-4":{name:"图4-4 · 战场模块示意图（官方整页）",page:31},
+  "figure-6-1":{name:"图6-1 · 单场比赛流程图（官方整页）",page:116},
   "figure-5-23":{name:"图5-23 · 战场增益点分布示意图",page:102},
   "table-5-20":{name:"表5-20 · 阵地与控制关系",page:96},
   "table-5-21":{name:"表5-21 · 阵地控制状态转化机制",page:96},
   "figure-4-34":{name:"图4-34 · 前哨站示意图",page:56},
 } as const;
-export const OUTPOST_RULES={
+export const TEXTBOOK_RULES={
+  lineup:{clause:"§3 表3-1",page:20,text:"每场比赛，参赛队伍需严格按照如下所示的机器人阵容表，携带对应数量的各类机器人出场。"},
+  minimum:{clause:"§3",page:21,text:"每场比赛首局最低上场阵容：至少 3 台地面机器人。"},
+  battlefield:{clause:"§4.1",page:29,text:"RMUC 的核心比赛场地被称为“战场”。战场是一个长为 28m、宽为 15m 的区域，内部为木质结构，表面铺设厚度为 2mm 的 PVC 地胶或 PVC 夹线地胶，部分结构存在金属保护层，主要包含基地区、高地区、公路区等。"},
+  symmetry:{clause:"§4.1",page:29,text:"战场为中心对称布局，全文所涉及的场地模块部分描述及说明图以红方图示为例，蓝方同理。"},
+  selfcheck:{clause:"§6.4",page:121,text:"三分钟准备阶段结束后，比赛进入十五秒裁判系统自检阶段。"},
+  countdown:{clause:"§6.5",page:121,text:"十五秒裁判系统自检阶段结束后，比赛进入五秒倒计时。此时，裁判系统选手端将不响应机器人控制指令（包括自定义终端），倒计时结束后裁判系统选手端恢复响应机器人控制指令，比赛立即开始。"},
+  duration:{clause:"§6.6",page:121,text:"七分钟比赛阶段，两支队伍的机器人在核心比赛场地（战场）内进行射击对抗。"},
+  victoryBase:{clause:"§5.8",page:114,text:"一方基地被击毁时，基地剩余血量高的一方获胜。"},
+  victoryControl:{clause:"§5.8",page:114,text:"一局比赛时间耗尽时，若双方基地均未被击毁，累计控制度高的一方获胜。"},
+  victoryDamage:{clause:"§5.8",page:114,text:"一局比赛时间耗尽时，若双方基地均未被击毁且累计控制度一致，全队攻击伤害高的一方获胜。"},
+  victoryHp:{clause:"§5.8",page:114,text:"一局比赛时间耗尽时，若双方基地均未被击毁且累计控制度一致，全队攻击伤害一致，全队总剩余血量高的一方获胜。"},
+  victoryDraw:{clause:"§5.8",page:115,text:"若上述条件无法判定胜负，该局比赛视为平局。在 BO3 和 BO5 的对局中，出现平局则立即加赛一局，直至分出胜负。"},
   structure:{clause:"§4.3.2.4",page:56,text:"前哨站放置于前哨站底座上，由前哨站主体、3块前哨站装甲模块、飞镖检测模块组成。飞镖检测模块示意图请参阅“图 4-13 飞镖检测模块示意图”。前哨站增益点位于前哨站四周，具体位置如下图所示。"},
   composition:{clause:"§5.6.2 表5-20",page:96,text:"双方各拥有两个阵地：前哨阵地与基地阵地，阵地的控制状态又分为临时控制与完全控制。"},
   initial:{clause:"§5.6.2",page:96,text:"比赛开始时，双方均完全控制己方的基地阵地与前哨阵地。"},
@@ -30,9 +45,9 @@ export const OUTPOST_RULES={
   convert:{clause:"§5.6.2 表5-21",page:96,text:"将己方临时控制的前哨阵地转化为己方完全控制的前哨阵地\n击毁阵地上的前哨站"},
   rotation:{clause:"§5.6.1",page:96,text:"停止旋转后的前哨站装甲在当局不会再次旋转。"},
 } as const;
-export type OutpostRule=keyof typeof OUTPOST_RULES;
-export const OUTPOST_FAQ={67:800986786,85:800986804,88:800986807,121:800986840,188:800986907,192:800986911,208:800986927,416:802369166,443:802769780} as const;
-export const faqUrl=(id:keyof typeof OUTPOST_FAQ)=>"https://qingflow.com/appView/g79clgn1kk02/shareView/g79clh9dkk02?applyId="+OUTPOST_FAQ[id];
+export type TextbookRule=keyof typeof TEXTBOOK_RULES;
+export const TEXTBOOK_FAQ={67:800986786,85:800986804,88:800986807,121:800986840,188:800986907,192:800986911,208:800986927,416:802369166,443:802769780} as const;
+export const faqUrl=(id:keyof typeof TEXTBOOK_FAQ)=>"https://qingflow.com/appView/g79clgn1kk02/shareView/g79clh9dkk02?applyId="+TEXTBOOK_FAQ[id];
 
 export const OUTPOST_SECTIONS = [
   { title:"认识前哨阵地", points:[
@@ -99,4 +114,58 @@ export const OUTPOST_SECTIONS = [
   ]},
 ] as const;
 export type OutpostTopic = typeof OUTPOST_SECTIONS[number]["points"][number]["id"];
-export const OUTPOST_POINTS = OUTPOST_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`4.${index+1}.${i+1}`})));
+export const OUTPOST_POINTS = OUTPOST_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,chapter:4,number:`4.${index+1}.${i+1}`})));
+
+export const INTRO_SECTIONS=[
+  {title:"认识参赛对象",points:[
+    {id:"intro-lineup",title:"机器人阵容与编号",
+      definition:"RMUC 是团队比赛。2027 每方主力地面阵容为 1 台重装（01 号）、2 台步兵（03/04 号）、1 台哨兵（07 号）。组合系统为空中（06 号）、飞镖（08 号）和雷达（09 号）。",
+      condition:"主力阵容与首局最低上场阵容不同：首局至少三台地面机器人。正式操作手阵容按表3-2确定。",
+      effect:"编号用于识别双方不同机器人；重装承担装配等任务，步兵承担地面对抗，哨兵按自身控制模式行动。",
+      misconception:"历史模型外观不决定 2027 身份；不能将旧赛季的工程机器人计入本赛季主力阵容。空中、飞镖和雷达是组合系统，不是三台地面机器人。",
+      observe:"从全场视角依次切换到红方 01、03、04、07 号地面机器人，核对当前镜头对象与裁判阵容。",
+      operation:"点击播放，镜头自动巡视四台地面机器人后回到全场。组合系统的正式数量见官方阵容表；特殊机制在后续章节讲解。",
+      rules:["lineup","minimum"],faq:[],figures:["table-3-1"]},
+    {id:"intro-field",title:"比赛场地与主要机构",
+      definition:"战场为 28 米×15 米的中心对称区域。基地、前哨站、中央高地、补给区、装配区及能量机关等机构各有不同位置与用途。",
+      condition:"红蓝场地以中心对称布置；规则中以红方为例的场地说明，蓝方同理。仿真场地几何由现有资产提供。",
+      effect:"场地位置决定机器人可到达的机构和增益区域，是后续生存、阵地、攻防及科技课程的共同空间基础。",
+      misconception:"红蓝侧的物理位置不等于阵地当前控制方；官方示意图也不代表实际 RFID 检测精度。",
+      observe:"先辨认整体战场，再观察基地、前哨站、科技核心与能量机关的实体位置，最后回到俯视图。",
+      operation:"点击播放，沿同一真实场地的连续镜头巡视。对照图4-4的编号与模块名称；暂停可辨认当前实体。",
+      rules:["battlefield","symmetry"],faq:[],figures:["figure-4-4"]},
+  ]},
+  {title:"认识比赛流程",points:[
+    {id:"intro-flow",title:"准备、倒计时与正式比赛",
+      definition:"一局比赛从赛前检录、候场进入三分钟准备阶段，之后十五秒裁判系统自检、五秒倒计时、七分钟正式比赛及成绩确认。",
+      condition:"正式比赛在五秒倒计时结束后才开始，控制指令恢复响应。赛前准备与自检不占正式比赛的 420 秒。",
+      effect:"正式比赛计时从 7:00 开始递减，裁判状态由准备切换为运行；终局后进入成绩确认。",
+      misconception:"仿真采用原有三秒虚拟启动倒计时，不复现正式检录、三分钟准备和自检，也不代表正式赛事缩短为三秒。",
+      observe:"查看准备、虚拟倒计时、正式比赛三种真实状态；观察比赛剩余时间在开赛前保持 420 秒，开始后才递减。",
+      operation:"点击播放，运行已有虚拟开赛流程；进入正式比赛约五秒后自动暂停，便于确认计时已开始。可重播。",
+      rules:["selfcheck","countdown","duration"],faq:[],figures:["figure-6-1"]},
+    {id:"intro-outcome",title:"胜负判定与结算优先级",
+      definition:"单局胜负按官方顺序判定：基地被击毁时先比较基地血量；时间耗尽且双方基地存活时，依次比较累计控制度、全队攻击伤害、全队总剩余血量；仍相同则平局。",
+      condition:"必须先判断终局类型；只在双方基地存活的时间耗尽情形使用控制度等后续指标。",
+      effect:"本演示预设最后两秒的合法结算情境：红方基地 5000 HP、蓝方 10000 HP，红方累计控制度 10、蓝方 0。真实裁判运行至时间耗尽后判定结果。",
+      misconception:"双方基地存活时，不能仅凭基地血量高低判断胜负；本演示预设比分，不声称重现前 418 秒实际交战。",
+      observe:"对照双方基地血量、累计控制度、剩余时间和最终胜负；解释为何基地血量较低的队伍仍可能获胜。",
+      operation:"点击播放，等待原裁判结算。先自行判断红蓝哪方胜，再对照结果。重播可再次观察。",
+      rules:["victoryBase","victoryControl","victoryDamage","victoryHp","victoryDraw"],faq:[],figures:[]},
+  ]},
+] as const;
+export type IntroTopic=typeof INTRO_SECTIONS[number]["points"][number]["id"];
+export type TextbookTopic=IntroTopic|OutpostTopic;
+export const INTRO_POINTS=INTRO_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`1.${index+1}.${i+1}`,chapter:1})));
+export const TEXTBOOK_POINTS=[...INTRO_POINTS,...OUTPOST_POINTS];
+export const isIntroTopic=(topic:TextbookTopic):topic is IntroTopic=>topic.startsWith("intro-");
+export const TEXTBOOK_CHAPTERS=[
+  {title:"认识比赛",summary:"阵容、场地、比赛流程与胜负",sections:INTRO_SECTIONS},
+  {title:"基础操控",summary:"自由探索、视角、接管与瞄准",sections:null},
+  {title:"生存与资源",summary:"补给、复活、金币、弹量、热量与功率",sections:null},
+  {title:"阵地争夺",summary:"前哨阵地争夺与恢复",sections:OUTPOST_SECTIONS},
+  {title:"攻防机制",summary:"基地、堡垒、装甲与跨越增益",sections:null},
+  {title:"工程与科技",summary:"重装、能量单元、装配与发射机构",sections:null},
+  {title:"特殊机制",summary:"能量机关、哨兵、空中、飞镖与雷达",sections:null},
+  {title:"完整实战",summary:"420 秒比赛与胜负判定",sections:null},
+] as const;
