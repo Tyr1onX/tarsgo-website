@@ -72,16 +72,18 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
     return {zone,mesh};
   });
   const robotLabels=[{robot:red,color:"#ff7777",tag:label(group)},{robot:blue,color:"#70baff",tag:label(group)}];
-  const stateTag=label(group),outpostTag=label(group);
+  const zoneLabels=boundaries.map(({zone})=>{
+    const tag=label(group),[x,z]=zone.goal,central=zone.id==="blue-central";
+    tag.sprite.position.set(x+(central?-.5:.65),terrain.heightAt(x,z)+1.25,z+(central?-.65:.65));
+    tag.draw(central?"中央高地增益点":"前哨站增益点","#70baff");
+    return tag;
+  });
   const direction=new THREE.Mesh(new THREE.ConeGeometry(.14,.28,3),new THREE.MeshBasicMaterial({color:0xf4cb65,depthTest:false,depthWrite:false,toneMapped:false}));
   direction.renderOrder=23;group.add(direction);direction.visible=false;
-  const track=new THREE.Mesh(new THREE.RingGeometry(.36,.44,64),new THREE.MeshBasicMaterial({color:0x142724,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
-  const progress=new THREE.Mesh(new THREE.RingGeometry(.36,.44,64,1,Math.PI/2,Math.PI*2),new THREE.MeshBasicMaterial({color:0xf4cb65,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false}));
   const target=new THREE.Mesh(new THREE.RingGeometry(.22,.32,32),new THREE.MeshBasicMaterial({color:0xf4cb65,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
-  target.rotation.x=-Math.PI/2;target.visible=false;group.add(track,progress,target);
-  track.renderOrder=21;progress.renderOrder=22;
+  target.rotation.x=-Math.PI/2;target.visible=false;group.add(target);
   const offset=new THREE.Vector3(),forward=new THREE.Vector3(),goalDirection=new THREE.Vector3();
-  return {visible(value:boolean){group.visible=value;},update(match:Match,camera:THREE.PerspectiveCamera,height:number,driving:THREE.Object3D|undefined,practice:{target:THREE.Vector3;practice:boolean;done:boolean;failed:boolean}){
+  return {visible(value:boolean){group.visible=value;},update(match:Match,camera:THREE.PerspectiveCamera,height:number,driving:THREE.Object3D|undefined,practice:{target:THREE.Vector3;practice:boolean;done:boolean}){
     const area=territoryStatus(match,"blue","outpost"),color=area.contested?"#ffcc55":area.controller==="red"?"#ff7777":"#70baff";
     for(const {mesh,zone} of boundaries){
       const redInside=zonesAtPosition(red.position).includes(zone.id),blueInside=zonesAtPosition(blue.position).includes(zone.id);
@@ -92,18 +94,12 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
       const state=match.robots.find(r=>r.id===robot.name);
       tag.sprite.visible=robot!==driving&&!!state&&state.hp>0;
       if(!tag.sprite.visible||!state)continue;
-      tag.sprite.position.copy(robot.position);tag.sprite.position.y+=1.05;
-      tag.draw((robot===red?"红方":"蓝方")+"步兵 "+Math.round(state.hp),color);
-      scale(tag.sprite,camera,height,28);
+      tag.sprite.position.copy(robot.position);tag.sprite.position.y+=.85;
+      tag.draw((robot===red?"红方":"蓝方")+"步兵",color);
+      scale(tag.sprite,camera,height,22);tag.sprite.scale.x*=.65;
     }
-    // One indicator follows the local region during observation, and the
-    // player's control view during practice. All values are referee state.
-    const [x,z]=ARENA_ZONES.find(l=>l.id==="blue-central")!.goal;
+    for(const tag of zoneLabels){tag.sprite.visible=!driving;scale(tag.sprite,camera,height,22);}
     const local=!!driving&&practice.practice;
-    const foreground=area.contested||area.progress>0;
-    stateTag.sprite.position.set(x-.55,terrain.heightAt(x,z)+1.12,z+2.6);
-    track.position.copy(stateTag.sprite.position);track.position.y+=.42;
-    track.scale.setScalar(.8);
     if(local){
       const dist=1.6, h=dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
       direction.position.copy(camera.position).add(offset.set(0,.60*h,-dist).applyQuaternion(camera.quaternion));
@@ -115,25 +111,13 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
     }else{
       direction.visible=false;
     }
-    stateTag.sprite.visible=!local;
-    stateTag.draw(practice.failed?"练习失败":practice.done?"练习通过":area.contested?"争夺暂停":area.progressing?(area.full?"临时控制 ":"完全控制 ")+(area.progress/10).toFixed(1)+"/5秒":(area.controller==="red"?"红方":"蓝方")+(area.full?"完全控制":"临时控制"),practice.failed?"#ff7777":practice.done?"#8ce6a4":color);
-    scale(stateTag.sprite,camera,height,local?27:26);
-    track.quaternion.copy(camera.quaternion);
-    progress.position.copy(track.position);progress.quaternion.copy(track.quaternion);progress.scale.copy(track.scale);
-    track.visible=foreground&&!practice.done&&!local;progress.visible=track.visible;
-    progress.material.color.set(color);progress.geometry.setDrawRange(0,Math.floor(area.progress/50*64)*6);
-    const side=match.sides.blue;
-    const [ox,oz]=ARENA_ZONES.find(l=>l.id==="blue-outpost")!.goal;
-    outpostTag.sprite.position.set(ox,terrain.heightAt(ox,oz)+2.1,oz);
-    outpostTag.draw("蓝侧前哨站 · "+(side.outpost===0?"已击毁":(side.outpostOwner==="red"?"红方":"蓝方")+" "+side.outpost+" HP"),side.outpostOwner==="blue"?"#70baff":"#ff7777");
-    outpostTag.sprite.visible=!driving;scale(outpostTag.sprite,camera,height,23);
     target.visible=practice.practice&&!practice.done;
     target.position.copy(practice.target);target.position.y+=.12;
   },dispose(){
     group.removeFromParent();
     for(const {mesh} of boundaries){mesh.geometry.dispose();mesh.material.dispose();}
     for(const {tag} of robotLabels)tag.dispose();
-    stateTag.dispose();outpostTag.dispose();
-    for(const m of [track,progress,target,direction]){m.geometry.dispose();m.material.dispose();}
+    for(const tag of zoneLabels)tag.dispose();
+    for(const m of [target,direction]){m.geometry.dispose();m.material.dispose();}
   }};
 }

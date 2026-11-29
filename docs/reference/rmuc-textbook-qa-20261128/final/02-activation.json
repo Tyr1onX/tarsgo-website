@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.1.2 有效激活与失效延迟",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 认识前哨阵地",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "区域接触是位置进入检测范围；有效激活则是裁判确认机器人满足该增益点的激活条件。实赛由场地交互模块检测，仿真使用 CAD 几何区域近似。"
+      },
+      {
+        "title": "触发条件",
+        "text": "机器人必须满足对应增益点的资格及检测要求。中央高地同一点不能由对立双方同时激活；前哨站增益点允许双方多台机器人同时激活。"
+      },
+      {
+        "title": "实际效果",
+        "text": "离开检测范围后，已激活状态有 2 秒失效延迟。控制机制读取的是有效激活状态，不是简单的几何位置。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "离开边界不等于立即失去激活；实际交互卡可能有死区，进入视觉范围也不保证检测成功。"
+      },
+      {
+        "title": "观察重点",
+        "text": "比较红方步兵的几何接触和有效激活：进入时两者变化，离开后有效激活仍短暂保留。"
+      },
+      {
+        "title": "操作方法",
+        "text": "播放后观察红方驶入中央高地再离开。暂停在离开边界后的延迟期间，对比两个实时字段，继续播放直至失效。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "29",
+      "worldContested": "false",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "417",
+      "worldOutpost": "1000",
+      "teachingTopic": "activation",
+      "teachingFinished": "true",
+      "teachingStep": "3",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n无\n进度回退\n2.9 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP\n红方几何接触\n在区外"
+  }
+}

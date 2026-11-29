@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.3.1 前哨站击毁与重建",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 建筑归属与综合实践",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "前哨站是具有独立生命值与所有方的比赛建筑，初始血量为 1000。建筑归属不能由阵地的临时控制方推导。"
+      },
+      {
+        "title": "触发条件",
+        "text": "完全控制阵地上的前哨站被击毁时，原控制方变为临时控制；若进攻方已经临时控制该阵地，击毁可直接转换为进攻方完全控制。被毁前哨站随阵地转为另一方完全控制而重建。"
+      },
+      {
+        "title": "实际效果",
+        "text": "击毁后的前哨血量为 0；满足重建条件时以 500 HP 重建并改变建筑归属。本局首次被击毁后停止旋转，不再恢复旋转。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "击毁本身不必然立即重建；仅取得临时控制也不会改变建筑归属。重建血量不是初始的 1000。"
+      },
+      {
+        "title": "观察重点",
+        "text": "比较建筑 1000→0→500 HP、原方临时控制到另一方完全控制，以及建筑所有方的变化。"
+      },
+      {
+        "title": "操作方法",
+        "text": "播放。此例向现有虚拟裁判提交合格的前哨命中检测，演示规则结算，不模拟实际射击过程；等待原控制方不再激活后的重建。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "red",
+      "worldFull": "true",
+      "worldSeconds": "413",
+      "worldOutpost": "500",
+      "teachingTopic": "building",
+      "teachingFinished": "true",
+      "teachingStep": "1",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n红方完全控制\n有效激活\n无\n控制转换进度\n0.0 / 5 秒\n前哨站建筑\n红方拥有 · 500 HP"
+  }
+}

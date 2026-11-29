@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.2.2 双方争夺、暂停与回退",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 控制权的转换",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "争夺发生在双方都有效激活同一阵地内的增益点时。它是阵地级别的判定，并不要求机器人进入同一个物理区域。"
+      },
+      {
+        "title": "触发条件",
+        "text": "双方激活时进度暂停；未满 5 秒的占领在进攻方失去有效激活后，若条件不再满足，按原速回退。离开后仍有 2 秒激活失效延迟。"
+      },
+      {
+        "title": "实际效果",
+        "text": "暂停保留已有进度；回退逐步减少进度，不直接清零。若争夺解除后进攻方仍有效激活，则可继续累积。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "发生交火不等于发生争夺，击中机器人也不会直接改变控制权；只看站位而忽略有效激活会误判计时。"
+      },
+      {
+        "title": "观察重点",
+        "text": "红方先积累进度，蓝方进入另一处增益点后进度冻结，随后红方撤离，等待其激活失效后进度回退。"
+      },
+      {
+        "title": "操作方法",
+        "text": "播放，在双方激活时暂停读取进度，再继续观察红方撤离后的等速回退。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "411",
+      "worldOutpost": "1000",
+      "teachingTopic": "contest",
+      "teachingFinished": "true",
+      "teachingStep": "4",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n蓝方\n控制转换进度\n0.0 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP"
+  }
+}

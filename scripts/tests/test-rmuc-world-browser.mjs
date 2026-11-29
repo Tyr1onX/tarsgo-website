@@ -140,24 +140,39 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),1);
     await screenshot("01b-world-catalog");
     await hit("lessonStart");
-    await wait(`!!document.querySelector('[data-world-mode="teaching"][data-teaching-step="-1"][data-teaching-paused="true"]')`,"rule introduction",15000);
-    assert.ok(await evaluate('document.querySelector(".rmuc-lesson")?.innerText.includes("规则介绍")'));
-    await screenshot("01c-world-introduction");
-    await hit("resume");
-    await wait('document.querySelector(".rmuc-lesson")?.innerText.includes("2/5")',"entity location",15000);
-    await screenshot("01d-world-entity");
-    await wait(`!!document.querySelector('[data-world-contested="true"]')`,"referee contest",120000);
-    await press("p");await wait(`!!document.querySelector('[data-teaching-paused="true"]')`,"pause");
-    const paused=await state();await delay(1000);
-    assert.equal((await state()).worldProgress,paused.worldProgress);
-    assert.equal((await state()).worldSeconds,paused.worldSeconds);
-    assert.ok(await evaluate('document.querySelector(".rmuc-lesson")?.innerText.includes("有效激活 红方、蓝方")'));
-    await screenshot("02-world-contest");await press("p");
-    await wait(`!!document.querySelector('[data-teaching-step="10"]')`,"automatic recovery and takeover",180000);
-    assert.equal((await state()).worldController,"blue");
-    assert.equal((await state()).worldOutpost,"1000");
-    await screenshot("02a-world-practice");
-    await press("e");await wait(`!!document.querySelector('[data-world-driving="true"]')`,"actual robot takeover");
+    await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
+    const topics=["field","activation","benefit","capture","contest","recovery","building","practice"];
+    for(const topic of topics){
+      if(topic!=="field")await click('button[data-topic="'+topic+'"]');
+      await wait('document.querySelector("main")?.dataset.teachingTopic==='+JSON.stringify(topic),"textbook "+topic);
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article h2").length'),6);
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-nav button[aria-current=page]").length'),1);
+      assert.ok(await evaluate('document.querySelector(".rmuc-textbook h1")?.innerText.startsWith("4.")'));
+      assert.equal(await evaluate('!!document.querySelector(".rmuc-lesson")'),false);
+      await sameWorld();await screenshot("textbook-"+topic);
+      if(topic==="practice")break;
+      await click('button[data-world-command="resume"]');
+      if(topic==="contest"){
+        await wait('document.querySelector("main").dataset.worldContested==="true"',"referee contest",120000);
+        await click('button[data-world-command="pause"]');
+        const paused=await state();await delay(1000);
+        assert.equal((await state()).worldProgress,paused.worldProgress);
+        assert.equal((await state()).worldSeconds,paused.worldSeconds);
+        assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("红方、蓝方")'));
+        await screenshot("textbook-contest-paused");
+        await click('button[data-world-command="resume"]');
+      }
+      await wait('document.querySelector("main").dataset.teachingFinished==="true"',"finished "+topic,120000);
+      const end=await state();
+      if(topic==="capture"){assert.equal(end.worldController,"red");assert.equal(end.worldFull,"false");assert.equal(end.worldOutpost,"1000");}
+      if(topic==="recovery"){assert.equal(end.worldController,"blue");assert.equal(end.worldFull,"true");}
+      if(topic==="building"){assert.equal(end.worldController,"red");assert.equal(end.worldOutpost,"500");assert.equal(end.worldFull,"true");}
+      assert.deepEqual(await rows(),[],"viewing an example is not practice completion");
+    }
+    await click(".rmuc-textbook-pagination button","上一节");await wait('document.querySelector("main").dataset.teachingTopic==="building"',"previous page");
+    await click(".rmuc-textbook-pagination button","下一节");await wait('document.querySelector("main").dataset.teachingTopic==="practice"',"next page");
+    assert.equal((await state()).worldController,"blue");assert.equal((await state()).worldOutpost,"1000");
+    await click('button[data-world-command="take"]');await wait(`!!document.querySelector('[data-world-driving="true"]')`,"actual robot takeover");
     // Exercise the registered blur handler with a pending or applied movement
     // input in the real world. Headless focus changes are not deterministic,
     // so dispatch the lifecycle event explicitly, without replacing the handler.
@@ -181,16 +196,16 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await wait(`!!document.querySelector('[data-teaching-captured="true"]')`,"referee temporary control",90000);
     const capturedAt=await evaluate(`document.querySelector("canvas").__qaEvents.find(e=>e.type==="territory"&&e.location==="blue"&&e.structure==="outpost"&&e.team==="red"&&!e.full&&e.at>=${practiceAt})?.at??null`);
     assert.ok(capturedAt!==null,"actual practice referee emitted red temporary control");
-    assert.ok(await evaluate('document.querySelector(".rmuc-lesson")?.innerText.includes("红方临时控制")&&document.querySelector(".rmuc-lesson")?.innerText.includes("蓝方拥有 · 1000 HP")'));
+    assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("红方临时控制")&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("蓝方拥有 · 1000 HP")'));
     await screenshot("03-world-capture");
     await moveToward("redStart",q=>!q.red.zones.some(z=>z==="blue-central"||z==="blue-outpost"),"withdrawal");
     await wait('(()=>{const d=document.querySelector("main[data-world-mode]").dataset;return Number(d.worldProgress)>0||d.teachingDone==="true"&&d.worldController==="blue"&&d.worldFull==="true"})()',"withdrawal and defense progress");
     await wait(`!!document.querySelector('[data-teaching-done="true"]')`,"referee full recovery",90000);
     assert.equal(await evaluate(`document.querySelector("canvas").__qaEvents.some(e=>e.type==="territory"&&e.location==="blue"&&e.structure==="outpost"&&e.team==="blue"&&e.full&&e.at>${capturedAt})`),true,"actual practice referee emitted blue full recovery");
     await wait(`!!document.querySelector('[data-territory-completed="true"]')`,"real saved progress",15000);
-    assert.ok(await evaluate('document.querySelector(".rmuc-lesson")?.innerText.includes("建筑摧毁或重建")&&document.querySelector(".rmuc-lesson")?.innerText.includes("蓝方完全控制")'));
+    assert.ok(await evaluate('document.querySelector(".rmuc-textbook-practice")?.innerText.includes("练习完成")&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("蓝方完全控制")'));
     assert.deepEqual(await rows(),[expected]);await sameWorld();await screenshot("04-world-completed");
-    await press("Escape");await ready();await sameWorld();
+    await click(".rmuc-textbook-pagination button","返回控制区");await ready();await sameWorld();
     assert.equal((await state()).worldSeconds,"420");
     await hit("match");
     await wait(`!!document.querySelector('[data-world-mode="match"]')`,"normal match start");

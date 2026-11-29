@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.2.1 取得临时控制",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 控制权的转换",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "临时控制是阵地的一种控制状态。进攻方无需先击毁前哨站，就能通过增益点改变对方完全控制的阵地。"
+      },
+      {
+        "title": "触发条件",
+        "text": "在无对方有效激活干扰时，进攻方连续有效激活该阵地内任一增益点，累计满 5 秒。期间条件不满足时，按争夺与回退规则处理。"
+      },
+      {
+        "title": "实际效果",
+        "text": "阵地从蓝方完全控制转为红方临时控制；蓝方不再完全控制自己的前哨阵地，其基地失去对应的 100% 防御增益。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "取得临时控制不意味着前哨站被摧毁，也不意味着前哨站属于红方。建筑可以仍然是蓝方、1000 HP。"
+      },
+      {
+        "title": "观察重点",
+        "text": "关注 0–5 秒占领进度、阵地控制方及建筑归属。完成时进度归零是状态转换，不是失败。"
+      },
+      {
+        "title": "操作方法",
+        "text": "播放红方单独进入中央高地的过程，等进度满 5 秒后比较控制状态和前哨站血量。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "red",
+      "worldFull": "false",
+      "worldSeconds": "415",
+      "worldOutpost": "1000",
+      "teachingTopic": "capture",
+      "teachingFinished": "true",
+      "teachingStep": "1",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n红方临时控制\n有效激活\n红方\n控制转换进度\n0.0 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP"
+  }
+}
