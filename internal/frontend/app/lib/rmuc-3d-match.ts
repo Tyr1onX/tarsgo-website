@@ -618,6 +618,10 @@ function zoneEnabled(m:Match,id:ZoneId,time=m.elapsed){
 function zoneContact(robot:MatchRobot,id:ZoneId,tick:number){
   return robot.hp>0&&(robot.zones[id]??0)>tick;
 }
+// Control activation is independent of the benefit-enable flag.
+export function zoneActivated(match:Match,robot:MatchRobot,id:ZoneId){
+  return !weak(robot)&&zoneContact(robot,id,Math.floor((match.elapsed+1e-8)*10));
+}
 export function activeZone(match:Match,robot:MatchRobot,id:ZoneId) {
   return zoneEnabled(match,id)&&zoneContact(robot,id,Math.floor((match.elapsed+1e-8)*10));
 }
@@ -632,7 +636,7 @@ function territoryDirection(area:Territory,own:boolean,other:boolean){
 export function territoryStatus(match:Match,location:Team,kind:"outpost"|"base"){
   const area=kind==="outpost"?match.sides[location].outpostArea:match.sides[location].baseArea;
   const ids=territoryZones(location,kind);
-  const present=(team:Team)=>match.robots.some(r=>r.team===team&&!weak(r)&&ids.some(id=>zoneContact(r,id,Math.floor((match.elapsed+1e-8)*10))));
+  const present=(team:Team)=>match.robots.some(r=>r.team===team&&ids.some(id=>zoneActivated(match,r,id)));
   const activated={red:present("red"),blue:present("blue")};
   const direction=territoryDirection(area,activated[area.controller],activated[opponent(area.controller)]);
   return {...area,activated,contested:direction===0,progressing:direction>0,enabled:zoneEnabled(match,`${location}-${kind}`)};

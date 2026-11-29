@@ -80,7 +80,64 @@ export function createArenaTerrain(root: THREE.Object3D) {
     return Math.max(.05, closest < distance ? closest - .12 : distance);
   };
 
-  return { heightAt, cameraDistance };
+  // Clip source CAD triangles to the same polygon and vertical interval as
+  // zonesAtPosition. Never clamp an unrelated surface into a detection zone.
+  const zoneSurface = (zone:{polygon:readonly (readonly [number,number])[];height:readonly [number,number]}) => {
+    const polygon=zone.polygon.map(([x,z])=>new THREE.Vector2(x,z));
+    const faces=THREE.ShapeUtils.triangulateShape(polygon,[]);
+    const bounds=new THREE.Box3();
+    for(const [x,z] of zone.polygon){bounds.expandByPoint(new THREE.Vector3(x,zone.height[0],z));bounds.expandByPoint(new THREE.Vector3(x,zone.height[1],z));}
+    const fill:number[]=[],outline:number[]=[];
+    const clip=(points:THREE.Vector3[],distance:(v:THREE.Vector3)=>number)=>{
+      const result:THREE.Vector3[]=[];
+      for(let i=0;i<points.length;i++){
+        const a=points[i],b=points[(i+1)%points.length],da=distance(a),db=distance(b);
+        if(da>=0)result.push(a);
+        if((da>=0)!==(db>=0))result.push(a.clone().lerp(b,da/(da-db)));
+      }
+      return result;
+    };
+    const edgeDistance=(a:THREE.Vector2,b:THREE.Vector2,v:THREE.Vector3)=>(b.x-a.x)*(v.z-a.y)-(b.y-a.y)*(v.x-a.x);
+    const vertices=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],normal=new THREE.Vector3(),delta=new THREE.Vector3(),triBox=new THREE.Box3();
+    for(const surface of surfaces){
+      if(!surface.bounds.intersectsBox(bounds))continue;
+      const {mesh}=surface,g=mesh.geometry,pos=g.attributes.position,index=g.index;
+      const start=g.drawRange.start,end=Math.min(index?.count??pos.count,start+g.drawRange.count);
+      for(let i=start;i+2<end;i+=3){
+        for(let j=0;j<3;j++)vertices[j].fromBufferAttribute(pos,index?index.getX(i+j):i+j).applyMatrix4(mesh.matrixWorld);
+        const [a,b,c]=vertices;
+        normal.subVectors(b,a).cross(delta.subVectors(c,a));
+        const side=Array.isArray(mesh.material)?THREE.DoubleSide:mesh.material.side,orientation=mesh.matrixWorld.determinant()<0?-1:1;
+        if(Math.abs(normal.y)<1e-10||side===THREE.FrontSide&&normal.y*orientation<0||side===THREE.BackSide&&normal.y*orientation>0||!triBox.setFromPoints(vertices).intersectsBox(bounds))continue;
+        const vertical=clip(clip(vertices,v=>v.y-zone.height[0]),v=>zone.height[1]-v.y);
+        if(vertical.length<3)continue;
+        for(const face of faces){
+          let points=vertical;
+          const [u,v,w]=face.map(k=>polygon[k]);
+          const sign=Math.sign((v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x));
+          for(const [a,b] of [[u,v],[v,w],[w,u]])points=clip(points,p=>sign*edgeDistance(a,b,p));
+          if(points.length<3)continue;
+          for(let k=1;k+1<points.length;k++){
+            const centroid=points[0].clone().add(points[k]).add(points[k+1]).multiplyScalar(1/3);
+            // Reject vertical/degenerate and buried support faces.
+            if(Math.abs(normal.subVectors(points[k],points[0]).cross(delta.subVectors(points[k+1],points[0])).y)<1e-10)continue;
+            if(heightAt(centroid.x,centroid.z)>centroid.y+.12)continue;
+            for(const v of [points[0],points[k],points[k+1]])fill.push(v.x,v.y,v.z);
+          }
+          for(let k=0;k<points.length;k++){
+            const a=points[k],b=points[(k+1)%points.length];
+            if(a.distanceToSquared(b)<1e-10)continue;
+            if(polygon.some((u,j)=>{const v=polygon[(j+1)%polygon.length];return Math.abs(edgeDistance(u,v,a))<1e-7&&Math.abs(edgeDistance(u,v,b))<1e-7;})){
+              if(heightAt((a.x+b.x)/2,(a.z+b.z)/2)>(a.y+b.y)/2+.12)continue;
+              outline.push(a.x,a.y+.004,a.z,b.x,b.y+.004,b.z);
+            }
+          }
+        }
+      }
+    }
+    return {fill,outline};
+  };
+  return { heightAt, cameraDistance, zoneSurface };
 }
 export type ArenaTerrain = ReturnType<typeof createArenaTerrain>;
 

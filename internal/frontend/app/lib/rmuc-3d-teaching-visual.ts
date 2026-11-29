@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import {territoryStatus,type Match} from "./rmuc-3d-match";
-import {ARENA_ZONES,zonesAtPosition} from "./rmuc-3d-zones";
+import {territoryStatus,zoneActivated,type Match} from "./rmuc-3d-match";
+import {ARENA_ZONES} from "./rmuc-3d-zones";
+import type {OutpostTopic} from "./rmuc-outpost-textbook";
 import type {ArenaTerrain} from "./rmuc-3d-terrain";
 
 function label(group:THREE.Group){
@@ -48,57 +49,109 @@ export function createTerritoryMatchVisuals(scene:THREE.Scene,terrain:ArenaTerra
 }
 
 // Teaching overlays are render-only, never added to terrain, hit or navigation roots.
-export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTerrain,red:THREE.Object3D,blue:THREE.Object3D){
+export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTerrain,red:THREE.Object3D,blue:THREE.Object3D,host:HTMLElement,outpost:THREE.Object3D|undefined,otherRobots:readonly THREE.Object3D[]){
   const group=new THREE.Group();scene.add(group);
-  const boundaries=ARENA_ZONES.filter(z=>z.id==="blue-central"||z.id==="blue-outpost").map(zone=>{
-    const vertices:number[]=[];
-    const polygon=zone.polygon;
-    for(let i=0;i<polygon.length;i++){
-      const a=polygon[i],b=polygon[(i+1)%polygon.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(length/.15));
-      const nx=-dz/length*.045,nz=dx/length*.045;
-      const point=(t:number,side:number)=>{
-        const x=a[0]+dx*t+nx*side,z=a[1]+dz*t+nz*side;
-        return [x,THREE.MathUtils.clamp(terrain.heightAt(x,z),zone.height[0],zone.height[1])+.035,z];
+  // Preserve the geometry, originals, and all collision/referee state.
+  // Reuse one muted material per original only while this teaching layer is visible.
+  const originalMaterials=new Map<THREE.Mesh,THREE.Material|THREE.Material[]>();
+  const mutedMaterials=new Map<THREE.Material,THREE.Material>();
+  function emphasis(visible:boolean){
+    if(visible&&originalMaterials.size===0){
+      const mute=(material:THREE.Material)=>{
+        let copy=mutedMaterials.get(material);
+        if(!copy){
+          copy=material.clone();mutedMaterials.set(material,copy);
+          if("color" in copy&&copy.color instanceof THREE.Color)copy.color.lerp(new THREE.Color(0x777f83),.6).multiplyScalar(.8);
+          if("emissiveIntensity" in copy&&typeof copy.emissiveIntensity==="number")copy.emissiveIntensity*=.35;
+        }
+        return copy;
       };
-      for(let j=0;j<n;j++){
-        const a0=point(j/n,-1),a1=point(j/n,1),b0=point((j+1)/n,-1),b1=point((j+1)/n,1);
-        vertices.push(...a0,...a1,...b0,...a1,...b1,...b0);
-      }
+      for(const robot of otherRobots)robot.traverse(node=>{
+        if(node instanceof THREE.Mesh){
+          originalMaterials.set(node,node.material);
+          node.material=Array.isArray(node.material)?node.material.map(mute):mute(node.material);
+        }
+      });
+    }else if(!visible){
+      for(const [mesh,material] of originalMaterials)mesh.material=material;
+      originalMaterials.clear();
+      for(const material of mutedMaterials.values())material.dispose();
+      mutedMaterials.clear();
     }
-    const geometry=new THREE.BufferGeometry();
-    geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
-    const material=new THREE.MeshBasicMaterial({color:0x54b4ff,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.88,toneMapped:false});
-    const mesh=new THREE.Mesh(geometry,material);group.add(mesh);
-    return {zone,mesh};
+  }
+  const boundaries=ARENA_ZONES.filter(z=>z.id==="blue-central"||z.id==="blue-outpost").map(zone=>{
+    const {fill,outline}=terrain.zoneSurface(zone);
+    const geometry=new THREE.BufferGeometry(),lineGeometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(fill,3));
+    lineGeometry.setAttribute("position",new THREE.Float32BufferAttribute(outline,3));
+    const material=new THREE.MeshBasicMaterial({color:0x61b7ff,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.28,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const mesh=new THREE.Mesh(geometry,material);
+    const line=new THREE.LineSegments(lineGeometry,new THREE.LineBasicMaterial({color:0x91d3ff,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));
+    group.add(mesh,line);
+    const [x,z]=zone.goal;
+    return {zone,mesh,line,anchor:new THREE.Vector3(x,terrain.heightAt(x,z)+.015,z)};
   });
-  const robotLabels=[{robot:red,color:"#ff7777",tag:label(group)},{robot:blue,color:"#70baff",tag:label(group)}];
-  const zoneLabels=boundaries.map(({zone})=>{
-    const tag=label(group),[x,z]=zone.goal,central=zone.id==="blue-central";
-    tag.sprite.position.set(x+(central?-.5:.65),terrain.heightAt(x,z)+1.25,z+(central?-.65:.65));
-    tag.draw(central?"中央高地增益点":"前哨站增益点","#70baff");
-    return tag;
+  const markers=[{robot:red,color:0xff7777},{robot:blue,color:0x70baff}].map(item=>{
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.43,48),new THREE.MeshBasicMaterial({color:item.color,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+    ring.rotation.x=-Math.PI/2;ring.visible=false;group.add(ring);
+    return {...item,ring};
   });
+  const ns="http://www.w3.org/2000/svg",overlay=document.createElementNS(ns,"svg");
+  overlay.classList.add("rmuc-teaching-annotations");overlay.setAttribute("aria-hidden","true");host.appendChild(overlay);
+  const names=["中央高地增益点","前哨站增益点","前哨站建筑"];
+  const tags=names.map(name=>{
+    const node=document.createElementNS(ns,"g"),line=document.createElementNS(ns,"line"),dot=document.createElementNS(ns,"circle"),text=document.createElementNS(ns,"text");
+    line.setAttribute("stroke","#b4d8f1");line.setAttribute("stroke-width","1");
+    dot.setAttribute("r","2");dot.setAttribute("fill","#b4d8f1");
+    text.textContent=name;node.append(line,dot,text);overlay.append(node);
+    return {node,line,dot,text,name};
+  });
+  const building=outpost?new THREE.Box3().setFromObject(outpost).getCenter(new THREE.Vector3()):null;
+  const robotBounds=[red,blue,...otherRobots].map(robot=>{
+    const box=new THREE.Box3().setFromObject(robot),size=box.getSize(new THREE.Vector3());
+    return {robot,radius:Math.hypot(size.x,size.z)/2,height:size.y,bottom:box.min.y-robot.position.y};
+  });
+  function layout(camera:THREE.PerspectiveCamera,topic:OutpostTopic,driving:boolean){
+    const width=host.clientWidth,height=host.clientHeight;
+    overlay.setAttribute("viewBox",`0 0 ${width} ${height}`);
+    const project=(p:THREE.Vector3)=>{const v=p.clone().project(camera);return {x:(v.x+1)*width/2,y:(1-v.y)*height/2,z:v.z};};
+    const obstacles=robotBounds.map(({robot,radius,height:bodyHeight,bottom})=>{
+      const p=robot.position;
+      const corners=[-1,1].flatMap(dx=>[-1,1].flatMap(dz=>[0,bodyHeight].map(dy=>project(new THREE.Vector3(p.x+dx*radius,p.y+bottom+dy,p.z+dz*radius)))));
+      const xs=corners.map(v=>v.x),ys=corners.map(v=>v.y);
+      return {x:Math.min(...xs)-4,y:Math.min(...ys)-4,w:Math.max(...xs)-Math.min(...xs)+8,h:Math.max(...ys)-Math.min(...ys)+8};
+    });
+    const placed=[...obstacles];
+    const anchors=[...boundaries.map(b=>b.anchor),building];
+    for(const [i,tag] of tags.entries()){
+      const anchor=anchors[i];tag.node.style.display="none";
+      if(driving||!anchor||i===2&&topic!=="field"&&topic!=="building"||topic==="activation"&&i!==0)continue;
+      const p=project(anchor),w=tag.name.length*13+8,h=18;
+      if(p.z< -1||p.z>1||p.x<0||p.x>width||p.y<0||p.y>height)continue;
+      const candidates=[[12,-32],[-w-12,-32],[12,16],[-w-12,16],[12,-58],[-w-12,-58]];
+      const rect=candidates.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy,w,h})).find(r=>r.x>=4&&r.y>=4&&r.x+r.w<=width-4&&r.y+r.h<=height-4&&!placed.some(o=>r.x<o.x+o.w&&r.x+r.w>o.x&&r.y<o.y+o.h&&r.y+r.h>o.y));
+      if(!rect)continue;
+      placed.push(rect);tag.node.style.display="";
+      const endX=rect.x>p.x?rect.x-3:rect.x+rect.w+3,endY=rect.y+h/2;
+      for(const [key,value] of Object.entries({x1:p.x,y1:p.y,x2:endX,y2:endY}))tag.line.setAttribute(key,String(value));
+      tag.dot.setAttribute("cx",String(p.x));tag.dot.setAttribute("cy",String(p.y));
+      tag.text.setAttribute("x",String(rect.x+3));tag.text.setAttribute("y",String(rect.y+13));
+    }
+  }
   const direction=new THREE.Mesh(new THREE.ConeGeometry(.14,.28,3),new THREE.MeshBasicMaterial({color:0xf4cb65,depthTest:false,depthWrite:false,toneMapped:false}));
   direction.renderOrder=23;group.add(direction);direction.visible=false;
   const target=new THREE.Mesh(new THREE.RingGeometry(.22,.32,32),new THREE.MeshBasicMaterial({color:0xf4cb65,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
   target.rotation.x=-Math.PI/2;target.visible=false;group.add(target);
   const offset=new THREE.Vector3(),forward=new THREE.Vector3(),goalDirection=new THREE.Vector3();
-  return {visible(value:boolean){group.visible=value;},update(match:Match,camera:THREE.PerspectiveCamera,height:number,driving:THREE.Object3D|undefined,practice:{target:THREE.Vector3;practice:boolean;done:boolean}){
-    const area=territoryStatus(match,"blue","outpost"),color=area.contested?"#ffcc55":area.controller==="red"?"#ff7777":"#70baff";
-    for(const {mesh,zone} of boundaries){
-      const redInside=zonesAtPosition(red.position).includes(zone.id),blueInside=zonesAtPosition(blue.position).includes(zone.id);
-      const tint=area.contested?(redInside&&blueInside?"#ffcc55":redInside?"#ff7777":blueInside?"#70baff":"#ffcc55"):color;
-      mesh.material.color.set(tint);mesh.material.opacity=area.full?.88:.62;
-    }
-    for(const {robot,color,tag} of robotLabels){
+  return {visible(value:boolean){group.visible=value;overlay.style.display=value?"":"none";emphasis(value);},update(match:Match,camera:THREE.PerspectiveCamera,_height:number,driving:THREE.Object3D|undefined,practice:{target:THREE.Vector3;practice:boolean;done:boolean},topic:OutpostTopic){
+    const area=territoryStatus(match,"blue","outpost");
+    for(const {zone,mesh,line} of boundaries)mesh.visible=line.visible=topic!=="activation"||zone.kind==="central";
+    for(const {robot,ring} of markers){
       const state=match.robots.find(r=>r.id===robot.name);
-      tag.sprite.visible=robot!==driving&&!!state&&state.hp>0;
-      if(!tag.sprite.visible||!state)continue;
-      tag.sprite.position.copy(robot.position);tag.sprite.position.y+=.85;
-      tag.draw((robot===red?"红方":"蓝方")+"步兵",color);
-      scale(tag.sprite,camera,height,22);tag.sprite.scale.x*=.65;
+      ring.visible=robot!==driving&&!!state&&boundaries.some(({zone})=>zoneActivated(match,state,zone.id));
+      ring.position.copy(robot.position);ring.position.y+=.025;
     }
-    for(const tag of zoneLabels){tag.sprite.visible=!driving;scale(tag.sprite,camera,height,22);}
+    layout(camera,topic,!!driving);
     const local=!!driving&&practice.practice;
     if(local){
       const dist=1.6, h=dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
@@ -114,10 +167,8 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
     target.visible=practice.practice&&!practice.done;
     target.position.copy(practice.target);target.position.y+=.12;
   },dispose(){
-    group.removeFromParent();
-    for(const {mesh} of boundaries){mesh.geometry.dispose();mesh.material.dispose();}
-    for(const {tag} of robotLabels)tag.dispose();
-    for(const tag of zoneLabels)tag.dispose();
-    for(const m of [target,direction]){m.geometry.dispose();m.material.dispose();}
+    emphasis(false);group.removeFromParent();overlay.remove();
+    for(const {mesh,line} of boundaries)for(const item of [mesh,line]){item.geometry.dispose();item.material.dispose();}
+    for(const m of [target,direction,...markers.map(m=>m.ring)]){m.geometry.dispose();m.material.dispose();}
   }};
 }

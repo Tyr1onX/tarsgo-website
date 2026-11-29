@@ -731,7 +731,7 @@ export function mountArena(
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
     if(hidden)hidden.object.visible=false;
     armorGlow?.update();updateHealthBars();
-    if(guided&&match&&territoryLesson&&territoryVisuals)territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done});
+    if(guided&&match&&territoryLesson&&territoryVisuals)territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
     if(match)matchTerritoryVisuals?.update(match,camera,viewportHeight,!guided&&!experiment?.running&&match.phase==="running");
     camera.updateMatrixWorld(true);
     worldControls?.update(camera,inControl()&&!controlPanel,territoryCompleted);
@@ -1055,7 +1055,7 @@ export function mountArena(
     if(traceEnabled)canvas.dataset.approaches=JSON.stringify({r:r&&{from:r.from.toArray(),to:r.to.toArray()},b:b&&{from:b.from.toArray(),to:b.to.toArray()}});
     if(!r||!b){lesson.error="未找到合法的阵地教学路径";publish();return;}
     territoryLesson={red,blue,redStart:r.from,blueStart:b.from,redGoal:r.to,blueGoal:b.to,since:0,practiceCaptured:false};
-    territoryVisuals??=createTerritoryTeachingVisuals(scene,support,red.object,blue.object);
+    territoryVisuals??=createTerritoryTeachingVisuals(scene,support,red.object,blue.object,host,mechanism?.parts.getObjectByName("blue-outpost-assembly"),fieldRobots.filter(bot=>bot!==red&&bot!==blue).map(bot=>bot.object));
     territoryVisuals.visible(true);
     for(const bot of [red,blue])match.robots.find(r=>r.id===bot.object.name)!.ammo=3;
     // Initial positions and damaged health are declared teaching presets.

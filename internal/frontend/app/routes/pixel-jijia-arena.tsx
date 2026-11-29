@@ -10,7 +10,7 @@ import type { ArenaController, ArenaLoadProgress, ArenaStatus } from "~/lib/rmuc
 import {DEFAULT_ARENA_SETTINGS,loadArenaSettings,saveArenaSettings,type ArenaSettings} from "~/lib/rmuc-3d-settings";
 import {defaultStrategy,STRATEGY_PRESETS,WEIGHT_KEYS,type Strategy} from "~/lib/rmuc-3d-strategy";
 import {pairedSummary,type ExperimentProgress} from "~/lib/rmuc-3d-experiment";
-import {OUTPOST_SECTIONS,OUTPOST_POINTS,type OutpostTopic} from "~/lib/rmuc-outpost-textbook";
+import {OUTPOST_SECTIONS,OUTPOST_POINTS,OUTPOST_RULES,OUTPOST_FIGURES,RULEBOOK_VERSION,rulePage,faqUrl,type OutpostRule,type OutpostTopic} from "~/lib/rmuc-outpost-textbook";
 import "./pixel-jijia-arena.css";
 
 export function meta({}: Route.MetaArgs) {
@@ -92,12 +92,32 @@ function TextbookNavigation({topic,onSelect}:{topic:OutpostTopic;onSelect:(id:Ou
     </section>)}
   </nav>;
 }
-function TextbookArticle({topic}:{topic:OutpostTopic}){
-  const point=OUTPOST_POINTS.find(p=>p.id===topic)!;
-  const sections=[["定义",point.definition],["触发条件",point.condition],["实际效果",point.effect],["容易误解的地方",point.misconception],["观察重点",point.observe],["操作方法",point.operation]];
+function TextbookArticle({status}:{status:ArenaStatus}){
+  const t=status.teaching!,point=OUTPOST_POINTS.find(p=>p.id===t.topic)!;
+  const area=status.match?.sides.blue.outpostArea;
+  const activeRules:OutpostRule[]=[];
+  if(area){
+    const red=area.activated.red,blue=area.activated.blue;
+    switch(t.topic){
+      case "field":activeRules.push(red||blue?"composition":"initial");if(red)activeRules.push("central");if(blue)activeRules.push("outpost");break;
+      case "activation":if(t.contact&&red)activeRules.push("central");else if(!t.contact&&red)activeRules.push("expiry");break;
+      case "benefit":if(t.centralDefense)activeRules.push("defense");if(blue&&area.full&&area.controller==="blue")activeRules.push("healing");break;
+      case "capture":if(area.controller==="red"&&!area.full)activeRules.push("protection");else if(red&&area.progressing)activeRules.push("capture");break;
+      case "contest":if(area.contested)activeRules.push("contest");if(!t.contact&&red)activeRules.push("expiry");if(!area.contested&&area.progress>0)activeRules.push(area.progressing?"capture":"rollback");break;
+      case "recovery":if(!t.contact&&red)activeRules.push("expiry");if(!area.full&&!area.activated[area.controller]||t.finished&&area.full)activeRules.push("recovery");break;
+      case "building":{const side=status.match!.sides.blue;if(side.outpost===0)activeRules.push("destroy","rotation");else if(side.outpostOwner==="red"&&area.full)activeRules.push("rebuild","rotation");else if(side.outpost===1000)activeRules.push("hp");break;}
+      case "practice":if(area.contested)activeRules.push("contest");else if(area.progress>0&&!area.progressing)activeRules.push("rollback");else if(red&&(area.full||area.controller==="red"))activeRules.push("capture");else if(t.captured&&!red)activeRules.push("recovery");if(!t.contact&&red)activeRules.push("expiry");break;
+    }
+  }
+  const sections=[["规则解读",point.definition],["触发条件",point.condition],["实际效果",point.effect],["容易误解的地方",point.misconception],["观察重点",point.observe],["操作方法",point.operation]];
   return <article className="rmuc-textbook-article">
+    <section className="rmuc-rule-source">
+      <h2>官方规则原文</h2><small>{RULEBOOK_VERSION}</small>
+      {point.rules.map(id=>{const rule=OUTPOST_RULES[id];return <blockquote key={id} data-rule={id} data-active={activeRules.includes(id)}><a href={rulePage(rule.page)} target="_blank" rel="noreferrer">{rule.clause} · 第 {rule.page} 页</a><p>{rule.text}</p></blockquote>;})}
+      {point.figures.map(id=>{const fig=OUTPOST_FIGURES[id];return <details key={id}><summary>{fig.name}</summary><a href={rulePage(fig.page)} target="_blank" rel="noreferrer"><img src={"/assets/images/arena/rmuc-rule-"+id+".png"} alt={fig.name+"（官方原图）"} loading="lazy"/></a></details>;})}
+      {point.faq.length>0&&<p className="rmuc-rule-faq">官方答疑 {point.faq.map(id=><a key={id} href={faqUrl(id)} target="_blank" rel="noreferrer">#{id}</a>)}</p>}
+    </section>
     {sections.map(([heading,content])=><section key={heading}><h2>{heading}</h2><p>{content}</p></section>)}
-    <footer>规则依据：{point.source}</footer>
   </article>;
 }
 function TextbookDemo({status,onCommand}:{status:ArenaStatus;onCommand:(id:string)=>void}){
@@ -106,6 +126,7 @@ function TextbookDemo({status,onCommand}:{status:ArenaStatus;onCommand:(id:strin
   const action=t.topic==="practice"&&!status.robot?"take":t.paused?"resume":"pause";
   const label=t.topic==="practice"&&!status.robot?"接管练习":t.paused?t.step===-1||t.finished?"播放":"继续":"暂停";
   return <section className="rmuc-textbook-demo-controls" aria-label="实时演示控制">
+    <p className="rmuc-teaching-legend"><span>蓝色区域：蓝侧仿真检测近似范围</span><span>红/蓝光环：对应机器人有效激活</span></p>
     <div className="rmuc-textbook-playback">
       <button data-world-command={action} disabled={!!t.finished||!!t.error} onClick={()=>onCommand(action)}>{label}</button>
       <button data-world-command="replay" onClick={()=>onCommand("replay")}>重播</button>
@@ -318,7 +339,7 @@ export default function PixelJijiaArenaPage() {
           </div>
         </header>
         <TextbookNavigation topic={teaching.topic} onSelect={selectTopic}/>
-        <TextbookArticle topic={teaching.topic}/>
+        <TextbookArticle status={status}/>
       </>}
       <div className="rmuc-demo-column">
       {guided&&<h2 className="rmuc-demo-title">实时交互演示</h2>}
