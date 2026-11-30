@@ -1,0 +1,77 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "third",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "417",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-explore",
+    "teachingFinished": "true",
+    "teachingStep": "3",
+    "teachingDone": "false",
+    "teachingPaused": "true"
+  },
+  "trace": {
+    "red": [
+      5,
+      0.21116679570368269,
+      4.5
+    ],
+    "blue": [
+      -5,
+      0.21116706657187412,
+      -4.5
+    ],
+    "start": [
+      5,
+      0.21116679570368269,
+      4.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 1.5707963267948968,
+      "pitch": -0.12000000000000005
+    },
+    "camera": [
+      -0.9549000000157365,
+      4.227056293035638,
+      4
+    ],
+    "explorer": [
+      -0.9766799999999999,
+      0.4952562929641119,
+      4
+    ],
+    "step": 3,
+    "manual": false,
+    "hit": 0,
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "speed": 0,
+    "elapsed": 3.05,
+    "view": "third"
+  },
+  "metrics": "当前视角\n飞行\n当前机器人\n无",
+  "status": "演示结束",
+  "score": "红方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800\n比赛剩余时间\n06:57\n已暂停\n蓝方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800",
+  "identity": true,
+  "count": 1,
+  "init": 1,
+  "docWidth": 1173,
+  "viewport": 1184
+}

@@ -1,0 +1,76 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "420",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-explore",
+    "teachingFinished": "false",
+    "teachingStep": "-1",
+    "teachingDone": "false",
+    "teachingPaused": "true"
+  },
+  "trace": {
+    "red": [
+      5,
+      0.21116679570368269,
+      4.5
+    ],
+    "blue": [
+      -5,
+      0.21116706657187412,
+      -4.5
+    ],
+    "start": [
+      5,
+      0.21116679570368269,
+      4.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 1.5707963267948966,
+      "pitch": -0.12
+    },
+    "camera": [
+      -0.12,
+      2.095256293013142,
+      4
+    ],
+    "explorer": [
+      -0.12,
+      0.4952562930131421,
+      4
+    ],
+    "step": -1,
+    "manual": false,
+    "hit": 0,
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "speed": 0,
+    "elapsed": 0,
+    "view": "first"
+  },
+  "metrics": "当前视角\n地面观察\n当前机器人\n无",
+  "status": "已暂停",
+  "identity": true,
+  "count": 1,
+  "init": 1,
+  "docWidth": 1184,
+  "viewport": 1184
+}

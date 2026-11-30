@@ -1,0 +1,81 @@
+{
+  "trace": {
+    "red": [
+      5.407495389260521,
+      0.3560459553297991,
+      5.5
+    ],
+    "blue": [
+      3.2,
+      0.15597740690811038,
+      5.5
+    ],
+    "start": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 1.5707963267948966,
+      "pitch": 0
+    },
+    "camera": [
+      4.93749538926052,
+      1.136045955329799,
+      5.62
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 3,
+    "manual": true,
+    "hit": 0,
+    "selected": "red-2027-infantry-03",
+    "driving": "red-2027-infantry-03",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "speed": 0,
+    "elapsed": 11.5,
+    "view": "first"
+  },
+  "main": {
+    "touchControls": "true",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "true",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "409",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-practice",
+    "teachingFinished": "false",
+    "teachingStep": "3",
+    "teachingDone": "false",
+    "teachingPaused": "false"
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "doc": 390,
+    "coarse": true,
+    "identity": true,
+    "init": 1
+  },
+  "score": "红方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800\n比赛剩余时间\n06:49\n蓝方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n—",
+  "robot": "红方 03号 步兵 · 人工接管\n生命值 200/200\n弹药 20\n热量 0/40\n缓冲能量 60/60 J"
+}

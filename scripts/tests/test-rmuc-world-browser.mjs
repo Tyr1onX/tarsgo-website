@@ -203,13 +203,14 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     const arrived=await basicTrace();
     assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
     await screenshot("basic-practice-arrived");
-    const rect=await evaluate('(()=>{const r=document.querySelector("canvas").getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
+    const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
+    await wait(`document.elementFromPoint(${rect.x},${rect.y})===document.querySelector("canvas")`,"visible aim canvas");
     const dx=Math.round((arrived.look.yaw-demonstration.look.yaw)/.0035),dy=Math.round((arrived.look.pitch-demonstration.look.pitch)/.0035);
     await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
     await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",buttons:1,clickCount:1});
     await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
     await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
-    await wait(`Math.abs(${basicExpression}.look.pitch-${demonstration.look.pitch})<.02`,"mouse aiming applied");
+    await wait(`Math.abs(${basicExpression}.look.pitch-(${demonstration.look.pitch}))<.02`,"mouse aiming applied");
     // The existing keyboard trigger, not a referee damage shortcut.
     for(let i=0;i<5&&(await basicTrace()).hit===0;i++){
       await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});

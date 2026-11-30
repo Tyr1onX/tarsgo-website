@@ -1,0 +1,76 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "detail",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "red",
+    "worldFull": "true",
+    "worldSeconds": "413",
+    "worldOutpost": "500",
+    "teachingTopic": "building",
+    "teachingFinished": "true",
+    "teachingStep": "1",
+    "teachingDone": "false",
+    "teachingPaused": "true",
+    "teachingCaptured": "false"
+  },
+  "trace": {
+    "elapsed": 7,
+    "debt": 0,
+    "step": 1,
+    "red": {
+      "p": [
+        -2.4877065082158563,
+        0.5188236302025855,
+        3.078207252018059
+      ],
+      "zones": [],
+      "yaw": 0.3926990816987243,
+      "hp": 275,
+      "speed": 0
+    },
+    "blue": {
+      "p": [
+        -0.6499999999999999,
+        0.49525629298590307,
+        4
+      ],
+      "zones": [],
+      "yaw": 1.5707963267948966,
+      "hp": 200,
+      "speed": 0
+    },
+    "redGoal": [
+      -3.1,
+      0.5581024722741927,
+      1.6
+    ],
+    "redStart": [
+      -2.4877065082158563,
+      0.5188236302025855,
+      3.078207252018059
+    ],
+    "look": {
+      "yaw": 0,
+      "pitch": -0.19
+    },
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "moveOwner": null,
+    "paused": true,
+    "keys": [],
+    "pendingInput": [],
+    "power": 60
+  },
+  "metrics": "蓝侧前哨阵地\n红方完全控制\n有效激活\n无\n控制转换进度\n0.0 / 5 秒\n前哨站建筑\n红方拥有 · 500 HP",
+  "identity": true,
+  "count": 1,
+  "init": 1
+}

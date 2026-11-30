@@ -1,0 +1,79 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "follow",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "417",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-aim",
+    "teachingFinished": "true",
+    "teachingStep": "2",
+    "teachingDone": "false",
+    "teachingPaused": "true"
+  },
+  "trace": {
+    "red": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "blue": [
+      3.2,
+      0.15597740690811038,
+      5.5
+    ],
+    "start": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 0.9407963267948966,
+      "pitch": 0.105
+    },
+    "camera": [
+      10.164874722413476,
+      2.9750460012199884,
+      7.442999411693606
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 2,
+    "manual": false,
+    "hit": 0,
+    "selected": "red-2027-infantry-03",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "speed": 0,
+    "elapsed": 3.075,
+    "view": "follow"
+  },
+  "metrics": "当前视角\n跟随\n当前机器人\n红方 03号 · 观察\n底盘 / 枪口水平朝向\n90° / 54°\n枪口俯仰 / 摄像机水平朝向\n6° / 54°\n距起点\n0.00 m",
+  "status": "演示结束",
+  "score": "红方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800\n比赛剩余时间\n06:57\n已暂停\n蓝方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800",
+  "robot": "红方 03号 步兵 · 观察\n生命值 200/200\n弹药 20\n热量 0/40\n缓冲能量 60/60 J",
+  "identity": true,
+  "count": 1,
+  "init": 1,
+  "docWidth": 1173,
+  "viewport": 1184
+}

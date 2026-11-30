@@ -1,0 +1,1211 @@
+[
+  {
+    "label": "00-console",
+    "wallMs": 3028,
+    "data": {
+      "state": {
+        "touchControls": "true",
+        "territoryCompleted": "false",
+        "basicCompleted": "false",
+        "worldView": "first",
+        "worldMode": "explore",
+        "worldDriving": "false",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "420",
+        "worldOutpost": "1000"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1440,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": null,
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": null,
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0,
+            "font": "16px",
+            "scroll": 0,
+            "client": 0
+          },
+          ".rmul3d-crosshair": {
+            "x": 702,
+            "y": 482,
+            "w": 36,
+            "h": 36,
+            "right": 738,
+            "bottom": 518,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": null
+        },
+        "score": [],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "01-catalog",
+    "wallMs": 3692,
+    "data": {
+      "state": {
+        "touchControls": "false",
+        "territoryCompleted": "false",
+        "basicCompleted": "false",
+        "worldView": "first",
+        "worldMode": "explore",
+        "worldDriving": "false",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "420",
+        "worldOutpost": "1000"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1440,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": null,
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": null,
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": null,
+          ".rmul3d-crosshair": {
+            "x": 702,
+            "y": 482,
+            "w": 36,
+            "h": 36,
+            "right": 738,
+            "bottom": 518,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": {
+            "x": 470,
+            "y": 195,
+            "w": 500,
+            "h": 610,
+            "right": 970,
+            "bottom": 805,
+            "font": "16px",
+            "scroll": 498,
+            "client": 498
+          }
+        },
+        "score": [],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "read basic-explore",
+    "wallMs": 4801,
+    "data": {
+      "title": "2.1.1 自由探索与飞行视角",
+      "sections": [
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-explore",
+    "wallMs": 9799,
+    "data": {
+      "red": [
+        5,
+        0.21116679570368269,
+        4.5
+      ],
+      "blue": [
+        -5,
+        0.21116706657187412,
+        -4.5
+      ],
+      "start": [
+        5,
+        0.21116679570368269,
+        4.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5707963267948968,
+        "pitch": -0.12000000000000005
+      },
+      "camera": [
+        -0.9717960000629428,
+        4.215056293035637,
+        4
+      ],
+      "explorer": [
+        -0.9791880000472066,
+        0.4952562929641119,
+        4
+      ],
+      "step": 3,
+      "manual": false,
+      "hit": 0,
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 3.075,
+      "view": "third"
+    }
+  },
+  {
+    "label": "read basic-views",
+    "wallMs": 10819,
+    "data": {
+      "title": "2.1.2 全局视角与机器人视角",
+      "sections": [
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-views",
+    "wallMs": 22805,
+    "data": {
+      "red": [
+        5,
+        0.21116679570368269,
+        4.5
+      ],
+      "blue": [
+        -5,
+        0.21116706657187412,
+        -4.5
+      ],
+      "start": [
+        5,
+        0.21116679570368269,
+        4.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 0,
+        "pitch": -0.19
+      },
+      "camera": [
+        8.298000000000012,
+        2.830166795703681,
+        4.500000000000001
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 4,
+      "manual": false,
+      "hit": 0,
+      "selected": "red-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 10.075,
+      "view": "follow"
+    }
+  },
+  {
+    "label": "read basic-take",
+    "wallMs": 23830,
+    "data": {
+      "title": "2.2.1 选择机器人与接管权限",
+      "sections": [
+        "官方规则原文",
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-take",
+    "wallMs": 33813,
+    "data": {
+      "red": [
+        5,
+        0.21116679570368269,
+        4.5
+      ],
+      "blue": [
+        -5,
+        0.21116706657187412,
+        -4.5
+      ],
+      "start": [
+        5,
+        0.21116679570368269,
+        4.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5707963267948966,
+        "pitch": 0
+      },
+      "camera": [
+        8.298000000000002,
+        2.8301667957036813,
+        4.500000000000001
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 4,
+      "manual": false,
+      "hit": 0,
+      "selected": "red-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 8.125,
+      "view": "follow"
+    }
+  },
+  {
+    "label": "read basic-drive",
+    "wallMs": 34827,
+    "data": {
+      "title": "2.2.2 底盘移动与方向控制",
+      "sections": [
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-drive",
+    "wallMs": 42975,
+    "data": {
+      "red": [
+        4.491321944070038,
+        0.19263770696249996,
+        4.102500000000002
+      ],
+      "blue": [
+        5.1,
+        0.3560459518913259,
+        5.5
+      ],
+      "start": [
+        7.5,
+        0.35604600121998686,
+        5.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5707963267948966,
+        "pitch": 0
+      },
+      "camera": [
+        7.789321944070039,
+        2.8116377069624985,
+        4.102500000000002
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 5,
+      "manual": false,
+      "hit": 0,
+      "selected": "red-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 5.45,
+      "view": "follow"
+    }
+  },
+  {
+    "label": "read basic-aim",
+    "wallMs": 43994,
+    "data": {
+      "title": "2.2.3 云台转向与瞄准",
+      "sections": [
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-aim",
+    "wallMs": 48987,
+    "data": {
+      "red": [
+        7.5,
+        0.35604600121998686,
+        5.5
+      ],
+      "blue": [
+        3.2,
+        0.15597740690811038,
+        5.5
+      ],
+      "start": [
+        7.5,
+        0.35604600121998686,
+        5.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 0.9407963267948966,
+        "pitch": 0.105
+      },
+      "camera": [
+        10.164874722413476,
+        2.9750460012199884,
+        7.442999411693606
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 2,
+      "manual": false,
+      "hit": 0,
+      "selected": "red-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 3.075,
+      "view": "follow"
+    }
+  },
+  {
+    "label": "read basic-fire",
+    "wallMs": 50005,
+    "data": {
+      "title": "2.3.1 发射与命中",
+      "sections": [
+        "官方规则原文",
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-fire",
+    "wallMs": 56447,
+    "data": {
+      "red": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "blue": [
+        3.2,
+        0.15597740690811038,
+        5.5
+      ],
+      "start": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5090236730929227,
+        "pitch": -0.32435508642122957
+      },
+      "camera": [
+        -0.09800000000000075,
+        2.7749774069081106,
+        5.500000000000001
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 5,
+      "manual": false,
+      "hit": 20,
+      "selected": "blue-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 4.6,
+      "view": "follow"
+    }
+  },
+  {
+    "label": "read basic-hud",
+    "wallMs": 57463,
+    "data": {
+      "title": "2.3.2 读懂比赛界面",
+      "sections": [
+        "官方规则原文",
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "finished basic-hud",
+    "wallMs": 63910,
+    "data": {
+      "red": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "blue": [
+        3.2,
+        0.15597740690811038,
+        5.5
+      ],
+      "start": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5090236730929227,
+        "pitch": -0.32435508642122957
+      },
+      "camera": [
+        -0.09800000000000075,
+        2.7749774069081106,
+        5.500000000000001
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 5,
+      "manual": false,
+      "hit": 20,
+      "selected": "blue-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "speed": 0,
+      "elapsed": 4.6,
+      "view": "follow"
+    }
+  },
+  {
+    "label": "read basic-practice",
+    "wallMs": 64928,
+    "data": {
+      "title": "2.4.1 独立完成基础操控",
+      "sections": [
+        "官方规则原文",
+        "模拟器操作说明",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "same": true
+    }
+  },
+  {
+    "label": "arrived",
+    "wallMs": 70206,
+    "data": {
+      "red": [
+        5.679999999999993,
+        0.3560459587682724,
+        5.5
+      ],
+      "blue": [
+        3.2,
+        0.15597740690811038,
+        5.5
+      ],
+      "start": [
+        7.5,
+        0.35604600121998686,
+        5.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5707963267948966,
+        "pitch": 0
+      },
+      "camera": [
+        5.209999999999992,
+        1.1360459587682725,
+        5.62
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 3,
+      "manual": true,
+      "hit": 0,
+      "selected": "red-2027-infantry-03",
+      "driving": "red-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "lastKey": {
+        "serial": 22,
+        "key": "KeyW",
+        "pressed": false,
+        "at": 69504.19999998808,
+        "received": 69505.09999996424,
+        "appliedTick": 134
+      },
+      "speed": 0,
+      "elapsed": 3.45,
+      "view": "first"
+    }
+  },
+  {
+    "label": "practice-arrived",
+    "wallMs": 70316,
+    "data": {
+      "state": {
+        "touchControls": "true",
+        "territoryCompleted": "false",
+        "basicCompleted": "false",
+        "worldView": "first",
+        "worldMode": "teaching",
+        "worldDriving": "true",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "417",
+        "worldOutpost": "1000",
+        "teachingTopic": "basic-practice",
+        "teachingFinished": "false",
+        "teachingStep": "3",
+        "teachingDone": "false",
+        "teachingPaused": "false"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1429,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": {
+            "x": 744.453125,
+            "y": 545.015625,
+            "w": 660.53125,
+            "h": 61.296875,
+            "right": 1404.984375,
+            "bottom": 606.3125,
+            "font": "11px",
+            "scroll": 659,
+            "client": 659
+          },
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": {
+            "x": 744.453125,
+            "y": 614.3125,
+            "w": 660.53125,
+            "h": 61,
+            "right": 1404.984375,
+            "bottom": 675.3125,
+            "font": "11px",
+            "scroll": 659,
+            "client": 659
+          },
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0,
+            "font": "16px",
+            "scroll": 0,
+            "client": 0
+          },
+          ".rmul3d-crosshair": {
+            "x": 1056.71875,
+            "y": 289.25,
+            "w": 36,
+            "h": 36,
+            "right": 1092.71875,
+            "bottom": 325.25,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": null
+        },
+        "score": [
+          [
+            {
+              "x": 788.46875,
+              "y": 560.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 867.546875,
+              "bottom": 591.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 872.546875,
+              "y": 560.28125,
+              "w": 79.09375,
+              "h": 30.75,
+              "right": 951.640625,
+              "bottom": 591.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 956.640625,
+              "y": 560.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1035.71875,
+              "bottom": 591.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            }
+          ],
+          [
+            {
+              "x": 1140.734375,
+              "y": 560.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1219.8125,
+              "bottom": 591.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 1224.8125,
+              "y": 560.28125,
+              "w": 79.09375,
+              "h": 30.75,
+              "right": 1303.90625,
+              "bottom": 591.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 1308.90625,
+              "y": 560.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1387.984375,
+              "bottom": 591.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            }
+          ]
+        ],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "hit",
+    "wallMs": 71609,
+    "data": {
+      "red": [
+        5.679999999999993,
+        0.3560459587682724,
+        5.5
+      ],
+      "blue": [
+        3.2,
+        0.15597740690811038,
+        5.5
+      ],
+      "start": [
+        7.5,
+        0.35604600121998686,
+        5.5
+      ],
+      "goal": [
+        5.5,
+        0.3560459564759569,
+        5.5
+      ],
+      "look": {
+        "yaw": 1.5077963267948966,
+        "pitch": -0.3255
+      },
+      "camera": [
+        5.22014696703254,
+        1.0337155359564747,
+        5.591229404145404
+      ],
+      "explorer": [
+        0,
+        0.09,
+        11.601565455
+      ],
+      "step": 4,
+      "manual": true,
+      "hit": 24,
+      "selected": "red-2027-infantry-03",
+      "driving": "red-2027-infantry-03",
+      "keys": [],
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "pendingInput": [],
+      "lastKey": {
+        "serial": 23,
+        "key": "Space",
+        "pressed": false,
+        "at": 70528.19999998808,
+        "received": 70528.39999997616,
+        "appliedTick": 175
+      },
+      "speed": 0,
+      "elapsed": 4.85,
+      "view": "first"
+    }
+  },
+  {
+    "label": "practice-hit",
+    "wallMs": 71655,
+    "data": {
+      "state": {
+        "touchControls": "true",
+        "territoryCompleted": "false",
+        "basicCompleted": "false",
+        "worldView": "first",
+        "worldMode": "teaching",
+        "worldDriving": "true",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "416",
+        "worldOutpost": "1000",
+        "teachingTopic": "basic-practice",
+        "teachingFinished": "false",
+        "teachingStep": "4",
+        "teachingDone": "false",
+        "teachingPaused": "false"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1429,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": {
+            "x": 744.453125,
+            "y": 639.015625,
+            "w": 660.53125,
+            "h": 61.296875,
+            "right": 1404.984375,
+            "bottom": 700.3125,
+            "font": "11px",
+            "scroll": 659,
+            "client": 659
+          },
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": {
+            "x": 744.453125,
+            "y": 708.3125,
+            "w": 660.53125,
+            "h": 61,
+            "right": 1404.984375,
+            "bottom": 769.3125,
+            "font": "11px",
+            "scroll": 659,
+            "client": 659
+          },
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0,
+            "right": 0,
+            "bottom": 0,
+            "font": "16px",
+            "scroll": 0,
+            "client": 0
+          },
+          ".rmul3d-crosshair": {
+            "x": 1056.71875,
+            "y": 383.25,
+            "w": 36,
+            "h": 36,
+            "right": 1092.71875,
+            "bottom": 419.25,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": null
+        },
+        "score": [
+          [
+            {
+              "x": 788.46875,
+              "y": 654.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 867.546875,
+              "bottom": 685.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 872.546875,
+              "y": 654.28125,
+              "w": 79.09375,
+              "h": 30.75,
+              "right": 951.640625,
+              "bottom": 685.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 956.640625,
+              "y": 654.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1035.71875,
+              "bottom": 685.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            }
+          ],
+          [
+            {
+              "x": 1140.734375,
+              "y": 654.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1219.8125,
+              "bottom": 685.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 1224.8125,
+              "y": 654.28125,
+              "w": 79.09375,
+              "h": 30.75,
+              "right": 1303.90625,
+              "bottom": 685.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 1308.90625,
+              "y": 654.28125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1387.984375,
+              "bottom": 685.03125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            }
+          ]
+        ],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "practice-result",
+    "wallMs": 73326,
+    "data": {
+      "state": {
+        "touchControls": "false",
+        "territoryCompleted": "false",
+        "basicCompleted": "false",
+        "worldView": "first",
+        "worldMode": "teaching",
+        "worldDriving": "false",
+        "worldProgress": "0",
+        "worldContested": "false",
+        "worldController": "blue",
+        "worldFull": "true",
+        "worldSeconds": "414",
+        "worldOutpost": "1000",
+        "teachingTopic": "basic-practice",
+        "teachingFinished": "true",
+        "teachingStep": "6",
+        "teachingDone": "true",
+        "teachingPaused": "true"
+      },
+      "layout": {
+        "width": 1440,
+        "height": 1000,
+        "docWidth": 1429,
+        "pointer": false,
+        "boxes": {
+          ".rmuc-score": {
+            "x": 744.453125,
+            "y": 545.015625,
+            "w": 660.53125,
+            "h": 80.796875,
+            "right": 1404.984375,
+            "bottom": 625.8125,
+            "font": "11px",
+            "scroll": 659,
+            "client": 659
+          },
+          ".rmuc-lesson": null,
+          ".rmuc-telemetry": null,
+          ".rmuc-command-bar": null,
+          ".rmul3d-joystick": null,
+          ".rmul3d-crosshair": {
+            "x": 1056.71875,
+            "y": 289.25,
+            "w": 36,
+            "h": 36,
+            "right": 1092.71875,
+            "bottom": 325.25,
+            "font": "16px",
+            "scroll": 36,
+            "client": 36
+          },
+          ".rmuc-catalog": null
+        },
+        "score": [
+          [
+            {
+              "x": 788.46875,
+              "y": 570.03125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 867.546875,
+              "bottom": 600.78125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 872.546875,
+              "y": 570.03125,
+              "w": 79.09375,
+              "h": 30.75,
+              "right": 951.640625,
+              "bottom": 600.78125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 956.640625,
+              "y": 570.03125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1035.71875,
+              "bottom": 600.78125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            }
+          ],
+          [
+            {
+              "x": 1140.734375,
+              "y": 570.03125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1219.8125,
+              "bottom": 600.78125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 1224.8125,
+              "y": 570.03125,
+              "w": 79.09375,
+              "h": 30.75,
+              "right": 1303.90625,
+              "bottom": 600.78125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            },
+            {
+              "x": 1308.90625,
+              "y": 570.03125,
+              "w": 79.078125,
+              "h": 30.75,
+              "right": 1387.984375,
+              "bottom": 600.78125,
+              "font": "11px",
+              "scroll": 79,
+              "client": 79
+            }
+          ]
+        ],
+        "text": null,
+        "init": 1,
+        "canvas": 1,
+        "identity": true
+      }
+    }
+  },
+  {
+    "label": "PASS",
+    "wallMs": 75132,
+    "data": {
+      "frames": 1204
+    }
+  }
+]
