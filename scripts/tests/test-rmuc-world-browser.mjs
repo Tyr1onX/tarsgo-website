@@ -4,6 +4,7 @@ import {setTimeout as delay} from "node:timers/promises";
 export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
   const arena="/pixel-jijia/arena",endpoint="/api/rmuc-academy/progress";
   const expected={courseId:"guided-territory",version:1,completed:true,position:1};
+  const basicExpected={courseId:"basic-control",version:1,completed:true,position:1};
   const selector="main[data-world-mode]";
   const state=()=>evaluate('({...document.querySelector("main[data-world-mode]")?.dataset})');
   function wait(expression,label,ms=30000){
@@ -137,7 +138,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await hit("territory");
     await wait('document.querySelector(".rmuc-catalog")?.innerText.includes("完整实战")',"eight-chapter catalog");
     assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li").length'),8);
-    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),2);
+    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),3);
     await screenshot("01b-world-catalog");
     await click('button[data-chapter="1"]');
     for(const topic of ["intro-lineup","intro-field","intro-flow","intro-outcome"]){
@@ -146,12 +147,89 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
       assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
       await sameWorld();await screenshot("textbook-"+topic);
       await click('button[data-world-command="resume"]');
+      if(topic==="intro-flow"){
+        await wait('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"actual start countdown");
+        // Use the same registered keyboard pause as a learner; verify both
+        // the countdown and the authoritative referee clock stay frozen.
+        await press("p");
+        await wait('document.querySelector("main").dataset.teachingPaused==="true"&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"paused countdown");
+        const frozen=await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText');
+        await delay(1200);
+        assert.equal(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText'),frozen,"countdown frozen during pause");
+        assert.equal(await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed'),0);
+        await click('button[data-world-command="resume"]');
+        await wait('document.querySelector("main").dataset.teachingFinished==="true"',"countdown resumed and match running",120000);
+        await click('button[data-world-command="replay"]');
+        await wait('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"countdown replayed");
+      }
       await wait('document.querySelector("main").dataset.teachingFinished==="true"',"finished "+topic,120000);
       if(topic==="intro-outcome")assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText.includes("红方胜利")'));
       assert.deepEqual(await rows(),[]);
     }
+    // Basic lesson playback cannot save completion. Use the real ballistic
+    // demonstration to establish a sight angle for the actual keyboard/mouse exercise.
+    await click(".rmuc-textbook-chapter","基础操控");
+    await wait('document.querySelector("main").dataset.teachingTopic==="basic-explore"',"basic chapter");
+    assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-nav button[data-topic]").length'),8);
+    await click('button[data-topic="basic-fire"]');
+    await click('button[data-world-command="resume"]');
+    const basicExpression='JSON.parse(document.querySelector("canvas").dataset.basicTrace)';
+    const basicTrace=()=>evaluate(basicExpression);
+    await wait('document.querySelector("main").dataset.teachingFinished==="true"',"real ballistic demonstration",120000);
+    const demonstration=await basicTrace();
+    assert.ok(demonstration.hit>0,"real projectile damages target");
+    assert.deepEqual(await rows(),[],"watching is not practice completion");
+    await click('button[data-topic="basic-practice"]');
+    await click('button[data-world-command="basicTry"]');
+    await click('button[data-world-command="robots"]');
+    await click('button[data-world-command="red"]');
+    await click('button[data-world-command="robot-red-2027-sentry-07"]');
+    await wait(`document.querySelector('button[data-world-command="take"]')?.disabled===true`,"automatic sentry cannot be taken in lesson");
+    await click('button[data-world-command="robots"]');
+    await click('button[data-world-command="red"]');
+    await click('button[data-world-command="robot-red-2027-infantry-03"]');
+    await wait(basicExpression+'.step===1',"observed specified infantry");
+    await click('button[data-world-command="take"]');
+    await wait(basicExpression+'.step===2',"actual basic takeover");
+    const deadline=Date.now()+30000;
+    for(let i=0;i<20&&Date.now()<deadline;i++){
+      const before=await basicTrace(),remaining=before.red[0]-before.goal[0];
+      if(Math.abs(remaining)<.2)break;
+      const k=remaining>0?"w":"s",serial=before.lastKey?.serial??0;
+      const down=key(k);await delay(Math.min(240,Math.max(65,Math.abs(remaining)/2.6*1000)));await Promise.all([down,key(k,"keyUp")]);
+      await wait(`(()=>{const q=${basicExpression};return q.lastKey?.serial>${serial}&&!q.lastKey.pressed&&!q.pendingInput.length&&q.speed===0})()`,"released basic drive input");
+    }
+    await wait(basicExpression+'.step===3',"actual target area");
+    const arrived=await basicTrace();
+    assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
+    await screenshot("basic-practice-arrived");
+    const rect=await evaluate('(()=>{const r=document.querySelector("canvas").getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
+    const dx=Math.round((arrived.look.yaw-demonstration.look.yaw)/.0035),dy=Math.round((arrived.look.pitch-demonstration.look.pitch)/.0035);
+    await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
+    await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",buttons:1,clickCount:1});
+    await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
+    await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
+    await wait(`Math.abs(${basicExpression}.look.pitch-${demonstration.look.pitch})<.02`,"mouse aiming applied");
+    // The existing keyboard trigger, not a referee damage shortcut.
+    for(let i=0;i<5&&(await basicTrace()).hit===0;i++){
+      await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});
+      await delay(180);
+      await command("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});
+      await delay(500);
+    }
+    await wait(basicExpression+'.step===4',"actual projectile hit in practice");
+    assert.ok((await basicTrace()).hit>0);
+    assert.ok(await evaluate('document.querySelector(".rmuc-telemetry")?.innerText.includes("热量")'));
+    await screenshot("basic-practice-hit");
+    await click('button[data-world-command="interact"]');
+    await wait(basicExpression+'.step===5',"actual basic release");
+    assert.deepEqual(await rows(),[],"cannot finish before returning");
+    await click('button[data-world-command="returnControl"]');
+    await wait('document.querySelector("main").dataset.teachingDone==="true"&&document.querySelector("main").dataset.basicCompleted==="true"',"basic progress saved");
+    assert.deepEqual(await rows(),[basicExpected]);
+    await sameWorld();await screenshot("basic-practice-completed");
     await click(".rmuc-textbook-chapter","阵地争夺");
-    await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
+    await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&!!document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
     const topics=["field","activation","benefit","capture","contest","recovery","building","practice"];
     for(const topic of topics){
       if(topic!=="field")await click('button[data-topic="'+topic+'"]');
@@ -178,7 +256,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
       if(topic==="capture"){assert.equal(end.worldController,"red");assert.equal(end.worldFull,"false");assert.equal(end.worldOutpost,"1000");}
       if(topic==="recovery"){assert.equal(end.worldController,"blue");assert.equal(end.worldFull,"true");}
       if(topic==="building"){assert.equal(end.worldController,"red");assert.equal(end.worldOutpost,"500");assert.equal(end.worldFull,"true");}
-      assert.deepEqual(await rows(),[],"viewing an example is not practice completion");
+      assert.deepEqual(await rows(),[basicExpected],"viewing an example is not practice completion");
     }
     await click(".rmuc-textbook-pagination button","上一节");await wait('document.querySelector("main").dataset.teachingTopic==="building"',"previous page");
     await click(".rmuc-textbook-pagination button","下一节");await wait('document.querySelector("main").dataset.teachingTopic==="practice"',"next page");
@@ -215,7 +293,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     assert.equal(await evaluate(`document.querySelector("canvas").__qaEvents.some(e=>e.type==="territory"&&e.location==="blue"&&e.structure==="outpost"&&e.team==="blue"&&e.full&&e.at>${capturedAt})`),true,"actual practice referee emitted blue full recovery");
     await wait(`!!document.querySelector('[data-territory-completed="true"]')`,"real saved progress",15000);
     assert.ok(await evaluate('document.querySelector(".rmuc-textbook-practice")?.innerText.includes("练习完成")&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("蓝方完全控制")'));
-    assert.deepEqual(await rows(),[expected]);await sameWorld();await screenshot("04-world-completed");
+    assert.deepEqual(await rows(),[basicExpected,expected]);await sameWorld();await screenshot("04-world-completed");
     await click(".rmuc-textbook-pagination button","返回控制区");await ready();await sameWorld();
     assert.equal((await state()).worldSeconds,"420");
     await hit("match");
@@ -240,12 +318,12 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await screenshot("05b-world-reentered");
     await logout();
     assert.equal(await login("test-user@tarsgo.test",passwordA),userA);
-    await wait(`!!document.querySelector('[data-territory-completed="true"]')`,"saved completion restored");
-    assert.deepEqual(await rows(),[expected]);await screenshot("06-world-restored");
+    await wait('document.querySelector("main").dataset.territoryCompleted==="true"&&document.querySelector("main").dataset.basicCompleted==="true"',"saved completion restored");
+    assert.deepEqual(await rows(),[basicExpected,expected]);await screenshot("06-world-restored");
     await logout();
     const userB=await login("test-admin@tarsgo.test",passwordB);
     assert.notEqual(userB,userA);assert.deepEqual(await rows(),[]);
-    assert.equal((await state()).territoryCompleted,"false");
+    assert.equal((await state()).territoryCompleted,"false");assert.equal((await state()).basicCompleted,"false");
     await screenshot("07-world-isolation");
     await logout();
     console.log("RMUC WORLD BROWSER ACCEPTANCE PASSED");

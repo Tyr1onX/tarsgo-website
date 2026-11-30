@@ -48,9 +48,7 @@ export function createTerritoryMatchVisuals(scene:THREE.Scene,terrain:ArenaTerra
   },dispose(){group.removeFromParent();for(const {tag} of labels)tag.dispose();}};
 }
 
-// Teaching overlays are render-only, never added to terrain, hit or navigation roots.
-export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTerrain,red:THREE.Object3D,blue:THREE.Object3D,host:HTMLElement,outpost:THREE.Object3D|undefined,otherRobots:readonly THREE.Object3D[]){
-  const group=new THREE.Group();scene.add(group);
+function createTeachingEmphasis(otherRobots:readonly THREE.Object3D[]){
   // Preserve the geometry, originals, and all collision/referee state.
   // Reuse one muted material per original only while this teaching layer is visible.
   const originalMaterials=new Map<THREE.Mesh,THREE.Material|THREE.Material[]>();
@@ -79,6 +77,13 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
       mutedMaterials.clear();
     }
   }
+  return emphasis;
+}
+
+// Teaching overlays are render-only, never added to terrain, hit or navigation roots.
+export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTerrain,red:THREE.Object3D,blue:THREE.Object3D,host:HTMLElement,outpost:THREE.Object3D|undefined,otherRobots:readonly THREE.Object3D[]){
+  const group=new THREE.Group();scene.add(group);
+  const emphasis=createTeachingEmphasis(otherRobots);
   const boundaries=ARENA_ZONES.filter(z=>z.id==="blue-central"||z.id==="blue-outpost").map(zone=>{
     const {fill,outline}=terrain.zoneSurface(zone);
     const geometry=new THREE.BufferGeometry(),lineGeometry=new THREE.BufferGeometry();
@@ -171,4 +176,31 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
     for(const {mesh,line} of boundaries)for(const item of [mesh,line]){item.geometry.dispose();item.material.dispose();}
     for(const m of [target,direction,...markers.map(m=>m.ring)]){m.geometry.dispose();m.material.dispose();}
   }};
+}
+
+// Render-only motion and direction cues from the same robot transform.
+export function createBasicTeachingVisuals(scene:THREE.Scene,otherRobots:readonly THREE.Object3D[]){
+  const emphasis=createTeachingEmphasis(otherRobots);
+  const group=new THREE.Group();scene.add(group);
+  const chassis=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(),1.1,0xe1be75,.18,.10);
+  const weapon=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(),1.3,0x8bd9ff,.18,.10);
+  group.add(chassis,weapon);
+  const target=new THREE.Mesh(new THREE.RingGeometry(.46,.51,48),new THREE.MeshBasicMaterial({color:0xe1be75,side:THREE.DoubleSide,transparent:true,opacity:.85,depthWrite:false}));
+  target.rotation.x=-Math.PI/2;group.add(target);
+  const positions=new Float32Array(900),geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
+  const trail=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:0xd9e4da,transparent:true,opacity:.8,depthWrite:false}));
+  trail.frustumCulled=false;group.add(trail);
+  return {visible(value:boolean,muted=false){group.visible=value;emphasis(value&&muted);},update(robot:THREE.Object3D,goal:THREE.Vector3,path:readonly THREE.Vector3[],directions:boolean,showGoal:boolean,showRobot:boolean){
+    chassis.visible=weapon.visible=directions;trail.visible=directions&&path.length>1;target.visible=showGoal||showRobot;
+    if(target.visible){target.position.copy(showRobot?robot.position:goal);target.position.y+=.035;target.scale.setScalar(showRobot?1.7:1);}
+    if(directions){
+      chassis.position.copy(robot.position);chassis.position.y+=.18;
+      chassis.setDirection(new THREE.Vector3(0,0,-1).applyQuaternion(robot.getWorldQuaternion(new THREE.Quaternion())));
+      const muzzle=robot.getObjectByName("weapon-muzzle");
+      if(muzzle){weapon.position.copy(muzzle.getWorldPosition(new THREE.Vector3()));weapon.setDirection(new THREE.Vector3(0,0,-1).applyQuaternion(muzzle.getWorldQuaternion(new THREE.Quaternion())));}else weapon.visible=false;
+      const points=path.slice(-300);points.forEach((v,i)=>{positions[i*3]=v.x;positions[i*3+1]=v.y+.035;positions[i*3+2]=v.z;});
+      geometry.attributes.position.needsUpdate=true;geometry.setDrawRange(0,points.length);
+    }
+  },dispose(){emphasis(false);group.removeFromParent();chassis.dispose();weapon.dispose();target.geometry.dispose();target.material.dispose();geometry.dispose();trail.material.dispose();}};
 }

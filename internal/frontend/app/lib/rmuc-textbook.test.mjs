@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {existsSync} from "node:fs";
-import {OUTPOST_POINTS,TEXTBOOK_POINTS,INTRO_POINTS,TEXTBOOK_RULES,TEXTBOOK_FIGURES,TEXTBOOK_FAQ,rulePage,faqUrl} from "./rmuc-textbook.ts";
+import {OUTPOST_POINTS,TEXTBOOK_POINTS,INTRO_POINTS,BASIC_POINTS,isBasicTopic,TEXTBOOK_RULES,TEXTBOOK_FIGURES,TEXTBOOK_FAQ,rulePage,faqUrl} from "./rmuc-textbook.ts";
 
 test("all textbook points use the same versioned official source index",()=>{
   assert.equal(OUTPOST_POINTS.length,8);
   assert.equal(INTRO_POINTS.length,4);
+  assert.equal(BASIC_POINTS.length,8);
+  assert.equal(TEXTBOOK_POINTS.length,20);
   for(const point of TEXTBOOK_POINTS){
-    assert.ok(point.rules.length>0,point.id);
+    if(!isBasicTopic(point.id))assert.ok(point.rules.length>0,point.id);
     for(const id of point.rules){
       const rule=TEXTBOOK_RULES[id];
       assert.ok(rule.text&&rule.clause,point.id);

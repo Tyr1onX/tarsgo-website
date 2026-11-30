@@ -1,4 +1,4 @@
-import {isIntroTopic,type TextbookTopic} from "./rmuc-textbook";
+import {isIntroTopic,isBasicTopic,type TextbookTopic} from "./rmuc-textbook";
 import {createMatchAudio,eventCue,audioVisible} from "./rmuc-3d-audio";
 import {createDirector,type Shot} from "./rmuc-3d-director";
 import {createEventFeed} from "./rmuc-3d-events";
@@ -29,7 +29,7 @@ import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta,
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
 import { createStadium, STADIUM_WIDTH, STADIUM_DEPTH } from "./rmuc-3d-stadium";
 import {createWorldControls,worldButton,type WorldAction,type WorldCommand} from "./rmuc-3d-world-controls";
-import { createTerritoryTeachingVisuals,createTerritoryMatchVisuals } from "./rmuc-3d-teaching-visual";
+import { createTerritoryTeachingVisuals,createTerritoryMatchVisuals,createBasicTeachingVisuals } from "./rmuc-3d-teaching-visual";
 import { arenaPixelRatio, createArenaQualityCalibration, DEFAULT_ARENA_SETTINGS, type ArenaSettings } from "./rmuc-3d-settings";
 import {boundedMove,movementIntent,ZERO_MOVE,type MoveVector} from "./rmuc-3d-input";
 
@@ -40,7 +40,7 @@ type RadarSummary={opportunities:number;doubleUntil:number;encryptionLevel:numbe
 type RadarMap={image:string;perspective:"all"|Team;tracks:MapTrack[];summary:Partial<Record<Team,RadarSummary>>};
 type RobotStatus={id:string;number:string;kind:"heavy"|"infantry"|"sentry";hp:number;maxHp:number;detail?:{level:number;powerOff:boolean;launcherLocked:boolean;revival:number|null;weak:boolean;immune:boolean;damage:number}};
 type SideStatus = { base:number; outpost:number; baseDamage:number;outpostDamage:number;coins:number|null;technology:number|null;robots:RobotStatus[];outpostOwner:Team; control:number; outpostArea:ReturnType<typeof territoryStatus>; baseArea:ReturnType<typeof territoryStatus> };
-export type TeachingStatus = {topic:TextbookTopic;step:number;done:boolean;finished?:boolean;error?:string;paused?:boolean;captured?:boolean;contact?:boolean;centralDefense?:boolean;blueHp?:number;blueMaxHp?:number};
+export type TeachingStatus = {topic:TextbookTopic;step:number;done:boolean;finished?:boolean;error?:string;paused?:boolean;captured?:boolean;contact?:boolean;centralDefense?:boolean;blueHp?:number;blueMaxHp?:number;basic?:{manual:boolean;hit:number;targetHp:number;targetMaxHp:number;distance:number;bodyYaw:number;weaponYaw:number;weaponPitch:number;cameraYaw:number;input:string[]}};
 export type ArenaStatus = { controls?:Omit<WorldCommand,"run">[]; panel?:"settings"|"actions"|"robots"|"teaching"|null; radarVisible?:boolean; atControl?:boolean; paused?:boolean; teaching?:TeachingStatus; impact?:{kind:"damage"|"contact";serial:number};sound?:boolean; director?:boolean;canDirect?:boolean;countdown?:number;flightSpeed?:number; events?:ReturnType<ReturnType<typeof createEventFeed>["view"]>; experiment?:ExperimentProgress; air?:ReturnType<ReturnType<typeof createAirSystem>["view"]>; radarMap?:RadarMap; view: ArenaView; focus?: {id:string;number:string;kind:RobotStatus["kind"];team:Team;manual:boolean;sight:boolean;demand:number;spin:boolean;canSpin:boolean;canTakeControl:boolean}; selected?:string|null; robot: string | null; nearby: string | null; match?: { phase: Match["phase"]; seconds: number; winner: Match["winner"]; sides: Record<Team,SideStatus>; coins: number; ammo: number; reserve:number; power:ReturnType<typeof chassisStatus>|null; stance:ReturnType<typeof sentryStatus>; performance:InfantryPerformance|null; hp: number; level:number; xp:number|null; buff: number; rune:ReturnType<typeof runeStatus>|null; canBuy: boolean; canFire: boolean; heat: number; heatLimit: number; thermalLock: false|"cooling"|"permanent"; pendingAmmo: number; pendingHeal: number; healCost: number; canHeal: boolean; maxHp: number; ammoCount:number; ammoCost:number; revival:ReturnType<typeof revivalStatus>|null; launcher:ReturnType<typeof launcherStatus>|null; energy:ReturnType<typeof energyStatus>|null; technology:ReturnType<typeof assemblyStatus>|null; dart:ReturnType<typeof dartStatus>|null; armor:ReturnType<typeof armorStatus>|null; terrain:ReturnType<typeof terrainStatus>|null } };
 export type ArenaLoadProgress = { phase:"program"|"download"|"verify"|"parse"|"terrain"|"initialize"|"firstFrame"; received?:number; total?:number };
 export interface ArenaController {
@@ -344,7 +344,7 @@ export function mountArena(
   let moveOwner:number|null=null,touchMove=ZERO_MOVE;
   const touchActions=new Map<number,string>();
   function move(id:number,vector:MoveVector|null,begin=false,at=performance.now()){
-    if(guided&&!driving&&vector)return false;
+    if(guided&&!basicInput()&&!driving&&vector)return false;
     if(vector===null){if(moveOwner===id){moveOwner=null;timedInput(()=>{touchMove=ZERO_MOVE;},at);invalidate();}return false;}
     if(!ready||paused||countdownEnd||document.hidden||experiment?.running||(!isPlaying(mode)&&mode!=="third"))return false;
     if(begin&&moveOwner===null)moveOwner=id;
@@ -352,7 +352,7 @@ export function mountArena(
     const next=boundedMove(vector.f,vector.r);timedInput(()=>{touchMove=next;},at);invalidate();return true;
   }
   function touchAction(id:number,key:string,pressed:boolean,at=performance.now()){
-    if(guided&&!driving&&pressed)return;
+    if(guided&&!basicInput()&&!driving&&pressed)return;
     if(!pressed){timedInput(()=>touchActions.delete(id),at);invalidate();return;}
     if(ready&&!paused&&!countdownEnd&&!document.hidden&&!experiment?.running&&(mode==="third"&&["Space","ShiftLeft","ControlLeft"].includes(key)||isPlaying(mode)&&key==="ShiftLeft"&&(!driving||!!manualRobot()&&!!activeRobot()?.hp))){
       timedInput(()=>touchActions.set(id,key),at);invalidate();
@@ -403,6 +403,7 @@ export function mountArena(
         }else if(damage>0)cadence?.shieldContacts?.delete(target.id);
       }
     }
+    if(basic&&guided&&target?.type==="robot"&&target.id===basic.blue.object.name&&shooter.id===basic.red.object.name&&damage>0&&driving===basic.red&&(!basic.manual||lesson.topic!=="basic-practice"||lesson.step===3&&basic.red.position.distanceTo(basic.goal)<.85))basic.hit+=damage;
     if(experiment?.running){experiment.telemetry?.impact(shooter.id,damage,shielded);return;}
     if(shielded&&target?.type==="robot")robotFeedback?.shieldContact(target.id,hit.point,match!.elapsed);
     if(manualRobot()&&activeRobot()?.id===shooter.id&&match?.phase==="running")
@@ -423,6 +424,9 @@ export function mountArena(
   let matchTerritoryVisuals:ReturnType<typeof createTerritoryMatchVisuals>|null=null;
   let territoryVisuals:ReturnType<typeof createTerritoryTeachingVisuals>|null=null;
   let territoryLesson:{red:Robot;blue:Robot;redStart:THREE.Vector3;blueStart:THREE.Vector3;redGoal:THREE.Vector3;blueGoal:THREE.Vector3;since:number;practiceCaptured:boolean}|null=null;
+  let basic:{red:Robot;blue:Robot;start:THREE.Vector3;goal:THREE.Vector3;manual:boolean;since:number;origin:THREE.Vector3;hit:number;path:THREE.Vector3[];aim?:{yaw:number;pitch:number}}|null=null;
+  let basicVisuals:ReturnType<typeof createBasicTeachingVisuals>|null=null;
+  const basicInput=()=>guided&&!!basic;
   const canDirect=()=>!guided&&!!match&&match.phase==="running"&&!driving&&!experiment?.running&&radarPerspective==="all";
   function stopDirector(){if(!director.enabled)return;director.stop();controls.enabled=!paused&&mode!=="first"&&mode!=="third"&&mode!=="ai-first"&&mode!=="detail";}
   function enableDirector(){if(!canDirect())return;director.start(match!.elapsed);setView("all",true);}
@@ -474,6 +478,13 @@ export function mountArena(
     });
   }
   function teachingMetrics(){
+    if(basic&&match){
+      const b=basic,blue=match.robots.find(r=>r.id===b.blue.object.name)!;
+      const direction=new THREE.Vector3();readRobotSight(b.red.object,new THREE.Vector3(),direction);
+      const cameraDir=camera.getWorldDirection(new THREE.Vector3());
+      const deg=(angle:number)=>Math.round(angle*180/Math.PI);
+      return {basic:{manual:b.manual,hit:b.hit,targetHp:blue.hp,targetMaxHp:blue.maxHp,distance:Math.round(b.red.position.distanceTo(b.start)*100)/100,bodyYaw:deg(b.red.object.rotation.y),weaponYaw:deg(Math.atan2(-direction.x,-direction.z)),weaponPitch:deg(Math.asin(direction.y)),cameraYaw:deg(Math.atan2(-cameraDir.x,-cameraDir.z)),input:[...keys,...touchActions.values(),...(touchMove.f||touchMove.r?["摇杆"]:[]),...(triggers.size?["发射"]:[])]}};
+    }
     if(!territoryLesson||!match)return {};
     const g=territoryLesson,r=match.robots.find(r=>r.id===g.red.object.name)!,b=match.robots.find(r=>r.id===g.blue.object.name)!;
     return {contact:zonesAtPosition(g.red.position).includes("blue-central"),centralDefense:activeZone(match,r,"blue-central")&&robotDefense(match,r,false)<=.75,blueHp:b.hp,blueMaxHp:b.maxHp};
@@ -515,6 +526,7 @@ export function mountArena(
       const describe=(bot:Robot)=>({p:bot.position.toArray(),zones:zonesAtPosition(bot.position),yaw:bot.object.rotation.y,hp:match!.robots.find(r=>r.id===bot.object.name)?.hp,goal:botPaths.get(bot)?.goal.toArray(),speed:motions.get(bot)?.speed});
       canvas.dataset.territoryTrace=JSON.stringify({elapsed:match.elapsed,debt:simClock.debt,step:lesson.step,error:lesson.error,red:describe(g.red),blue:describe(g.blue),redGoal:g.redGoal.toArray(),redStart:g.redStart.toArray(),look,touchMove,moveOwner,paused,keys:[...keys],pendingInput:pendingInput.map(i=>i.tick),lastKey:qaLastKey,power:match.robots.find(r=>r.id===g.red.object.name)?.powerBuffer});
     }
+    if(traceEnabled&&basic)canvas.dataset.basicTrace=JSON.stringify({red:basic.red.position.toArray(),blue:basic.blue.position.toArray(),start:basic.start.toArray(),goal:basic.goal.toArray(),look,camera:camera.position.toArray(),explorer:explorer.toArray(),step:lesson.step,manual:basic.manual,hit:basic.hit,selected:observed?.object.name,driving:driving?.object.name,keys:[...keys],touchMove,pendingInput:pendingInput.map(i=>i.tick),lastKey:qaLastKey,speed:motions.get(basic.red)?.speed??0,elapsed:match?.elapsed,view:mode});
     if(traceEnabled)canvas.dataset.simTrace=JSON.stringify({elapsed:match?.elapsed,phase:match?.phase,winner:match?.winner,debt:simClock.debt,batches:qaBatches,frames:qaFrames,frameMs:qaFrameMs,paused,hidden:document.hidden,queued:simulationTimer!==undefined,experiment:!!experiment?.running});
     currentCommands=screenCommands(status);
     status.controls=currentCommands.map(({run:_,...command})=>command);
@@ -560,14 +572,16 @@ export function mountArena(
   }
   function focusPoint(robot:Robot){return robot.position.clone().add(new THREE.Vector3(0,robot.eyeHeight*.7,0));}
   function observe(id:string){
-    if(!ready||driving||experiment?.running||guided)return;
+    if(!ready||driving||experiment?.running||guided&&!basicInput())return;
     const robot=fieldRobots.find(r=>r.object.name===id);
     if(!robot||!allowedObservation(robot))return;
     stopDirector();if(observed===robot&&mode==="follow"){publish();return;}
-    observed=robot;setView("follow");
+    observed=robot;
+    if(basic?.manual&&lesson.topic==="basic-practice"&&lesson.step<2)lesson.step=robot===basic.red?1:0;
+    setView("follow");
   }
   function takeControl(){
-    if(guided&&(lesson.step!==10||observed!==territoryLesson?.red||lesson.done||lesson.error))return;
+    if(guided&&!basicInput()&&(lesson.step!==10||observed!==territoryLesson?.red||lesson.done||lesson.error))return;
     if(!ready||!match||countdownEnd||!observed||!allowedObservation(observed)||experiment?.running||match.phase==="finished")return;
     const robot=observed;
     const state=match.robots.find(r=>r.id===robot.object.name);
@@ -575,6 +589,7 @@ export function mountArena(
     stopDirector();audio.stop();driving=robot;clearInput();botPaths.delete(robot);shotIntents.delete(robot);combatCadence.delete(robot);motions.delete(robot);
     look={yaw:robot.object.rotation.y+(robot.object.getObjectByName("gimbal")?.rotation.y??0),pitch:robot.object.getObjectByName("weapon-pitch")?.rotation.x??0};
     setView("first");
+    if(basicInput()&&basic?.manual&&lesson.topic==="basic-practice"&&driving===basic.red&&lesson.step===1)lesson.step=2;
     if(guided&&territoryLesson){territoryLesson.since=match.elapsed;pause(false);publish();}
   }
   function syncObserver(time:number){
@@ -629,7 +644,7 @@ export function mountArena(
     }
     // One independently staggered perception refresh every other fixed tick.
     // Strategic tasks retain their slower scheduling and cannot pace firing.
-    if(guided){if(isIntroTopic(lesson.topic))advanceIntroLesson();else advanceTerritoryLesson();}
+    if(guided){if(isIntroTopic(lesson.topic))advanceIntroLesson();else if(basic)advanceBasicLesson();else advanceTerritoryLesson();}
     if(tick%2===0)refreshCombat(fieldRobots[combatCursor++%fieldRobots.length],tick);
     // Deterministic round-robin work across pending searches. Each yield
     // is one actual CAD footprint check, never a wall-clock cutoff.
@@ -648,7 +663,7 @@ export function mountArena(
     advanceAiming(dt,{rune:(match.pose.runeAngle-oldRune)/dt,red:(match.pose.outpostAngle.red-oldOutpost.red)/dt,blue:(match.pose.outpostAngle.blue-oldOutpost.blue)/dt});
     if(activeRobot()?.hp===0)triggers.clear();
     if(driving&&activeRobot()&&!canDriveRobot(match,activeRobot()!))clearInput();
-    if((!guided||lesson.step===10)&&(triggers.size||shotRequested))fire();
+    if((!guided||basicInput()||lesson.step===10)&&(triggers.size||shotRequested))fire();
     shotRequested=false;
     // Renderer-independent collision transforms, including the gimbal's
     // siblings whose world matrices aimWeapon does not traverse.
@@ -731,7 +746,11 @@ export function mountArena(
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
     if(hidden)hidden.object.visible=false;
     armorGlow?.update();updateHealthBars();
-    if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
+    if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic)&&!isBasicTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
+    if(basic&&basicVisuals){
+      const b=basic,showDirections=lesson.topic==="basic-drive"||lesson.topic==="basic-aim";
+      basicVisuals.update(b.red.object,b.goal,b.path,showDirections&&!driving,lesson.topic==="basic-practice"&&b.manual&&lesson.step>=2&&lesson.step<4,lesson.topic==="basic-views"&&(mode==="all"||mode==="top"));
+    }
     if(match)matchTerritoryVisuals?.update(match,camera,viewportHeight,!guided&&!experiment?.running&&match.phase==="running");
     camera.updateMatrixWorld(true);
     worldControls?.update(camera,inControl()&&!controlPanel,territoryCompleted);
@@ -755,7 +774,7 @@ export function mountArena(
 
   function setView(next: ArenaView,automatic=false) {
     if (!ready||driving&&next!=="first"||(next==="follow"||next==="ai-first")&&!observed||experiment?.running&&next!=="all"||next==="third"&&radarPerspective!=="all"||next==="detail"&&!automatic) return;
-    if(guided&&lesson.step<10&&!automatic)return;
+    if(guided&&!basicInput()&&lesson.step<10&&!automatic)return;
     if(!automatic)stopDirector();
     if(mode!==next){clearWorldHover();if(mode==="follow"&&next==="third"){camera.position.copy(followRendered);camera.updateMatrixWorld(true);}clearInput();drag=null;observerPointer=null;}
     if(next!==mode&&(mode==="ai-first"||next==="ai-first"||next==="first"))audio.stop();mode = next;
@@ -833,7 +852,7 @@ export function mountArena(
   function exploreWorld(){
     if(!ready||!match||experiment?.running)return;
     guided=false;
-    territoryLesson=null;territoryVisuals?.visible(false);
+    territoryLesson=null;basic=null;basicVisuals?.visible(false);territoryVisuals?.visible(false);
     if(document.pointerLockElement===canvas)document.exitPointerLock();
     seed=ordinarySeed;pause(false);reset();
   }
@@ -842,10 +861,10 @@ export function mountArena(
     if(!guided)ordinarySeed=seed;
     if(document.pointerLockElement===canvas)document.exitPointerLock();
     guided=true;
-    territoryLesson=null;if(isIntroTopic(topic))territoryVisuals?.visible(false);
+    territoryLesson=null;basic=null;basicVisuals?.visible(false);if(isIntroTopic(topic)||isBasicTopic(topic))territoryVisuals?.visible(false);
     Object.assign(lesson,{topic,step:-1,done:false,finished:false,error:undefined,paused:false});
-    seed=706;pause(false);reset();if(isIntroTopic(topic))startIntroLesson();else startTerritoryLesson();
-    if(autoplay&&topic!=="practice"&&!lesson.error)resumeLesson();
+    seed=706;pause(false);reset();if(isIntroTopic(topic))startIntroLesson();else if(isBasicTopic(topic))startBasicLesson();else startTerritoryLesson();
+    if(autoplay&&topic!=="practice"&&topic!=="basic-practice"&&!lesson.error)resumeLesson();
   }
   function worldAction(action:WorldAction){
     switch(action){
@@ -866,7 +885,7 @@ export function mountArena(
       case "exit":onExit();break;
       case "radar":showRadar=!showRadar;break;
       case "view":{
-        if(driving||guided)break;
+        if(driving||guided&&!basicInput())break;
         const views:ArenaView[]=observed?["follow","ai-first","all","first"]:radarPerspective==="all"?["first","all","third","top","red","blue"]:["first","all",radarPerspective,"top"];
         setView(views[(views.indexOf(mode)+1)%views.length]);break;
       }
@@ -877,7 +896,9 @@ export function mountArena(
     if(guided){
       if(lesson.finished||lesson.done||lesson.error)return;
       if(lesson.step===-1){
+        if(basic&&lesson.topic==="basic-practice"){startBasicPractice();return;}
         lesson.step=0;pause(false);
+        if(basic&&match?.phase==="ready"){beginMatch();basic.since=match.elapsed;}
         if(isIntroTopic(lesson.topic)&&match?.phase==="ready"){
           if(lesson.topic==="intro-flow")start();
           else{beginMatch();if(lesson.topic==="intro-outcome")simClock.tick=Math.round(match.elapsed*1000/SIM_STEP_MS);}
@@ -885,13 +906,37 @@ export function mountArena(
         publish();invalidate();return;
       }
     }
-    pause(false);
+    const wasPaused=paused;pause(false);
+    if(wasPaused&&basic&&!basic.manual)resumeBasicDemo();
   }
   function screenCommands(status:ArenaStatus):WorldCommand[]{
     if(!ready||experiment?.running)return [];
     const fixed=(id:WorldAction)=>worldButton(id,worldAction);
     if(controlPanel==="teaching")return [fixed("close")];
     if(controlPanel)return [...worldCommands(status),fixed("close")];
+    if(guided&&basic){
+      const result:WorldCommand[]=[];
+      const add=(id:string,label:string,run:()=>void)=>result.push({id,label,symbol:"",run});
+      if(!lesson.done&&!lesson.error){
+        if(lesson.topic!=="basic-practice"&&!lesson.finished)result.push(fixed(paused?"resume":"pause"));
+        if(lesson.topic==="basic-practice"&&basic.manual&&!lesson.finished)result.push(fixed(paused?"resume":"pause"));
+        if(!basic.manual)add("basicTry",lesson.topic==="basic-practice"?"开始实践":"亲自操作",startBasicPractice);
+        if(basic.manual&&!lesson.finished&&!paused){
+          if(driving)result.push({...fixed("interact"),label:"退出接管"});
+          else{
+            result.push(fixed("robots"));
+            if(status.focus)result.push({...fixed("take"),disabled:!status.focus.canTakeControl});
+            add("view-first","地面探索",()=>worldAction("free"));
+            add("view-all","全局",()=>setView("all"));
+            add("view-top","俯视",()=>setView("top"));
+            add("view-third","飞行",()=>{radarPerspective="all";setView("third");});
+            if(observed){add("view-follow","跟随",()=>setView("follow"));add("view-ai-first","机器人视角",()=>setView("ai-first"));}
+            add("returnControl","返回控制区",returnBasicControl);
+          }
+        }
+      }
+      result.push(fixed("replay"));return result;
+    }
     if(guided){
       const result:WorldCommand[]=[];
       if(!lesson.done&&!lesson.finished&&!lesson.error){
@@ -913,7 +958,7 @@ export function mountArena(
   // One set of actual controller operations, selected from current referee
   // eligibility. React only renders the current commands.
   function worldCommands(status:ArenaStatus):WorldCommand[]{
-    if(guided||controlPanel==="teaching")return [];
+    if(guided&&!basicInput()||controlPanel==="teaching")return [];
     const result:WorldCommand[]=[];
     const add=(id:string,label:string,symbol:string,run:()=>void,detail?:string,color?:string)=>result.push({id,label,symbol,run,detail,color});
     if(controlPanel==="robots"){
@@ -1003,6 +1048,144 @@ export function mountArena(
     const action=worldControls?.pick(x,y);
     if(!action)return false;
     runWorldCommand(action);return true;
+  }
+  function startBasicLesson(){
+    if(!match||!terrain)return;
+    const red=fieldRobots.find(r=>r.object.name===lessonRobot)!;
+    const blue=fieldRobots.find(r=>groundIdentity(r.object.name)?.team==="blue"&&groundIdentity(r.object.name)?.kind==="infantry")!;
+    const onRoad=(x:number,z:number)=>new THREE.Vector3(x,terrain!.heightAt(x,z),z);
+    const goal=onRoad(5.5,5.5),start=onRoad(7.5,5.5),target=onRoad(lesson.topic==="basic-drive"?5.1:3.2,5.5);
+    const topic=lesson.topic;
+    if(["basic-drive","basic-aim","basic-fire","basic-hud","basic-practice"].includes(topic)){
+      if(topic==="basic-fire"||topic==="basic-hud")start.copy(goal);
+      red.position.copy(start);blue.position.copy(target);
+      red.object.rotation.y=Math.PI/2;blue.object.rotation.y=-Math.PI/2;
+      red.object.updateMatrixWorld(true);blue.object.updateMatrixWorld(true);poseShotIndex=undefined;
+      // Disclosed training preset only; subsequent consumption/damage uses the ordinary referee.
+      match.robots.find(r=>r.id===red.object.name)!.ammo=20;
+    }else start.copy(red.position);
+    basic={red,blue,start,goal,manual:false,since:0,origin:explorer.clone(),hit:0,path:[red.position.clone()]};
+    basicVisuals??=createBasicTeachingVisuals(scene,fieldRobots.filter(r=>r!==red&&r!==blue).map(r=>r.object));
+    basicVisuals.visible(true,["basic-drive","basic-aim","basic-fire","basic-hud","basic-practice"].includes(topic));
+    if(topic==="basic-explore")worldAction("free");else setView("all",true);
+    pause(true);publish();
+  }
+  function startBasicPractice(){
+    if(!basic||!match||lesson.error)return;
+    const topic=lesson.topic;
+    // A fresh exercise never inherits a demonstration's hit or position.
+    enterTeaching(topic);
+    if(!basic||!match)return;
+    basic.manual=true;lesson.step=0;pause(false);beginMatch();
+    if(topic!=="basic-explore"&&topic!=="basic-practice"&&topic!=="basic-views"&&topic!=="basic-take")observe(basic.red.object.name);
+    publish();invalidate();
+  }
+  function returnBasicControl(){
+    if(!basic||driving)return;
+    observed=null;radarPerspective="all";spawnExplorer();setView("first",true);
+    if(basic.manual&&lesson.topic==="basic-practice"&&lesson.step===5&&atControl()){
+      lesson.step=6;lesson.done=true;lesson.finished=true;pause(true);
+    }
+    publish();invalidate();
+  }
+  function aimBasicDemo(){
+    const aim=basic?.aim;
+    if(!aim)return;
+    turn(-angleDelta(look.yaw,aim.yaw)/(.0035*settings.sensitivity),(look.pitch-aim.pitch)/(.0035*settings.sensitivity*(settings.invertY?-1:1)));
+  }
+  function resumeBasicDemo(){
+    if(!basic||basic.manual||lesson.finished||lesson.error)return;
+    const step=lesson.step;
+    switch(lesson.topic){
+      case "basic-explore":
+        if(step===1)move(-1,{f:.6,r:0},true);
+        if(step===2)touchAction(-2,"Space",true);
+        break;
+      case "basic-drive":
+        if(step===1||step===4)move(-1,{f:.65,r:0},true);
+        if(step===3)move(-1,{f:0,r:1},true);
+        break;
+      case "basic-aim":if(step===1)aimBasicDemo();break;
+      case "basic-fire":case "basic-hud":
+        if(step===2)aimBasicDemo();
+        if(step===3&&!basic.hit)trigger("basic-demo",true);
+        break;
+    }
+  }
+  function advanceBasicLesson(){
+    const b=basic;
+    if(!b||!match||lesson.step<0||lesson.finished||lesson.error)return;
+    const at=match.elapsed,age=at-b.since;
+    const stage=(n:number)=>{lesson.step=n;b.since=at;};
+    const finish=()=>{clearInput();lesson.finished=true;pause(true);};
+    const choose=()=>{radarPerspective="all";observe(b.red.object.name);};
+    const enter=()=>{choose();takeControl();};
+    const exit=()=>{if(driving)interact(false);};
+    const last=b.path.at(-1)!;
+    if(b.red.position.distanceTo(last)>.08){b.path.push(b.red.position.clone());if(b.path.length>300)b.path.shift();}
+    if(b.manual){
+      if(lesson.topic==="basic-practice"){
+        if(lesson.step===0&&observed===b.red&&!driving&&(mode==="follow"||mode==="ai-first"))stage(1);
+        if(lesson.step===1&&driving===b.red)stage(2);
+        if(lesson.step===2&&driving===b.red&&b.red.position.distanceTo(b.start)>1.2&&b.red.position.distanceTo(b.goal)<.55)stage(3);
+        if(lesson.step===3&&b.hit>0)stage(4);
+        if(lesson.step===4&&!driving)stage(5);
+        if(lesson.step>=2&&lesson.step<4&&!driving)stage(0);
+      }
+      return;
+    }
+    // Timed holds make demonstrations readable; movement and hit stages
+    // advance only after the real controller/referee result.
+    if(age>20){lesson.error="演示未达到实际操作条件，请重播";finish();return;}
+    switch(lesson.topic){
+      case "basic-explore":
+        if(lesson.step===0){b.origin.copy(explorer);move(-1,{f:.6,r:0},true);stage(1);}
+        else if(lesson.step===1&&explorer.distanceTo(b.origin)>.8){move(-1,null);setView("third",true);b.origin.copy(camera.position);touchAction(-2,"Space",true);stage(2);}
+        else if(lesson.step===2&&camera.position.y>b.origin.y+2){touchAction(-2,"Space",false);stage(3);}
+        else if(lesson.step===3&&age>2)finish();
+        break;
+      case "basic-views":
+        if(lesson.step===0&&age>2){setView("top",true);stage(1);}
+        else if(lesson.step===1&&age>2){choose();stage(2);}
+        else if(lesson.step===2&&age>2){setView("ai-first",true);stage(3);}
+        else if(lesson.step===3&&age>2){setView("follow",true);stage(4);}
+        else if(lesson.step===4&&age>2)finish();
+        break;
+      case "basic-take":
+        if(lesson.step===0){observe("red-2027-sentry-07");stage(1);}
+        else if(lesson.step===1&&age>2){choose();stage(2);}
+        else if(lesson.step===2&&age>2){takeControl();if(driving===b.red)stage(3);}
+        else if(lesson.step===3&&age>2){exit();stage(4);}
+        else if(lesson.step===4&&age>2)finish();
+        break;
+      case "basic-drive":
+        if(lesson.step===0){enter();if(driving===b.red){move(-1,{f:.65,r:0},true);stage(1);}}
+        else if(lesson.step===1&&Math.hypot(b.red.position.x-b.blue.position.x,b.red.position.z-b.blue.position.z)<=b.red.radius+b.blue.radius+.025&&motionFor(b.red).speed===0){move(-1,null);b.origin.copy(b.red.position);stage(2);}
+        else if(lesson.step===2&&age>.6){move(-1,{f:0,r:1},true);stage(3);}
+        else if(lesson.step===3&&b.red.position.z<b.blue.position.z-b.red.radius-b.blue.radius-.15){move(-1,null);move(-1,{f:.65,r:0},true);stage(4);}
+        else if(lesson.step===4&&b.red.position.x<b.blue.position.x-.6){move(-1,null);exit();stage(5);}
+        else if(lesson.step===5&&age>2)finish();
+        break;
+      case "basic-aim":
+        if(lesson.step===0){enter();if(driving===b.red){b.aim={yaw:look.yaw-.63,pitch:look.pitch+.105};aimBasicDemo();stage(1);}}
+        else if(lesson.step===1&&age>1&&!aimingManual()){exit();stage(2);}
+        else if(lesson.step===2&&age>2)finish();
+        break;
+      case "basic-fire":case "basic-hud":
+        if(lesson.step===0){enter();if(driving===b.red)stage(1);}
+        else if(lesson.step===1){
+          const from=b.red.object.getObjectByName("weapon-muzzle")!.getWorldPosition(new THREE.Vector3());
+          const points=visiblePoints(from,b.blue,shotRoots(),shotIndex(),b.red.object);
+          const aim=points.map(point=>previewWeaponAt(b.red.object,point,projectileSpeed(false))).find(a=>!!a);
+          if(!aim){lesson.error="目标装甲不可见，请重播";finish();return;}
+          b.aim={yaw:aim.yaw,pitch:aim.pitch};aimBasicDemo();
+          stage(2);
+        }else if(lesson.step===2&&age>.4&&!aimingManual()){trigger("basic-demo",true);stage(3);}
+        else if(lesson.step===3&&b.hit>0){trigger("basic-demo",false);stage(4);}
+        else if(lesson.step===4&&age>2){exit();observe(b.blue.object.name);stage(5);}
+        else if(lesson.step===5&&age>2)finish();
+        break;
+    }
   }
   // Intro lessons reuse the actual arena and the same referee. Camera shots
   // teach identity/location; only the outcome example presets a legal score.
@@ -1747,11 +1930,12 @@ export function mountArena(
   }
   function interact(pick=true) {
     if(pick&&pickWorld())return;
-    if(guided){if(lesson.step===10&&!driving&&!lesson.done)takeControl();return;}
+    if(guided&&!basicInput()){if(lesson.step===10&&!driving&&!lesson.done)takeControl();return;}
+    if(basicInput()&&!driving){if(!paused&&!lesson.done&&!lesson.finished)takeControl();return;}
     if (!ready || paused || !terrain || !isPlaying(mode)||experiment?.running) return;
     if (driving) {
       const robot = driving;
-      if(observed===robot){clearInput();driving=null;setView("follow");return;}
+      if(observed===robot){clearInput();driving=null;if(basic?.manual&&lesson.topic==="basic-practice"&&lesson.step===4)lesson.step=5;setView("follow");return;}
       if(match&&activeRobot())driveSpeed(match,activeRobot()!,0);
       for (let i = 0; i < 12; i++) {
         const angle = look.yaw + i * Math.PI / 6;
@@ -1782,7 +1966,7 @@ export function mountArena(
   const flightKeys=new Set(["Space","ControlLeft","ControlRight"]);
   const movement = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"]);
   function input(key: string, pressed: boolean,at=performance.now()) {
-    if ((!movement.has(key)&&!flightKeys.has(key))||experiment?.running||guided&&!driving) return;
+    if ((!movement.has(key)&&!flightKeys.has(key))||experiment?.running||guided&&!basicInput()&&!driving) return;
     const serial=traceEnabled?++qaInputSerial:0,received=performance.now();
     function apply(){
       if(pressed)keys.add(key);else keys.delete(key);
@@ -1805,7 +1989,7 @@ export function mountArena(
     if(ready&&!event.repeat&&!event.metaKey&&!event.ctrlKey&&!event.altKey&&!(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement||event.target instanceof HTMLSelectElement)){
       if(event.code==="KeyE"&&guided){event.preventDefault();interact();return;}
       if(event.code==="Escape"&&controlPanel){event.preventDefault();controlPanel=null;clearWorldHover();publish();return;}
-      if(event.code==="Escape"&&guided){event.preventDefault();if(document.pointerLockElement===canvas)document.exitPointerLock();else exploreWorld();return;}
+      if(event.code==="Escape"&&guided&&!basicInput()){event.preventDefault();if(document.pointerLockElement===canvas)document.exitPointerLock();else exploreWorld();return;}
       if(event.code==="KeyP"&&(!guided||!(lesson.step===10&&!driving)&&!lesson.done)){event.preventDefault();if(paused)resumeLesson();else pause(true);return;}
     }
     if (controlPanel || event.code==="Space"&&event.target instanceof HTMLButtonElement || !ready || paused || event.metaKey || event.ctrlKey&&mode!=="third"&&!(director.enabled&&flightKeys.has(event.code)) || event.altKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return;
@@ -1824,14 +2008,14 @@ export function mountArena(
   function keyup(event: KeyboardEvent) { if(event.code==="Space")trigger("space",false);input(event.code, false,event.timeStamp); }
   function clearInput() { impactFeedback=null;shotRequested=false;triggers.clear();pendingInput.length=0;keys.clear();moveOwner=null;touchMove=ZERO_MOVE;touchActions.clear();onInputReset(); drag=null;observerPointer=null;lastTime = null; if(manualRobot()){motions.delete(manualRobot()!);if(match&&activeRobot())driveSpeed(match,activeRobot()!,0);} }
   function turn(dx: number, dy: number,at=performance.now()) {
-    if (!ready || paused || guided&&!driving || (!isPlaying(mode)&&mode!=="third")) return;
+    if (!ready || paused || guided&&!basicInput()&&!driving || (!isPlaying(mode)&&mode!=="third")) return;
     timedInput(()=>{look=turnWithSettings(dx,dy);},at);
     invalidate();
   }
   let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
   let worldPointer:{id:number;x:number;y:number;command:string}|null=null;
   function robotAtPointer(event:PointerEvent){
-    if(!map||driving||guided||isPlaying(mode)&&atControl())return null;
+    if(!map||driving||guided&&!basicInput()||isPlaying(mode)&&atControl())return null;
     const rect=canvas.getBoundingClientRect();
     if(mode==="follow"){camera.position.copy(followRendered);camera.updateMatrixWorld(true);}
     observerRay.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2),camera);
@@ -1847,7 +2031,7 @@ export function mountArena(
     if(event.pointerType==="touch")clearWorldHover();
     const command=worldControls?.pick(locked?0:x,locked?0:y);
     if(command){event.preventDefault();event.stopImmediatePropagation();worldPointer={id:event.pointerId,x:event.clientX,y:event.clientY,command:command.id};if(!locked)canvas.setPointerCapture(event.pointerId);invalidate();return;}
-    if(paused||countdownEnd||guided&&!driving)return;
+    if(paused||countdownEnd||guided&&!basicInput()&&!driving)return;
     if(!isPlaying(mode)&&mode!=="third"||isPlaying(mode)&&!driving&&robotAtPointer(event)){observerPointer={id:event.pointerId,x:event.clientX,y:event.clientY};return;}
     if(event.pointerType==="touch"&&event.clientX<canvas.getBoundingClientRect().left+canvas.clientWidth/2)return;
     if(drag&&drag.id!==event.pointerId)return;
@@ -2186,7 +2370,7 @@ export function mountArena(
       projectiles.dispose();dartVisual?.dispose();armorGlow?.dispose();robotFeedback?.dispose();
       for(const asset of pendingAssets)if(!asset.parent)disposeObjects(asset);
       pendingAssets.clear();
-      worldControls?.dispose();territoryVisuals?.dispose();matchTerritoryVisuals?.dispose();
+      worldControls?.dispose();territoryVisuals?.dispose();basicVisuals?.dispose();matchTerritoryVisuals?.dispose();
       for(const {group} of healthBars.values())group.removeFromParent();healthGeometry.dispose();for(const material of Object.values(healthMaterials))material.dispose();healthBars.clear();
       disposeObjects(scene);
       for(const old of mechanism?.old??[])disposeObjects(old);

@@ -10,7 +10,7 @@ import type { ArenaController, ArenaLoadProgress, ArenaStatus } from "~/lib/rmuc
 import {DEFAULT_ARENA_SETTINGS,loadArenaSettings,saveArenaSettings,type ArenaSettings} from "~/lib/rmuc-3d-settings";
 import {defaultStrategy,STRATEGY_PRESETS,WEIGHT_KEYS,type Strategy} from "~/lib/rmuc-3d-strategy";
 import {pairedSummary,type ExperimentProgress} from "~/lib/rmuc-3d-experiment";
-import {TEXTBOOK_CHAPTERS,TEXTBOOK_POINTS,TEXTBOOK_RULES,TEXTBOOK_FIGURES,RULEBOOK_VERSION,rulePage,faqUrl,isIntroTopic,type TextbookRule,type TextbookTopic} from "~/lib/rmuc-textbook";
+import {TEXTBOOK_CHAPTERS,TEXTBOOK_POINTS,TEXTBOOK_RULES,TEXTBOOK_FIGURES,RULEBOOK_VERSION,rulePage,faqUrl,isIntroTopic,isBasicTopic,type TextbookRule,type TextbookTopic} from "~/lib/rmuc-textbook";
 import "./pixel-jijia-arena.css";
 
 export function meta({}: Route.MetaArgs) {
@@ -94,6 +94,9 @@ function TextbookArticle({status}:{status:ArenaStatus}){
     if(t.topic==="intro-field")activeRules.push(status.view==="top"||status.view==="all"?"symmetry":"battlefield");
     if(t.topic==="intro-flow"){if(status.countdown)activeRules.push("countdown");else if(status.match?.phase==="running")activeRules.push("duration");}
     if(t.topic==="intro-outcome"&&status.match?.phase==="finished")activeRules.push("victoryControl");
+  }else if(isBasicTopic(t.topic)){
+    if(t.topic==="basic-take"&&status.focus?.kind==="sentry")activeRules.push("sentryControl");
+    if(t.basic?.hit)activeRules.push("shotCost");
   }else if(area){
     const red=area.activated.red,blue=area.activated.blue;
     switch(t.topic){
@@ -109,20 +112,42 @@ function TextbookArticle({status}:{status:ArenaStatus}){
   }
   const sections=[["规则解读",point.definition],["触发条件",point.condition],["实际效果",point.effect],["容易误解的地方",point.misconception],["观察重点",point.observe],["操作方法",point.operation]];
   return <article className="rmuc-textbook-article">
-    <section className="rmuc-rule-source">
+    {point.rules.length>0&&<section className="rmuc-rule-source">
       <h2>官方规则原文</h2><small>{RULEBOOK_VERSION}</small>
       {point.rules.map(id=>{const rule=TEXTBOOK_RULES[id];return <blockquote key={id} data-rule={id} data-active={activeRules.includes(id)}><a href={rulePage(rule.page)} target="_blank" rel="noreferrer">{rule.clause} · 第 {rule.page} 页</a><p>{rule.text}</p></blockquote>;})}
       {point.figures.map(id=>{const fig=TEXTBOOK_FIGURES[id];return <details key={id}><summary>{fig.name}</summary><a href={rulePage(fig.page)} target="_blank" rel="noreferrer"><img src={"/assets/images/arena/rmuc-rule-"+id+".png"} alt={fig.name+"（官方原图）"} loading="lazy"/></a></details>;})}
       {point.faq.length>0&&<p className="rmuc-rule-faq">官方答疑 {point.faq.map(id=><a key={id} href={faqUrl(id)} target="_blank" rel="noreferrer">#{id}</a>)}</p>}
-    </section>
+    </section>}
+    {isBasicTopic(t.topic)&&<section className="rmuc-rule-source"><h2>模拟器操作说明</h2><p>以下按当前模拟器的控制接口讲解，非官方选手端按键规范。</p></section>}
     {sections.map(([heading,content])=><section key={heading}><h2>{heading}</h2><p>{content}</p></section>)}
   </article>;
 }
 function TextbookDemo({status,onCommand}:{status:ArenaStatus;onCommand:(id:string)=>void}){
   const t=status.teaching!,side=status.match?.sides.blue,area=side?.outpostArea;
   const point=TEXTBOOK_POINTS.find(p=>p.id===t.topic)!;
+  const basic=t.basic;
   const action=t.topic==="practice"&&!status.robot?"take":t.paused?"resume":"pause";
   const label=t.topic==="practice"&&!status.robot?"接管练习":t.paused?t.step===-1||t.finished?"播放":"继续":"暂停";
+  if(basic){
+    const views:Record<ArenaStatus["view"],string>={first:status.robot?"人工接管":"地面观察",third:"飞行",all:"全局",red:"红方",blue:"蓝方",top:"俯视",follow:"跟随","ai-first":"机器人视角",detail:"局部"};
+    const labels:Record<string,string>={resume:t.step===-1?"播放":"继续",pause:"暂停",replay:"重播",returnControl:"回到场外"};
+    const practiceSteps=["观察场地，选择红方03号步兵","接管所选步兵","驾驶至金色目标区域","调整瞄准并有效命中蓝方03号","查看状态，退出接管","返回场外控制区","练习完成"];
+    const controls=status.panel?[]:status.controls??[];
+    return <section className="rmuc-textbook-demo-controls" aria-label="实时演示控制">
+      <div className="rmuc-textbook-playback rmuc-basic-controls">{controls.map(c=><button key={c.id} data-world-command={c.id} disabled={c.disabled} onClick={()=>onCommand(c.id)}>{labels[c.id]??c.label}</button>)}</div>
+      <div className="rmuc-textbook-metrics">
+        <div><span>当前视角</span><strong>{views[status.view]}</strong></div>
+        <div><span>当前机器人</span><strong>{status.focus?teamName(status.focus.team)+" "+status.focus.number+"号 · "+(status.focus.manual?"人工接管":"观察"):"无"}</strong></div>
+        {t.topic==="basic-take"&&status.focus&&<div><span>接管权限</span><strong>{status.focus.manual?"已接管":status.focus.canTakeControl?"可接管":"不可接管"}</strong></div>}
+        {(t.topic==="basic-drive"||t.topic==="basic-aim")&&<><div><span>底盘 / 枪口水平朝向</span><strong>{basic.bodyYaw}° / {basic.weaponYaw}°</strong></div><div><span>枪口俯仰 / 摄像机水平朝向</span><strong>{basic.weaponPitch}° / {basic.cameraYaw}°</strong></div><div><span>距起点</span><strong>{basic.distance.toFixed(2)} m</strong></div></>}
+        {(t.topic==="basic-fire"||t.topic==="basic-hud"||t.topic==="basic-practice")&&<><div><span>蓝方03号生命值</span><strong>{basic.targetHp}/{basic.targetMaxHp} HP</strong></div><div><span>有效命中伤害</span><strong>{basic.hit} HP</strong></div></>}
+      </div>
+      {t.topic==="basic-views"&&(status.view==="all"||status.view==="top")&&<p className="rmuc-teaching-legend">金色圈：红方03号步兵</p>}
+      {(t.topic==="basic-drive"||t.topic==="basic-aim")&&<p className="rmuc-teaching-legend"><span style={{color:"#e1be75"}}>金色：底盘方向</span><span style={{color:"#8bd9ff"}}>蓝色：枪口方向</span><span>白色：实际路径</span></p>}
+      <p role="status" className="rmuc-textbook-practice">{t.error??(t.topic==="basic-practice"?(t.done?"练习完成":!basic.manual?"开始实践后独立完成任务。":practiceSteps[Math.min(6,Math.max(0,t.step))]):t.finished?"演示结束":t.paused?"已暂停":basic.manual?"亲自操作":"演示中")}</p>
+      {basic.input.length>0&&<p className="rmuc-teaching-legend" aria-label="实时输入">{basic.input.map(key=>key.replace(/^Key/,"").replace(/Left$|Right$/,"")).join(" · ")}</p>}
+    </section>;
+  }
   return <section className="rmuc-textbook-demo-controls" aria-label="实时演示控制">
     {!isIntroTopic(t.topic)&&<p className="rmuc-teaching-legend"><span>蓝色区域：蓝侧仿真检测近似范围</span><span>红/蓝光环：对应机器人有效激活</span></p>}
     <div className="rmuc-textbook-playback">
@@ -196,29 +221,35 @@ export default function PixelJijiaArenaPage() {
   const lessonOwner=useRef<number|null|undefined>(undefined);
   const previousLesson=useRef<ArenaStatus["teaching"]>(undefined);
   const progressAbort=useRef<AbortController|null>(null);
-  const completedRef=useRef(false);
-  const [territoryCompleted,setTerritoryCompleted]=useState(false);
-  const [saveError,setSaveError]=useState(false);
-  function markCompleted(value:boolean){
-    completedRef.current=value;setTerritoryCompleted(value);controller.current?.territoryCompleted(value);
+  type CourseId="guided-territory"|"basic-control";
+  const completedRef=useRef<ReadonlySet<CourseId>>(new Set());
+  const [completed,setCompleted]=useState<ReadonlySet<CourseId>>(completedRef.current);
+  const territoryCompleted=completed.has("guided-territory"),basicCompleted=completed.has("basic-control");
+  const [saveError,setSaveError]=useState<CourseId|null>(null);
+  function markCompleted(value:ReadonlySet<CourseId>){
+    completedRef.current=value;setCompleted(value);controller.current?.territoryCompleted(value.has("guided-territory"));
   }
-  async function saveTerritory(){
+  async function saveCourse(courseId:CourseId){
     const owner=lessonOwner.current;
     if(owner===undefined||owner!==identity.current)return;
-    if(owner===null){markCompleted(true);return;}
+    const finish=()=>markCompleted(new Set([...completedRef.current,courseId]));
+    if(owner===null){finish();return;}
     const abort=new AbortController();progressAbort.current?.abort();progressAbort.current=abort;
-    setSaveError(false);
+    setSaveError(null);
     try{
-      const row=await apiRequest<{completed:boolean}>("/api/rmuc-academy/progress",{method:"PUT",body:{courseId:"guided-territory",version:1,position:1,completed:true},signal:abort.signal});
-      if(!abort.signal.aborted&&identity.current===owner)markCompleted(row.completed);
-    }catch{if(!abort.signal.aborted&&identity.current===owner)setSaveError(true);}
+      const row=await apiRequest<{completed:boolean}>("/api/rmuc-academy/progress",{method:"PUT",body:{courseId,version:1,position:1,completed:true},signal:abort.signal});
+      if(!abort.signal.aborted&&identity.current===owner&&row.completed)finish();
+    }catch{if(!abort.signal.aborted&&identity.current===owner)setSaveError(courseId);}
   }
   function receiveStatus(value:ArenaStatus){
     const old=previousLesson.current,next=value.teaching;
     if(next&&(!old||next.topic!==old.topic||next.step===-1&&old.step!==-1))lessonOwner.current=identity.current;
     previousLesson.current=next;
     setStatus(value);
-    if(next?.done&&!old?.done)void saveTerritory();
+    if(next?.done&&!old?.done){
+      if(next.topic==="practice")void saveCourse("guided-territory");
+      else if(next.topic==="basic-practice")void saveCourse("basic-control");
+    }
   }
   useEffect(()=>{
     let active=true;
@@ -227,15 +258,18 @@ export default function PixelJijiaArenaPage() {
       if(!active)return;
       const next=user?.id??null,old=identity.current;
       if(old===next)return;
-      load?.abort();progressAbort.current?.abort();setSaveError(false);
+      load?.abort();progressAbort.current?.abort();setSaveError(null);
       identity.current=next;
       if(old===undefined&&previousLesson.current)lessonOwner.current=next;
       else if(old!==undefined&&previousLesson.current)controller.current?.explore();
-      markCompleted(false);
+      markCompleted(new Set());
       if(next===null)return;
       const abort=new AbortController();load=abort;
       void apiRequest<{courseId:string;version:number;completed:boolean}[]>("/api/rmuc-academy/progress",{signal:abort.signal,cache:"no-store"}).then(rows=>{
-        if(active&&!abort.signal.aborted&&identity.current===next)markCompleted(completedRef.current||rows.some(r=>r.courseId==="guided-territory"&&r.version===1&&r.completed));
+        if(!active||abort.signal.aborted||identity.current!==next)return;
+        const saved=new Set(completedRef.current);
+        for(const id of ["guided-territory","basic-control"] as const)if(rows.some(r=>r.courseId===id&&r.version===1&&r.completed))saved.add(id);
+        markCompleted(saved);
       }).catch(()=>{});
     }
     const off=subscribeAuthStateChange(account);
@@ -292,7 +326,7 @@ export default function PixelJijiaArenaPage() {
           if(!active)return;
           const arena=controller.current;
           if(!arena)return;
-          arena.settings(settingsRef.current);arena.territoryCompleted(completedRef.current);
+          arena.settings(settingsRef.current);arena.territoryCompleted(completedRef.current.has("guided-territory"));
           setLoading(false);
         },
         fail,
@@ -311,6 +345,7 @@ export default function PixelJijiaArenaPage() {
 
   const teaching=status.teaching;
   const guided=!!teaching;
+  const basic=!!teaching&&isBasicTopic(teaching.topic);
   const topicIndex=teaching?TEXTBOOK_POINTS.findIndex(p=>p.id===teaching.topic):-1;
   const point=TEXTBOOK_POINTS[topicIndex];
   useEffect(()=>{
@@ -332,7 +367,7 @@ export default function PixelJijiaArenaPage() {
     <div className="rmul3d-experiment-config"><label>起始种子<input aria-label="起始种子" type="number" min="0" max="4294967295" step="1" value={seed} disabled={experimentRunning} onChange={e=>setSeed(e.target.value)}/></label><label>配对数<input aria-label="配对数" type="number" min="1" max="20" step="1" value={pairs} disabled={experimentRunning} onChange={e=>setPairs(e.target.value)}/></label><span>{Number(pairs)*2} 场 · 每对交换红蓝</span></div>
   </>;
   return (
-    <main data-teaching-topic={teaching?.topic} data-teaching-finished={teaching?.finished} data-touch-controls={showTouch} data-territory-completed={territoryCompleted} data-world-view={status.view} data-world-mode={guided?"teaching":exploring?"explore":"match"} data-teaching-step={teaching?.step} data-teaching-done={teaching?.done} data-teaching-captured={teaching?.captured} data-teaching-paused={teaching?.paused} data-world-driving={!!status.robot} data-world-progress={status.match?.sides.blue.outpostArea.progress} data-world-contested={status.match?.sides.blue.outpostArea.contested} data-world-controller={status.match?.sides.blue.outpostArea.controller} data-world-full={status.match?.sides.blue.outpostArea.full} data-world-seconds={status.match?.seconds} data-world-outpost={status.match?.sides.blue.outpost} className={"rmul3d"+(guided?" rmuc-textbook":"")}>
+    <main data-teaching-topic={teaching?.topic} data-teaching-finished={teaching?.finished} data-touch-controls={showTouch} data-territory-completed={territoryCompleted} data-basic-completed={basicCompleted} data-world-view={status.view} data-world-mode={guided?"teaching":exploring?"explore":"match"} data-teaching-step={teaching?.step} data-teaching-done={teaching?.done} data-teaching-captured={teaching?.captured} data-teaching-paused={teaching?.paused} data-world-driving={!!status.robot} data-world-progress={status.match?.sides.blue.outpostArea.progress} data-world-contested={status.match?.sides.blue.outpostArea.contested} data-world-controller={status.match?.sides.blue.outpostArea.controller} data-world-full={status.match?.sides.blue.outpostArea.full} data-world-seconds={status.match?.seconds} data-world-outpost={status.match?.sides.blue.outpost} className={"rmul3d"+(guided?" rmuc-textbook":"")}>
       {teaching&&point&&<>
         <header className="rmuc-textbook-header">
           <div><p>RMUC 2027 交互教材 / 第 {point.chapter} 章 · {TEXTBOOK_CHAPTERS[point.chapter-1].title} / {point.section}</p><h1>{point.number} {point.title}</h1></div>
@@ -347,17 +382,17 @@ export default function PixelJijiaArenaPage() {
       </>}
       <div className="rmuc-demo-column">
       {guided&&<h2 className="rmuc-demo-title">实时交互演示</h2>}
-      <section className="rmul3d-stage" aria-label={guided?"前哨实时三维演示":"RMUC 2027 三维训练战场"}>
+      <section className="rmul3d-stage" aria-label={guided?"教材实时三维演示":"RMUC 2027 三维训练战场"}>
         <div ref={mountRef} className="rmul3d-canvas" data-ready={!disabled} />
 
         {loading && !error && <div className="rmul3d-loading"><div className="rmul3d-load-content"><div className="rmul3d-load-brand"><span>TARS-GO</span><b>RMUC 2027</b></div><strong key={progress.phase} role="status">{PHASE_LABELS[progress.phase]}</strong>{progress.phase==="download"&&<><progress aria-label="资源下载进度" max={progress.total} value={progress.total===undefined?undefined:progress.received}/><span>{((progress.received??0)/1000000).toFixed(1)} MB{progress.total!==undefined?` / ${(progress.total/1000000).toFixed(1)} MB · ${Math.min(100,Math.floor((progress.received??0)/Math.max(1,progress.total)*100))}%`:""}</span></>}<button onClick={exitToMenu}>取消</button></div></div>}
         {error && <div className="rmul3d-error"><span role="alert">{error}</span><button onClick={retry}>重试</button><button onClick={()=>controller.current?.explore()}>返回探索</button></div>}
-        {saveError&&<div className="rmul3d-save-error" role="alert">进度未保存 <button onClick={()=>void saveTerritory()}>重试</button></div>}
+        {saveError&&<div className="rmul3d-save-error" role="alert">进度未保存 <button onClick={()=>void saveCourse(saveError)}>重试</button></div>}
         {!disabled&&<>
         {!guided&&!experimentRunning&&!status.atControl&&status.match&&(status.match.phase!=="ready"||focus||status.countdown)&&<ArenaScore status={status}/>}
         {!guided&&!experimentRunning&&focus&&!status.panel&&<RobotTelemetry status={status}/>}
         {status.radarVisible&&!guided&&!status.panel&&!experimentRunning&&<ArenaRadar status={status}/>}
-        {!experimentRunning&&!experimentOpen&&status.panel==="teaching"&&<section className="rmuc-command-panel rmuc-catalog" aria-label="教学目录"><header><h2>RMUC 2027 教学目录</h2><button data-world-command="close" onClick={()=>controller.current?.command("close")}>返回</button></header><ol>{TEXTBOOK_CHAPTERS.map((chapter,i)=><li key={chapter.title}><div><strong>{chapter.title}</strong><span>{chapter.summary}</span></div>{chapter.sections?<button data-chapter={i+1} onClick={()=>selectTopic(chapter.sections![0].points[0].id)}>{i===3&&territoryCompleted?"重新练习":"开始学习"}</button>:<small>待开放</small>}</li>)}</ol></section>}
+        {!experimentRunning&&!experimentOpen&&status.panel==="teaching"&&<section className="rmuc-command-panel rmuc-catalog" aria-label="教学目录"><header><h2>RMUC 2027 教学目录</h2><button data-world-command="close" onClick={()=>controller.current?.command("close")}>返回</button></header><ol>{TEXTBOOK_CHAPTERS.map((chapter,i)=><li key={chapter.title}><div><strong>{chapter.title}</strong><span>{chapter.summary}</span></div>{chapter.sections?<button data-chapter={i+1} onClick={()=>selectTopic(chapter.sections![0].points[0].id)}>{(i===3&&territoryCompleted||i===1&&basicCompleted)?"重新练习":"开始学习"}</button>:<small>待开放</small>}</li>)}</ol></section>}
         {!experimentRunning&&!experimentOpen&&status.panel&&status.panel!=="teaching"&&<section className="rmuc-command-panel" aria-label={status.panel==="robots"?"机器人选择":status.panel==="settings"?"比赛设置":"比赛操作"}><header><h2>{status.panel==="robots"?"机器人选择":status.panel==="settings"?"比赛设置":"比赛操作"}</h2><button data-world-command="close" onClick={()=>controller.current?.command("close")}>返回</button></header><div className="rmuc-command-grid">{status.controls?.filter(c=>c.id!=="close").map(c=><button key={c.id} data-world-command={c.id} aria-pressed={c.selected} title={c.label} disabled={c.disabled} onClick={()=>controller.current?.command(c.id)}>{c.label}{c.detail&&<small>{c.detail}</small>}</button>)}</div></section>}
         {!guided&&!experimentRunning&&!experimentOpen&&!status.panel&&!!status.controls?.length&&<nav className="rmuc-command-bar" aria-label="战场操作">{status.controls.map(c=>{const label=c.label;return <button key={c.id} data-world-command={c.id} title={label} disabled={c.disabled} onClick={()=>controller.current?.command(c.id)}>{label}</button>;})}</nav>}
         {!status.panel&&!experimentRunning&&!guided&&playing&&!focus&&<div className="rmuc-movement-help">WASD 移动 · 鼠标转向 · Shift 加速 · Esc 释放鼠标</div>}
@@ -373,7 +408,7 @@ export default function PixelJijiaArenaPage() {
           onPointerUp={event=>controller.current?.touchAction(event.pointerId,key,false,event.timeStamp)}
           onPointerCancel={event=>controller.current?.touchAction(event.pointerId,key,false,event.timeStamp)}
           onLostPointerCapture={event=>controller.current?.touchAction(event.pointerId,key,false,event.timeStamp)}><ControlIcon kind={key==="Space"?"up":key==="ShiftLeft"?"down":"boost"}/></button>)}</div>}
-        {!teaching&&!disabled && !status.paused && playing && status.robot && status.match?.phase==="running" && !status.match.revival?.dead && status.match.stance?.control!=="auto" && <button type="button" className="rmul3d-fire" aria-label="开火" aria-disabled={!status.match.canFire}
+        {(!teaching||basic)&&!disabled && !status.paused && playing && status.robot && status.match?.phase==="running" && !status.match.revival?.dead && status.match.stance?.control!=="auto" && <button type="button" className="rmul3d-fire" aria-label="开火" aria-disabled={!status.match.canFire}
           onPointerDown={event=>{if(event.button!==0)return;event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);controller.current?.fire("button:"+event.pointerId,true);}}
           onPointerUp={event=>controller.current?.fire("button:"+event.pointerId,false)}
           onPointerCancel={event=>controller.current?.fire("button:"+event.pointerId,false)}
@@ -397,6 +432,10 @@ export default function PixelJijiaArenaPage() {
         {analysis&&<button className="rmul3d-analysis-exit" onClick={exitToMenu}>退出</button>}
         </>}
       </section>
+      {basic&&status.match&&(status.match.phase!=="ready"||focus)&&<div className="rmuc-basic-hud">
+        <ArenaScore status={status}/>
+        {focus&&<RobotTelemetry status={status}/>}
+      </div>}
       {teaching&&<TextbookDemo status={status} onCommand={id=>controller.current?.command(id)}/>}
 
       </div>

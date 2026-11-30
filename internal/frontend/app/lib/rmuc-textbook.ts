@@ -13,6 +13,11 @@ export const TEXTBOOK_FIGURES={
   "figure-4-34":{name:"图4-34 · 前哨站示意图",page:56},
 } as const;
 export const TEXTBOOK_RULES={
+  operators:{clause:"§3 表3-2",page:21,text:"操作手只能由本赛季参赛队伍中除指导老师外的场地人员担任。"},
+  sentryControl:{clause:"§3.1.3",page:25,text:"哨兵机器人可全自动或半自动运行，可以发射17mm 弹丸。"},
+  infantryFire:{clause:"§3.1.2",page:23,text:"步兵机器人可以发射17mm 弹丸。"},
+  shotCost:{clause:"§5.4.2",page:76,text:"机器人每发射1 发弹丸，所发射的弹丸类型对应的允许发弹量减少1 发。"},
+  economy:{clause:"§5.4.1",page:75,text:"比赛开始时，双方各获得一定量的初始金币，随着比赛的推进，双方将定期获得金币，具体增量如下表所示。"},
   lineup:{clause:"§3 表3-1",page:20,text:"每场比赛，参赛队伍需严格按照如下所示的机器人阵容表，携带对应数量的各类机器人出场。"},
   minimum:{clause:"§3",page:21,text:"每场比赛首局最低上场阵容：至少 3 台地面机器人。"},
   battlefield:{clause:"§4.1",page:29,text:"RMUC 的核心比赛场地被称为“战场”。战场是一个长为 28m、宽为 15m 的区域，内部为木质结构，表面铺设厚度为 2mm 的 PVC 地胶或 PVC 夹线地胶，部分结构存在金属保护层，主要包含基地区、高地区、公路区等。"},
@@ -155,13 +160,82 @@ export const INTRO_SECTIONS=[
   ]},
 ] as const;
 export type IntroTopic=typeof INTRO_SECTIONS[number]["points"][number]["id"];
-export type TextbookTopic=IntroTopic|OutpostTopic;
+export const BASIC_SECTIONS=[
+  {title:"观察与空间认知",points:[
+    {id:"basic-explore",title:"自由探索与飞行视角",definition:"观察者是场外虚拟视点，不是参赛机器人。地面第一人称沿场地支撑面移动；飞行视角独立于场地支撑，可以从空中观察全场。",
+      condition:"未接管机器人时可探索。地面探索使用 WASD、Shift 加速，鼠标拖动或锁定鼠标转向；移动端使用摇杆、右侧拖动和加速键。",
+      effect:"飞行视角中 WASD 沿当前视角移动，空格上升、Shift 下降、Ctrl 加速；滚轮可改变飞行速度。观察者不影响裁判或机器人位置。",
+      misconception:"观察者的速度、飞行及自由换镜头属于模拟器功能，不是 RMUC 机器人的运动能力。",
+      observe:"对照地面视点与升高后的视点，注意同一台机器人仍处于原位置。",
+      operation:"播放地面移动与飞行演示。亲自操作后用自由探索进入场内；切换到飞行视角，移动并升降。返回控制区可重新开始。",
+      rules:[],faq:[],figures:[]},
+    {id:"basic-views",title:"全局视角与机器人视角",definition:"全局与俯视用于理解整体布局和相对位置；跟随用于观察机器人本体及其附近环境；机器人第一人称沿现有枪口方向观察。",
+      condition:"跟随和机器人第一人称需要先选择一台可观察的机器人，未接管时可切换。",
+      effect:"视角切换仅改变摄像机，不直接改变机器人位置或裁判状态。",
+      misconception:"机器人第一人称观察不等同于接管。仿真采用枪口对齐的合成视点，并非实车摄像头标定。",
+      observe:"播放同一台红方03号步兵在全局、俯视、跟随和第一人称中的位置变化关系。",
+      operation:"亲自操作时打开机器人选择，选择红方03号；在跟随和机器人第一人称之间切换，再回到全局或俯视。",
+      rules:[],faq:[],figures:[]},
+  ]},
+  {title:"机器人接管与驾驶",points:[
+    {id:"basic-take",title:"选择机器人与接管权限",definition:"观察是查看机器人；人工接管把现有机器人交给用户控制。每方地面阵容包含01号重装、03/04号步兵和07号哨兵。",
+      condition:"模拟器只能接管存活、符合当前控制模式且未结束比赛的机器人。默认全自动哨兵可观察但不可人工接管。",
+      effect:"接管后摄像机切换至机器人第一人称，原有人工运动与武器接口生效；退出后恢复跟随观察。",
+      misconception:"虚拟练习允许选择双方机器人，不代表正式比赛可任意更换操作手或接管对方机器人。",
+      observe:"对比自动哨兵与步兵的接管按钮；接管后观察机器人状态栏中的人工接管状态。",
+      operation:"播放选择、接管、退出过程。亲自操作：选择红方07号再选择03号步兵，接管后用 E 或退出接管按钮返回观察。",
+      rules:["operators","sentryControl","lineup"],faq:[],figures:["table-3-1"]},
+    {id:"basic-drive",title:"底盘移动与方向控制",definition:"WASD 及摇杆给出相对于当前瞄准视角的运动方向；底盘会向运动目标转向，模型的云台不必随底盘同步转向。",
+      condition:"接管存活机器人后，使用 W/S 前后移动、A/D 横向指令，Shift 加速；速度受裁判功率状态、地形和碰撞约束。",
+      effect:"运动通过原有固定步长、加速及碰撞计算产生真实位置变化。停止输入后模型停止移动；障碍不会因教学而消失。",
+      misconception:"横向指令是视角相对的移动目标，不表示当前仿真精确实现任意实车麦克纳姆轮动力学。",
+      observe:"观察步兵遇到静止蓝方机器人后停止，再改变移动方向绕过该实体。退出接管后的跟随视角显示实际路径。",
+      operation:"播放前进、碰撞停止、横向绕行和转向的真实动作。亲自接管03号，沿通道移动，尝试绕开静止蓝方机器人；无需加速或击中目标即可练习。",
+      rules:[],faq:[],figures:[]},
+    {id:"basic-aim",title:"云台转向与瞄准",definition:"底盘朝向取自车体旋转，云台偏航与武器俯仰取自现有模型关节。实际第一人称视线沿枪口方向，鼠标给出期望瞄准方向，云台以有限角速度跟随。",
+      condition:"接管步兵后用鼠标拖动、锁定鼠标或右侧触控拖动转向，也可使用方向键微调。",
+      effect:"不移动底盘也可以改变云台方向；移动时底盘转向，云台可保持不同的世界朝向。",
+      misconception:"准星代表仿真枪口视线，不代表弹丸一定落在准星处；重力、距离、碰撞及角速度均会影响实际命中。",
+      observe:"比较真实底盘朝向、枪口水平朝向与俯仰；在退出接管后的外部镜头检查模型。",
+      operation:"播放原地转向并返回跟随镜头。亲自接管后先不移动，只转动云台，再尝试移动并保持瞄准方向。",
+      rules:[],faq:[],figures:[]},
+  ]},
+  {title:"基础对抗与状态理解",points:[
+    {id:"basic-fire",title:"发射与命中",definition:"发射指令先通过裁判发射资格，成功后创建弹丸；弹丸按虚拟重力与现有碰撞检测飞行，撞到有效装甲才可能扣血。",
+      condition:"练习使用预设少量允许发弹量的红方03号步兵和静止蓝方步兵。正式比赛初始步兵允许发弹量为零；练习预设不是正式开局条件。",
+      effect:"实际发射消耗允许发弹量并增加热量；有效命中通过裁判产生伤害，准星反馈和目标生命值随真实事件变化。",
+      misconception:"开火不等于命中，命中不一定产生伤害。仿真碰撞和法向速度是硬件装甲检测的近似，不模拟真实传感器。",
+      observe:"看弹量变化、弹丸运动、命中反馈及目标血量；不要将静止目标预设理解为正式比赛行为。",
+      operation:"播放真实弹道示范。亲自操作时接管红方03号，调整瞄准，用空格、鼠标左键或开火键发射，观察命中反馈。",
+      rules:["infantryFire","shotCost","duration"],faq:[],figures:[]},
+    {id:"basic-hud",title:"读懂比赛界面",definition:"比赛信息栏显示双方基地、前哨站生命值、剩余时间和可见金币；当前机器人状态面板显示身份、控制状态、生命值、弹量、热量与缓冲能量。",
+      condition:"进入比赛或观察机器人时显示既有比赛界面。部分对方情报在限定阵营视角中不可见。",
+      effect:"实际控制、发射和裁判事件改变相应字段；摄像机切换可改变信息可见范围，但不改变比赛状态。",
+      misconception:"全队金币不等于当前机器人弹量；建筑生命值也不等于机器人生命值。此页面沿用模拟器界面，不是官方选手端复刻。",
+      observe:"对照发射前后的弹量、热量和目标生命值；判断哪些字段属于全队、哪些属于当前机器人。",
+      operation:"播放接管与发射，直接阅读真实比赛信息栏。亲自操作时尝试一次射击，再退出接管并查看目标。",
+      rules:["economy","shotCost","hp"],faq:[],figures:[]},
+  ]},
+  {title:"综合实践",points:[
+    {id:"basic-practice",title:"独立完成基础操控",definition:"在同一场地完成一次从观察到操作再返回控制区的完整任务。练习不自动代替用户驾驶和射击。",
+      condition:"先观察全场，选择红方03号步兵，人工接管，驾驶到金色目标区域，调整瞄准，对蓝方03号造成一次真实有效命中，再退出接管。",
+      effect:"只有实际移动到目标区域、真实弹道裁判伤害及退出接管并返回控制区全部发生，才完成本节。观看或播放演示不计为实践。",
+      misconception:"选择机器人不等于接管，发射不等于有效命中；离开课程也不等于已完成。状态反馈来自同一比赛 UI。",
+      observe:"根据实际场地、目标标记、机器人状态和命中反馈自主判断下一步。",
+      operation:"点击开始实践。使用机器人选择、接管、驾驶和瞄准发射操作，退出接管后返回控制区。未满足条件可以继续尝试或重播重置。",
+      rules:["operators","shotCost"],faq:[],figures:[]},
+  ]},
+] as const;
+export type BasicTopic=typeof BASIC_SECTIONS[number]["points"][number]["id"];
+export type TextbookTopic=IntroTopic|BasicTopic|OutpostTopic;
+export const BASIC_POINTS=BASIC_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`2.${index+1}.${i+1}`,chapter:2})));
+export const isBasicTopic=(topic:TextbookTopic):topic is BasicTopic=>topic.startsWith("basic-");
 export const INTRO_POINTS=INTRO_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`1.${index+1}.${i+1}`,chapter:1})));
-export const TEXTBOOK_POINTS=[...INTRO_POINTS,...OUTPOST_POINTS];
+export const TEXTBOOK_POINTS=[...INTRO_POINTS,...BASIC_POINTS,...OUTPOST_POINTS];
 export const isIntroTopic=(topic:TextbookTopic):topic is IntroTopic=>topic.startsWith("intro-");
 export const TEXTBOOK_CHAPTERS=[
   {title:"认识比赛",summary:"阵容、场地、比赛流程与胜负",sections:INTRO_SECTIONS},
-  {title:"基础操控",summary:"自由探索、视角、接管与瞄准",sections:null},
+  {title:"基础操控",summary:"自由探索、视角、接管与瞄准",sections:BASIC_SECTIONS},
   {title:"生存与资源",summary:"补给、复活、金币、弹量、热量与功率",sections:null},
   {title:"阵地争夺",summary:"前哨阵地争夺与恢复",sections:OUTPOST_SECTIONS},
   {title:"攻防机制",summary:"基地、堡垒、装甲与跨越增益",sections:null},
