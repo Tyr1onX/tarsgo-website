@@ -1,12 +1,8 @@
 package usergroup
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"image"
-	_ "image/jpeg"
-	_ "image/png"
 	"io"
 	"mime/multipart"
 	"os"
@@ -14,12 +10,12 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"tarsgo-backend/service/email"
 )
 
 const (
 	admissionQRCodeURLPrefix = "/api/admin/admission-qr/"
-	admissionQRCodeMaxBytes  = 2 << 20
-	maxAdmissionQRCodePixels = 16_000_000
 )
 
 var admissionQRCodeNamePattern = regexp.MustCompile(`^qr_[0-9]{14}_[a-f0-9]{24}\.(png|jpg)$`)
@@ -67,7 +63,7 @@ func (s *localAdmissionQRCodeFileStore) Save(ctx context.Context, file *multipar
 	if file == nil {
 		return nil, fmt.Errorf("missing admission QR image")
 	}
-	if file.Size > admissionQRCodeMaxBytes {
+	if file.Size > email.MaxInlineImageBytes {
 		return nil, fmt.Errorf("录取群二维码不能超过 2MB")
 	}
 	src, err := file.Open()
@@ -75,14 +71,14 @@ func (s *localAdmissionQRCodeFileStore) Save(ctx context.Context, file *multipar
 		return nil, fmt.Errorf("open admission QR image: %w", err)
 	}
 	defer src.Close()
-	data, err := io.ReadAll(io.LimitReader(&contextReader{ctx: ctx, reader: src}, admissionQRCodeMaxBytes+1))
+	data, err := io.ReadAll(io.LimitReader(&contextReader{ctx: ctx, reader: src}, email.MaxInlineImageBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("read admission QR image: %w", err)
 	}
-	if int64(len(data)) > admissionQRCodeMaxBytes {
+	if int64(len(data)) > email.MaxInlineImageBytes {
 		return nil, fmt.Errorf("录取群二维码不能超过 2MB")
 	}
-	contentType, extension, err := validateAdmissionQRCodeImage(data)
+	contentType, extension, err := email.ValidateInlineImage(data, "录取群二维码")
 	if err != nil {
 		return nil, err
 	}
@@ -133,11 +129,11 @@ func (s *localAdmissionQRCodeFileStore) Read(ctx context.Context, fileName strin
 		return nil, "", err
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(&contextReader{ctx: ctx, reader: file}, admissionQRCodeMaxBytes+1))
+	data, err := io.ReadAll(io.LimitReader(&contextReader{ctx: ctx, reader: file}, email.MaxInlineImageBytes+1))
 	if err != nil {
 		return nil, "", err
 	}
-	contentType, _, err := validateAdmissionQRCodeImage(data)
+	contentType, _, err := email.ValidateInlineImage(data, "录取群二维码")
 	if err != nil {
 		return nil, "", err
 	}
@@ -189,28 +185,6 @@ func (s *localAdmissionQRCodeFileStore) resolve(fileName string) (string, error)
 	return absTarget, nil
 }
 
-func validateAdmissionQRCodeImage(data []byte) (contentType string, extension string, err error) {
-	if len(data) == 0 || int64(len(data)) > admissionQRCodeMaxBytes {
-		return "", "", fmt.Errorf("录取群二维码内容为空或超过 2MB")
-	}
-	config, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || config.Width <= 0 || config.Height <= 0 || config.Width > 4096 || config.Height > 4096 || int64(config.Width)*int64(config.Height) > maxAdmissionQRCodePixels {
-		return "", "", fmt.Errorf("录取群二维码图片尺寸不合法或过大")
-	}
-	_, decodedFormat, err := image.Decode(bytes.NewReader(data))
-	if err != nil || decodedFormat != format {
-		return "", "", fmt.Errorf("录取群二维码不是完整有效的 PNG 或 JPEG 图片")
-	}
-	switch format {
-	case "png":
-		return "image/png", "png", nil
-	case "jpeg":
-		return "image/jpeg", "jpg", nil
-	default:
-		return "", "", fmt.Errorf("录取群二维码仅支持 PNG 或 JPEG 图片")
-	}
-}
-
 func readAdmissionQRCodeURL(ctx context.Context, rawURL string) ([]byte, string, error) {
 	store, err := newLocalAdmissionQRCodeFileStore("")
 	if err != nil {
@@ -233,7 +207,7 @@ func readAdmissionQRCodeURL(ctx context.Context, rawURL string) ([]byte, string,
 	if err != nil {
 		return nil, "", err
 	}
-	contentType, _, err := validateAdmissionQRCodeImage(data)
+	contentType, _, err := email.ValidateInlineImage(data, "录取群二维码")
 	if err != nil {
 		return nil, "", err
 	}

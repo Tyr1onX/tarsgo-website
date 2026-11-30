@@ -21,6 +21,7 @@ import (
 	"gorm.io/gorm"
 
 	"tarsgo-backend/model"
+	"tarsgo-backend/service/email"
 )
 
 func TestServiceCreateGroupDoesNotCreateDefaultGroup(t *testing.T) {
@@ -228,7 +229,7 @@ func TestAdmissionQRCodeStoreValidatesActualImageAndSize(t *testing.T) {
 	}{
 		{name: "extension-is-not-content", data: []byte("<svg><script>alert(1)</script></svg>")},
 		{name: "truncated-png", data: makeTestQRCodePNG(t)[:20]},
-		{name: "oversized", data: bytes.Repeat([]byte("x"), admissionQRCodeMaxBytes+1)},
+		{name: "oversized", data: bytes.Repeat([]byte("x"), email.MaxInlineImageBytes+1)},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			_, err := store.Save(context.Background(), newTestQRCodeFileHeader(t, "looks-like-image.png", test.data), time.Now())
