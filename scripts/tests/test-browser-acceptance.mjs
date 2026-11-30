@@ -616,9 +616,33 @@ try {
   await click(".pixel-study-slot button","放入物品");
   await click(".pixel-study-choices button",item(repaired.id).name);
   await until(async()=> (await home()).displays.some(d=>d.facilityId===cabinet.id&&d.id===repaired.id),"repaired item displayed");
-  await click(".pixel-world-detail-close","×");
-  console.log("Cabinet close evidence",await evaluate(`(()=>({detail:!!document.querySelector(".pixel-world-detail"),focus:document.activeElement?.tagName,x:${state}?.playerX,y:${state}?.playerY,transition:${state}?.transition}))()`));
-  await until(()=>evaluate(`!document.querySelector(".pixel-world-detail")&&document.activeElement===document.querySelector("canvas[data-player-x]")&&${state}?.transition==="idle"`),"cabinet closed and canvas focus restored");
+  const cabinetState=point=>evaluate(`(()=>{
+    const panel=document.querySelector(".pixel-world-detail");
+    const close=panel?.querySelector(".pixel-world-detail-close");
+    const rect=close?.getBoundingClientRect();
+    const p=${JSON.stringify(point)}??(rect?{x:rect.x+rect.width/2,y:rect.y+rect.height/2}:null);
+    const hit=p?document.elementFromPoint(p.x,p.y):null;
+    const slot=[...document.querySelectorAll(".pixel-study-slot")].find(el=>el.querySelector("span")?.textContent===${JSON.stringify(item(repaired.id).name)});
+    return {detail:!!panel,rect:rect?.toJSON()??null,point:p,hit:hit?{tag:hit.tagName,className:hit.getAttribute("class"),text:hit.textContent?.slice(0,80)}:null,
+      closeHit:!!close&&!!hit&&close.contains(hit),choices:!!panel?.querySelector(".pixel-study-choices"),displayed:!!slot,
+      takeEnabled:!!slot&&[...slot.querySelectorAll("button")].some(b=>b.textContent==="取出"&&!b.disabled),
+      focus:document.activeElement?.tagName,x:${state}?.playerX,y:${state}?.playerY,transition:${state}?.transition};
+  })()`);
+  console.log("Cabinet after API save",await cabinetState(null));
+  await until(async()=>{const s=await cabinetState(null);return s.detail&&!s.choices&&s.displayed&&s.takeEnabled;},"repaired item rendered and controls ready");
+  await evaluate('document.querySelector(".pixel-world-detail-close")?.scrollIntoView({block:"nearest"})');
+  const beforeClose=await cabinetState(null);
+  console.log("Cabinet before mouse press",beforeClose);
+  assert.ok(beforeClose.closeHit,"cabinet close button is the actual hit target");
+  await command("Input.dispatchMouseEvent",{type:"mousePressed",...beforeClose.point,button:"left",clickCount:1});
+  console.log("Cabinet before mouse release",await cabinetState(beforeClose.point));
+  await command("Input.dispatchMouseEvent",{type:"mouseReleased",...beforeClose.point,button:"left",clickCount:1});
+  console.log("Cabinet after mouse release",await cabinetState(beforeClose.point));
+  try{
+    await until(()=>evaluate(`!document.querySelector(".pixel-world-detail")&&document.activeElement===document.querySelector("canvas[data-player-x]")&&${state}?.transition==="idle"`),"cabinet closed and canvas focus restored");
+  }finally{
+    console.log("Cabinet close result",await cabinetState(beforeClose.point));
+  }
   await moveTo(21.2,14.2);
   await clickWorld(21,15.5);
   await until(()=>evaluate('document.querySelector(".pixel-world-detail h1")?.textContent==="宠物窝"'),"pet bed");
