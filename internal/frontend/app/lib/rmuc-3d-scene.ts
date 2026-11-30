@@ -1088,6 +1088,16 @@ export function mountArena(
     }
     publish();invalidate();
   }
+  function teachingAim(shooter:Robot,target:Robot){
+    const from=shooter.object.getObjectByName("weapon-muzzle")!.getWorldPosition(new THREE.Vector3());
+    return visiblePoints(from,target,shotRoots(),shotIndex(),shooter.object).map(point=>previewWeaponAt(shooter.object,point,projectileSpeed(false))).find(a=>!!a);
+  }
+  // Read-only QA observation: a learner's stopping position need not match
+  // the demonstration. Tests still send actual mouse and fire input.
+  if(traceEnabled)Object.defineProperty(canvas,"__qaBasicAim",{get:()=>{
+    const aim=basic&&teachingAim(basic.red,basic.blue);
+    return aim?{yaw:aim.yaw,pitch:aim.pitch,settled:!aimingManual()}:null;
+  }});
   function aimBasicDemo(){
     const aim=basic?.aim;
     if(!aim)return;
@@ -1174,9 +1184,7 @@ export function mountArena(
       case "basic-fire":case "basic-hud":
         if(lesson.step===0){enter();if(driving===b.red)stage(1);}
         else if(lesson.step===1){
-          const from=b.red.object.getObjectByName("weapon-muzzle")!.getWorldPosition(new THREE.Vector3());
-          const points=visiblePoints(from,b.blue,shotRoots(),shotIndex(),b.red.object);
-          const aim=points.map(point=>previewWeaponAt(b.red.object,point,projectileSpeed(false))).find(a=>!!a);
+          const aim=teachingAim(b.red,b.blue);
           if(!aim){lesson.error="目标装甲不可见，请重播";finish();return;}
           b.aim={yaw:aim.yaw,pitch:aim.pitch};aimBasicDemo();
           stage(2);

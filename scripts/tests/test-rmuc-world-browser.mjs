@@ -167,7 +167,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
       assert.deepEqual(await rows(),[]);
     }
     // Basic lesson playback cannot save completion. Use the real ballistic
-    // demonstration to establish a sight angle for the actual keyboard/mouse exercise.
+    // demonstration and then independently aim from the learner’s actual stopping position.
     await click(".rmuc-textbook-chapter","基础操控");
     await wait('document.querySelector("main").dataset.teachingTopic==="basic-explore"',"basic chapter");
     assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-nav button[data-topic]").length'),8);
@@ -205,12 +205,14 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await screenshot("basic-practice-arrived");
     const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
     await wait(`document.elementFromPoint(${rect.x},${rect.y})===document.querySelector("canvas")`,"visible aim canvas");
-    const dx=Math.round((arrived.look.yaw-demonstration.look.yaw)/.0035),dy=Math.round((arrived.look.pitch-demonstration.look.pitch)/.0035);
+    const aim=await evaluate('document.querySelector("canvas").__qaBasicAim');
+    assert.ok(aim&&Number.isFinite(aim.yaw)&&Number.isFinite(aim.pitch),"visible target from actual stopping position");
+    const dx=Math.round((arrived.look.yaw-aim.yaw)/.0035),dy=Math.round((arrived.look.pitch-aim.pitch)/.0035);
     await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
     await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",buttons:1,clickCount:1});
     await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
     await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
-    await wait(`Math.abs(${basicExpression}.look.pitch-(${demonstration.look.pitch}))<.02`,"mouse aiming applied");
+    await wait(`Math.abs(${basicExpression}.look.pitch-(${aim.pitch}))<.01&&Math.abs(${basicExpression}.look.yaw-(${aim.yaw}))<.01&&document.querySelector("canvas").__qaBasicAim?.settled===true`,"mouse aiming applied");
     // The existing keyboard trigger, not a referee damage shortcut.
     for(let i=0;i<5&&(await basicTrace()).hit===0;i++){
       await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});
