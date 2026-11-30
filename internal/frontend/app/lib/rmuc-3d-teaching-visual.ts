@@ -80,21 +80,25 @@ function createTeachingEmphasis(otherRobots:readonly THREE.Object3D[]){
   return emphasis;
 }
 
+function teachingZone(group:THREE.Group,terrain:ArenaTerrain,zone:typeof ARENA_ZONES[number],color:number,edge:number){
+    const {fill,outline}=terrain.zoneSurface(zone);
+    const geometry=new THREE.BufferGeometry(),lineGeometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(fill,3));
+    lineGeometry.setAttribute("position",new THREE.Float32BufferAttribute(outline,3));
+    const material=new THREE.MeshBasicMaterial({color:color,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.28,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    const mesh=new THREE.Mesh(geometry,material);
+    const line=new THREE.LineSegments(lineGeometry,new THREE.LineBasicMaterial({color:edge,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));
+    group.add(mesh,line);
+    const [x,z]=zone.goal;
+    return {zone,mesh,line,anchor:new THREE.Vector3(x,terrain.heightAt(x,z)+.015,z)};
+}
+
 // Teaching overlays are render-only, never added to terrain, hit or navigation roots.
 export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTerrain,red:THREE.Object3D,blue:THREE.Object3D,host:HTMLElement,outpost:THREE.Object3D|undefined,otherRobots:readonly THREE.Object3D[]){
   const group=new THREE.Group();scene.add(group);
   const emphasis=createTeachingEmphasis(otherRobots);
   const boundaries=ARENA_ZONES.filter(z=>z.id==="blue-central"||z.id==="blue-outpost").map(zone=>{
-    const {fill,outline}=terrain.zoneSurface(zone);
-    const geometry=new THREE.BufferGeometry(),lineGeometry=new THREE.BufferGeometry();
-    geometry.setAttribute("position",new THREE.Float32BufferAttribute(fill,3));
-    lineGeometry.setAttribute("position",new THREE.Float32BufferAttribute(outline,3));
-    const material=new THREE.MeshBasicMaterial({color:0x61b7ff,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.28,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-    const mesh=new THREE.Mesh(geometry,material);
-    const line=new THREE.LineSegments(lineGeometry,new THREE.LineBasicMaterial({color:0x91d3ff,transparent:true,opacity:.9,depthWrite:false,toneMapped:false}));
-    group.add(mesh,line);
-    const [x,z]=zone.goal;
-    return {zone,mesh,line,anchor:new THREE.Vector3(x,terrain.heightAt(x,z)+.015,z)};
+    return teachingZone(group,terrain,zone,0x61b7ff,0x91d3ff);
   });
   const markers=[{robot:red,color:0xff7777},{robot:blue,color:0x70baff}].map(item=>{
     const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.43,48),new THREE.MeshBasicMaterial({color:item.color,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
@@ -179,9 +183,12 @@ export function createTerritoryTeachingVisuals(scene:THREE.Scene,terrain:ArenaTe
 }
 
 // Render-only motion and direction cues from the same robot transform.
-export function createBasicTeachingVisuals(scene:THREE.Scene,otherRobots:readonly THREE.Object3D[]){
+export function createBasicTeachingVisuals(scene:THREE.Scene,otherRobots:readonly THREE.Object3D[],terrain:ArenaTerrain,host:HTMLElement){
   const emphasis=createTeachingEmphasis(otherRobots);
   const group=new THREE.Group();scene.add(group);
+  const supply=teachingZone(group,terrain,ARENA_ZONES.find(z=>z.id==="red-supply")!,0xe1be75,0xffdf91);
+  supply.mesh.visible=supply.line.visible=false;
+  const tag=document.createElement("span");tag.className="rmuc-resource-zone-label";tag.textContent="己方补给区";tag.hidden=true;host.appendChild(tag);
   const chassis=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(),1.1,0xe1be75,.18,.10);
   const weapon=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(),1.3,0x8bd9ff,.18,.10);
   group.add(chassis,weapon);
@@ -191,7 +198,9 @@ export function createBasicTeachingVisuals(scene:THREE.Scene,otherRobots:readonl
   geometry.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
   const trail=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:0xd9e4da,transparent:true,opacity:.8,depthWrite:false}));
   trail.frustumCulled=false;group.add(trail);
-  return {visible(value:boolean,muted=false){group.visible=value;emphasis(value&&muted);},update(robot:THREE.Object3D,goal:THREE.Vector3,path:readonly THREE.Vector3[],directions:boolean,showGoal:boolean,showRobot:boolean){
+  return {visible(value:boolean,muted=false){group.visible=value;tag.hidden=true;emphasis(value&&muted);},update(robot:THREE.Object3D,goal:THREE.Vector3,path:readonly THREE.Vector3[],directions:boolean,showGoal:boolean,showRobot:boolean,showSupply=false,camera?:THREE.PerspectiveCamera){
+    supply.mesh.visible=supply.line.visible=showSupply;tag.hidden=true;
+    if(showSupply&&camera){const p=supply.anchor.clone().project(camera);if(p.z>=-1&&p.z<=1&&Math.abs(p.x)<.85&&Math.abs(p.y)<.85){tag.hidden=false;tag.style.left=`${(p.x+1)*50}%`;tag.style.top=`${(1-p.y)*50}%`;}}
     chassis.visible=weapon.visible=directions;trail.visible=directions&&path.length>1;target.visible=showGoal||showRobot;
     if(target.visible){target.position.copy(showRobot?robot.position:goal);target.position.y+=.035;target.scale.setScalar(showRobot?1.7:1);}
     if(directions){
@@ -202,5 +211,5 @@ export function createBasicTeachingVisuals(scene:THREE.Scene,otherRobots:readonl
       const points=path.slice(-300);points.forEach((v,i)=>{positions[i*3]=v.x;positions[i*3+1]=v.y+.035;positions[i*3+2]=v.z;});
       geometry.attributes.position.needsUpdate=true;geometry.setDrawRange(0,points.length);
     }
-  },dispose(){emphasis(false);group.removeFromParent();chassis.dispose();weapon.dispose();target.geometry.dispose();target.material.dispose();geometry.dispose();trail.material.dispose();}};
+  },dispose(){emphasis(false);group.removeFromParent();tag.remove();for(const m of [supply.mesh,supply.line]){m.geometry.dispose();m.material.dispose();}chassis.dispose();weapon.dispose();target.geometry.dispose();target.material.dispose();geometry.dispose();trail.material.dispose();}};
 }

@@ -88,6 +88,13 @@ if any(env.get(flag) == "true" for flag in browser_suites):
                                env=suite_env, check=True, timeout=480)
             finally:
                 print(f"{flag}: {time.monotonic() - started:.1f}s", flush=True)
+            if flag == "TARSGO_RMUC_BROWSER_ACCEPTANCE":
+                started = time.monotonic()
+                try:
+                    subprocess.run(["node", "scripts/tests/test-browser-acceptance.mjs"], cwd=ROOT,
+                                   env=dict(suite_env, TARSGO_RMUC_RESOURCE_ONLY="true"), check=True, timeout=480)
+                finally:
+                    print(f"RMUC resource browser: {time.monotonic() - started:.1f}s", flush=True)
     finally:
         server.terminate()
         server.wait(timeout=15)

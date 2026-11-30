@@ -5,6 +5,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
   const arena="/pixel-jijia/arena",endpoint="/api/rmuc-academy/progress";
   const expected={courseId:"guided-territory",version:1,completed:true,position:1};
   const basicExpected={courseId:"basic-control",version:1,completed:true,position:1};
+  const resourceExpected={courseId:"resource-cycle",version:1,completed:true,position:1};
   const selector="main[data-world-mode]";
   const state=()=>evaluate('({...document.querySelector("main[data-world-mode]")?.dataset})');
   function wait(expression,label,ms=30000){
@@ -101,6 +102,70 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     const passwordA=process.env.TARSGO_TEST_USER_PASSWORD,passwordB=process.env.TARSGO_TEST_ADMIN_PASSWORD;
     assert.ok(passwordA&&passwordB,"synthetic acceptance accounts required");
     const userA=await login("test-user@tarsgo.test",passwordA);
+    if(process.env.TARSGO_RMUC_RESOURCE_ONLY==="true"){
+      // Separate browser budget for the new chapter, after the unchanged old
+      // suite. Its existing database progress must remain intact.
+      assert.deepEqual(await rows(),[basicExpected,expected]);
+      await evaluate('window.__qaCanvas=document.querySelector("canvas");window.__qaGL=__qaCanvas.getContext("webgl2");window.__qaRenderer=__qaCanvas.__qaRenderer;true');
+      await hit("territory");await click('button[data-chapter="3"]');
+      const expression='JSON.parse(document.querySelector("canvas").dataset.basicTrace)',sample=()=>evaluate(expression);
+      const topics=["resource-health","resource-supply","resource-revive","resource-coins","resource-ammo","resource-heat","resource-power","resource-xp","resource-performance"];
+      for(const topic of topics){
+        if(topic!==topics[0])await click('button[data-topic="'+topic+'"]');
+        await wait('document.querySelector("main").dataset.teachingTopic==='+JSON.stringify(topic),"resource page "+topic);
+        await sameWorld();
+        await click('button[data-world-command="resume"]');
+        await wait('document.querySelector("main").dataset.teachingFinished==="true"',"resource demo "+topic,120000);
+        assert.equal(await evaluate('document.querySelector(".rmuc-textbook-practice").innerText'),"演示结束");
+        const d=await sample(),r=d.resources,bot=r.robot;
+        if(topic==="resource-health"){assert.equal(bot.hp,0);assert.equal(r.received,50);}
+        if(topic==="resource-supply"){assert.ok(r.healed>0);assert.equal(bot.hp,80+r.healed);assert.equal(r.logistics,.75);assert.equal(r.supply,false);}
+        if(topic==="resource-revive"){assert.equal(bot.paidRevives,1);assert.equal(bot.hp,bot.maxHp);assert.ok(r.healed>0);assert.ok(await evaluate('document.querySelector("canvas").__qaEvents.filter(e=>e.type==="robot-revived"&&e.robot==="red-2027-infantry-03").length>=2'));}
+        if(topic==="resource-coins"){assert.equal(r.coins,750);assert.equal(r.credited,100);}
+        if(topic==="resource-ammo"){assert.equal(r.credited,110);assert.equal(bot.ammo,109);assert.equal(r.coins,640);assert.ok(d.hit>0);}
+        if(topic==="resource-heat"){assert.ok(r.history.some(p=>p.heat>p.limit));assert.equal(bot.heat,0);assert.equal(bot.thermalLock,false);assert.ok(bot.ammo<30);}
+        if(topic==="resource-power"){assert.ok(await evaluate('document.querySelector("canvas").__qaEvents.some(e=>e.type==="power-off"&&e.robot==="red-2027-infantry-03")'));assert.ok(bot.powerLockUntil>0&&bot.powerLockUntil<d.elapsed);}
+        if(topic==="resource-xp"){assert.ok(d.hit>0&&bot.xp>=550&&bot.maxHp>200);}
+        if(topic==="resource-performance"){assert.equal(r.cap,5);assert.equal(r.profiles.length,2);assert.equal(r.profiles[0].hp,200);assert.equal(r.profiles[1].hp,150);}
+        await screenshot(topic);
+      }
+      assert.deepEqual(await rows(),[basicExpected,expected],"demonstrations never save completion");
+      await click('button[data-topic="resource-practice"]');await click('button[data-world-command="basicTry"]');await click('button[data-world-command="take"]');
+      await wait(expression+'.driving==="red-2027-infantry-03"',"resource takeover");
+      const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
+      const before=await sample(),aim=await evaluate('document.querySelector("canvas").__qaBasicAim');assert.ok(aim);
+      const dx=Math.round(Math.atan2(Math.sin(before.look.yaw-aim.yaw),Math.cos(before.look.yaw-aim.yaw))/.0035),dy=Math.round((before.look.pitch-aim.pitch)/.0035);
+      await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
+      await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",clickCount:1,buttons:1});
+      await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
+      await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
+      await wait(`Math.abs(${expression}.look.pitch-(${aim.pitch}))<.01&&Math.abs(Math.atan2(Math.sin(${expression}.look.yaw-(${aim.yaw})),Math.cos(${expression}.look.yaw-(${aim.yaw}))))<.01&&document.querySelector("canvas").__qaBasicAim?.settled===true`,"resource aim");
+      for(let i=0;i<5&&(await sample()).hit===0;i++){
+        await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});await delay(180);
+        await command("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});await delay(500);
+      }
+      await wait(expression+".hit>0","resource real attack");await screenshot("resource-practice-hit");
+      assert.deepEqual(await rows(),[basicExpected,expected],"attack alone is not completion");
+      for(let i=0;i<12;i++){
+        const d=await sample();if(d.resources.contact)break;
+        const serial=d.lastKey?.serial??0,down=key("s");await delay(180);await Promise.all([down,key("s","keyUp")]);
+        await wait(`(()=>{const d=${expression};return d.lastKey?.serial>${serial}&&!d.lastKey.pressed&&!d.pendingInput.length&&d.speed===0})()`,"resource movement released");
+      }
+      await wait(expression+".resources.contact&&"+expression+".resources.supply&&"+expression+".resources.healed>0","resource real supply");
+      await screenshot("resource-practice-heal");
+      assert.deepEqual(await rows(),[basicExpected,expected],"recovery alone is not completion");
+      await click('button[data-world-command="ammo"]');
+      await wait('document.querySelector("main").dataset.teachingDone==="true"&&document.querySelector("main").dataset.resourceCompleted==="true"',"resource saved");
+      const result=await sample(),r=result.resources;
+      assert.ok(result.hit>0&&r.healed>0&&r.credited>=10&&r.robot.hp>=r.robot.maxHp*.8&&r.robot.ammo>0&&!r.robot.thermalLock);
+      assert.deepEqual(await rows(),[basicExpected,expected,resourceExpected]);await sameWorld();await screenshot("resource-practice-completed");
+      await logout();assert.equal(await login("test-user@tarsgo.test",passwordA),userA);
+      await wait('document.querySelector("main").dataset.resourceCompleted==="true"',"resource restored");
+      assert.deepEqual(await rows(),[basicExpected,expected,resourceExpected]);await screenshot("resource-restored");
+      await logout();assert.notEqual(await login("test-admin@tarsgo.test",passwordB),userA);
+      assert.deepEqual(await rows(),[]);assert.equal((await state()).resourceCompleted,"false");await logout();
+      console.log("RMUC RESOURCE BROWSER ACCEPTANCE PASSED");return;
+    }
     assert.deepEqual(await rows(),[]);
     assert.equal((await state()).worldView,"first");
     await evaluate('window.__qaCanvas=document.querySelector("canvas");window.__qaGL=__qaCanvas.getContext("webgl2");window.__qaRenderer=__qaCanvas.__qaRenderer;true');
@@ -138,7 +203,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await hit("territory");
     await wait('document.querySelector(".rmuc-catalog")?.innerText.includes("完整实战")',"eight-chapter catalog");
     assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li").length'),8);
-    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),3);
+    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),4);
     await screenshot("01b-world-catalog");
     await click('button[data-chapter="1"]');
     for(const topic of ["intro-lineup","intro-field","intro-flow","intro-outcome"]){

@@ -4,6 +4,16 @@ export const RULEBOOK_VERSION="V1.0.0 · 2026-10-15";
 const PDF="https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf";
 export const rulePage=(page:number)=>PDF+"#page="+(page+1);
 export const TEXTBOOK_FIGURES={
+  "table-5-2":{name:"表5-2 · 伤害及扣血（官方整页）",page:65},
+  "figure-5-1":{name:"图5-1 · 热量超限及冷却（官方整页）",page:67},
+  "figure-5-2":{name:"图5-2 · 底盘功率及超限（官方整页）",page:68},
+  "table-5-7":{name:"表5-7 · 资源兑换规则（官方整页）",page:76},
+  "table-5-12":{name:"表5-12 · 科技装配收益及上限（官方整页）",page:83},
+  "table-5-15":{name:"表5-15 · 等级与经验（官方整页）",page:91},
+  "table-5-17":{name:"表5-17 · 步兵底盘（上）（官方整页）",page:92},
+  "table-5-18":{name:"表5-18 · 发射机构（爆发优先）（官方整页）",page:93},
+  "table-5-18-cont":{name:"表5-18 · 发射机构（冷却优先）（官方整页）",page:94},
+  "table-5-19":{name:"表5-19 · 后勤能力（官方整页）",page:95},
   "table-3-1":{name:"表3-1 · 机器人阵容（官方整页）",page:20},
   "figure-4-4":{name:"图4-4 · 战场模块示意图（官方整页）",page:31},
   "figure-6-1":{name:"图6-1 · 单场比赛流程图（官方整页）",page:116},
@@ -13,6 +23,29 @@ export const TEXTBOOK_FIGURES={
   "figure-4-34":{name:"图4-34 · 前哨站示意图",page:56},
 } as const;
 export const TEXTBOOK_RULES={
+  damageRule:{clause:"§5.1.1 表5-2",page:65,text:"在无任何增益的情况下，原始伤害值如下表所示："},
+  supplyHeal:{clause:"§5.3.1",page:73,text:"地面机器人可激活己方补给区增益点，激活己方补给区增益点可获得每秒上限血量10%的回血增益。"},
+  supplyLate:{clause:"§5.3.1",page:73,text:"在比赛开始4 分钟后，当机器人处于脱战状态，激活己方补给区增益点将获得每秒上限血量25%的回血增益；当机器人不处于脱战状态，每秒上限血量25%的回血增益立即失效。"},
+  outpostHeal:{clause:"§5.3.1",page:73,text:"地面机器人激活己方完全控制的前哨阵地对应的前哨站增益点时，将获得相当于此时在补给区回血速率的50%的回血增益。"},
+  logisticsRule:{clause:"§5.6.1 表5-19",page:94,text:"随着一方基地血量的降低，该方后勤能力将受到一定程度的削减，具体机制如下："},
+  remoteHeal:{clause:"§5.3.1",page:73,text:"在一局比赛中，地面机器人处于脱战状态时，可以花费金币远程兑换血量。当确定远程兑换血量6 秒后，该机器人增加此时上限血量的60%，但不会超过上限血量。"},
+  deathReset:{clause:"§5.3.2",page:74,text:"机器人战亡时，其射击热量将被重置为0，缓冲能量将被重置为缓冲能量上限。战亡的机器人可以通过完成复活读条复活，或在复活读条进行过程中通过金币兑换立即复活。"},
+  reviveRate:{clause:"§5.3.2",page:74,text:"机器人战亡后会立即开始复活读条，自机器人战亡时刻开始，每秒读条进度增加1；当机器人位于补给区增益点或该方基地血量低于4000，每秒读条进度提高为4。"},
+  reviveRead:{clause:"§5.3.2",page:75,text:"保持战亡前的等级与经验值，暂时处于无敌状态，持续30 秒。"},
+  revivePaid:{clause:"§5.3.2",page:75,text:"保持战亡前的等级与经验值，暂时处于虚弱与无敌状态，持续3 秒，此后虚弱与无敌状态解除。"},
+  reviveBoost:{clause:"§5.3.2",page:75,text:"底盘功率上限提高1 倍（但不超过200W），持续4 秒。"},
+  coinUse:{clause:"§5.4.1",page:75,text:"金币可以用于兑换17mm/42mm 允许发弹量、远程回血、立即复活。"},
+  ammoLocal:{clause:"§5.4.2",page:77,text:"当地面机器人激活特定的增益点时（详见“5.6.4 场地增益机制”），操作手可通过裁判系统选手端兑换允许发弹量；哨兵机器人还可通过裁判系统串口自行兑换允许发弹量。"},
+  ammoRemote:{clause:"§5.4.2",page:77,text:"远程兑换成功后，允许发弹量将在6 秒后生效。"},
+  heatRule:{clause:"§5.1.3",page:66,text:"射击热量按10Hz 的频率结算冷却，每个检测周期热量冷却值=每秒冷却值/10。"},
+  heatLock:{clause:"§5.1.3 图5-1",page:66,text:"地面机器人的射击热量超限时，该机器人的发射机构会被锁定，射击热量超限导致的锁定和解锁与其他情况导致的锁定和解锁相互独立。"},
+  powerRule:{clause:"§5.1.4",page:67,text:"当缓冲能量耗尽，底盘功率仍超限时，底盘会被断电5 秒。裁判系统进行底盘功率检测的结算频率是10Hz。"},
+  xpRule:{clause:"§5.5.1",page:89,text:"比赛开始时，步兵机器人的等级为1 级，可通过增加经验值实现等级提升，其余机器人均不适用经验体系。"},
+  xpShot:{clause:"§5.5.1 表5-14",page:89,text:"步兵机器人：每发射1 发弹丸，获得1 点经验。"},
+  xpDamage:{clause:"§5.5.1 表5-14",page:89,text:"对机器人造成攻击伤害：每造成1 点伤害，攻击方获得4 点经验。"},
+  perfRule:{clause:"§5.5.2",page:91,text:"七分钟比赛阶段开始后且机器人底盘和发射机构类型选择完毕后，整局比赛期间不可更换。"},
+  perfHp:{clause:"§5.5.2",page:91,text:"机器人升级后，血量上限提升的部分将被立即添加至机器人的当前血量。"},
+  capRule:{clause:"§5.4.3 表5-12",page:84,text:"机器人达等级上限之后，将不再获取经验。"},
   operators:{clause:"§3 表3-2",page:21,text:"操作手只能由本赛季参赛队伍中除指导老师外的场地人员担任。"},
   sentryControl:{clause:"§3.1.3",page:25,text:"哨兵机器人可全自动或半自动运行，可以发射17mm 弹丸。"},
   infantryFire:{clause:"§3.1.2",page:23,text:"步兵机器人可以发射17mm 弹丸。"},
@@ -226,17 +259,103 @@ export const BASIC_SECTIONS=[
       rules:["operators","shotCost"],faq:[],figures:[]},
   ]},
 ] as const;
+export const RESOURCE_SECTIONS=[
+  {title:"生存与恢复",points:[
+    {id:"resource-health",title:"生命值、伤害与战亡",definition:"生命值是继续作战的条件，不是可以随意消耗的余额。有效攻击先由裁判判断伤害，再结算防御等增益，实际扣除量不会超过目标剩余血量。",
+      condition:"本例红方03号初始受损（50 HP），蓝方03号以真实虚拟弹道攻击装甲。无增益时17mm 原始伤害20，42mm 原始伤害200；碰撞本身不等于有效攻击。",
+      effect:"生命值降为零后进入战亡，通常不能移动、发射；热量清零、缓冲恢复上限并开始复活读条。正式规则另有重装装配等例外。伤害判定与实际扣除量以裁判为准。",
+      misconception:"攻击者的原始伤害、经防御修正的伤害与最后扣除的剩余血量不同。当前模拟器仅覆盖已接入的弹道、飞镖等裁判来源，不模拟真实装甲传感器或完整碰撞判罚。",
+      observe:"观察红方血量逐次下降、最后一发的实际伤害和战亡状态；此时继续发射没有意义，应判断是否先撤离。",
+      operation:"播放实际攻击；亲自操作时接管红方，尝试在战亡前驾驶离开蓝方射线。重播可恢复初始预设。",
+      rules:["damageRule","deathReset"],faq:[],figures:["table-5-2"]},
+    {id:"resource-supply",title:"补给区与生命值恢复",definition:"补给将场地控制转化为持续战斗能力。存活机器人有效激活己方补给区，可恢复自身生命值；己方完全控制前哨对应的增益点可获得半速回血。",
+      condition:"补给基础速率为每秒上限血量10%；比赛开始4分钟后且脱战时为25%，重新交战立即恢复基础速率。后勤系数λ=1−己方基地已损失血量/20000。",
+      effect:"实际回血速率乘λ。基地剩5000时λ=0.75；默认200 HP步兵基础补给每秒恢复15 HP。前哨半速也受脱战和λ影响（官方答疑#308）。离开区域后仍存在原有2秒失效延迟。",
+      misconception:"当前仿真依据CAD区域近似检测激活，不模拟RFID死区及视觉标签识别；图示边界不是官方实测卡位。初始受损和基地剩5000为明确教学预设，不伪造后续回血。",
+      observe:"观看红方步兵从区域外进入，血量实际恢复，再离开，注意几何接触与有效激活的区别。",
+      operation:"亲自接管受损步兵，驶入标记的己方补给区域，等血量恢复后撤出。观察回血停止，不必等待满血才决定继续作战。",
+      rules:["supplyHeal","supplyLate","outpostHeal","logisticsRule","expiry"],faq:[],figures:["figure-5-23","table-5-19"]},
+    {id:"resource-revive",title:"战亡、复活与复活增益",definition:"阵亡不代表本局永久退出。读条复活节约金币但只恢复10%上限血量；立即复活使用队伍金币换回完整生命值和短暂机动优势。",
+      condition:"读条长度为10+已比赛秒数/10+20×累计立即复活次数（四舍五入），再除以后勤系数。通常每秒推进1，位于补给区或己方基地低于4000时每秒推进4。",
+      effect:"读条复活保留经验等级，初始虚弱、无敌30秒；有效检测己方基地、可用前哨或补给区可解除虚弱，并使免疫至少持续至复活后10秒、最多30秒。付费复活满血，虚弱与无敌3秒，底盘功率上限翻倍4秒且不超过200W。费用为向上取整(已比赛秒数/60)×80+等级×20，自动哨兵指挥指令另有费用。",
+      misconception:"虚弱禁止发射并限制增益；无敌不等于可以攻击。免费确认与付费请求都要满足真实裁判条件；永久发射锁定不因战亡而解除。当前不模拟全部真实硬件离线/判罚。",
+      observe:"观察真实战亡、读条确认、补给解除虚弱，再次战亡后的立即复活及金币、功率变化。",
+      operation:"播放两种复活流程；亲自操作可在被击毁后使用现有复活操作，比较是否值得消耗队伍金币。",
+      rules:["deathReset","reviveRate","reviveRead","revivePaid","reviveBoost"],faq:[],figures:["table-5-7","table-5-19"]},
+  ]},
+  {title:"经济与弹药",points:[
+    {id:"resource-coins",title:"金币获取与资源分配",definition:"金币是全队共享的战略资源。多一份弹量、一次远程回血或一次立即复活都在争用同一个队伍账户；资源应该优先分给当前能够创造价值的机器人。",
+      condition:"双方开局800金币，裁判在倒计时05:59至01:59各增100，00:59增300；成功装配科技核心另有周期收入。示例从已比赛58秒开始，初始金币不变。",
+      effect:"真实收入同时进入双方队伍账户；红方申请一次远程补弹时只扣红方150金币，弹量延迟生效。不同机器人共享同一余额。",
+      misconception:"金币不是机器人个人余额；消费不是凭空产生资源。这里不演示科技装配，具体流程留到第六章。",
+      observe:"关注时间、两队金币以及红方资源兑换到账的因果顺序。",
+      operation:"播放一次真实定期收入及消费，或亲自接管后决定是否申请兑换。",
+      rules:["economy","coinUse"],faq:[],figures:["table-5-7","table-5-12"]},
+    {id:"resource-ammo",title:"允许发弹量与兑换机制",definition:"允许发弹量是裁判授予的发射额度，不是实体弹仓容量。额度与射击热量同时允许才可持续输出。",
+      condition:"17mm现场10金币/10发，远程150金币/100发，全队购买上限1000；42mm现场10金币/1发，远程150金币/10发，全队购买上限100。远程需脱战、申请后6秒生效；现场需有效激活特定区域。自动哨兵指挥指令费用及免费补给另有规则。",
+      effect:"红方步兵从0额度开始，真实申请远程兑换，等待到账；进入己方补给区再现场兑换，返回战场发射时实际扣除一发。",
+      misconception:"机器人能预装弹丸不表示拥有允许发弹量；重装还需发射机构解锁与校验。当前演示步兵17mm兑换；42mm及哨兵特殊规则按原裁判权限与官方表理解，不宣称模拟全部超发或离线行为。",
+      observe:"对比远程立即扣币、6秒等待与现场即时到账，最后看一次实际发射消耗。",
+      operation:"亲自操作时观察补弹按钮的可用性与金币成本，决定现场还是远程兑换，再发射。",
+      rules:["shotCost","ammoLocal","ammoRemote","coinUse"],faq:[],figures:["table-5-7"]},
+  ]},
+  {title:"输出与机动限制",points:[
+    {id:"resource-heat",title:"枪口热量与冷却",definition:"输出不仅消耗允许发弹量，也会积累射击热量。连续发射的平均热量输入若高于冷却能力，最终必然受到上限约束。",
+      condition:"17mm每发增加10，42mm每发增加100；裁判10Hz冷却，每周期减少每秒冷却值/10。默认一级冷却优先步兵上限40、基础每秒冷却12。",
+      effect:"超过Q0进入冷却锁定，热量归零才解除。正式规则流程图给出永久锁定阈值Q2=Q0+100（17mm）或+200（42mm），达到阈值当局不解锁。正常仿真在首次超热后拒绝继续发射，因此不会制造达到永久锁定的异常。",
+      misconception:"热量不是弹量；仍有弹量不表示仍可发射。仿真使用现有锁定与图传遮罩，不模拟物理温度、真实硬件故障或异常超发。",
+      observe:"曲线来自当前裁判真实热量；连续实际发射后看锁定，再观察自然冷却至零并恢复。",
+      operation:"亲自接管后控制发射节奏，尝试短点射与持续发射。出现冷却锁定后先撤退或等待，不要反复空按发射键。",
+      rules:["heatRule","heatLock","shotCost"],faq:[],figures:["figure-5-1"]},
+    {id:"resource-power",title:"底盘功率与缓冲能量",definition:"功率表示单位时间的能量消耗，单位W；缓冲能量是短时超限的储备，单位J。持续超过功率上限会耗尽储备，影响生存和撤退。",
+      condition:"裁判10Hz结算：Z减去(实际功率−上限功率)×0.1，储备最高60J；超过上限持续耗尽时断电5秒。",
+      effect:"正常驾驶按当前功率限制估算需求；加速命令提高需求并消耗缓冲。断电期间现有底盘控制器不能移动，随后恢复供电。",
+      misconception:"训练模型把普通移动映射为功率上限需求，加速为两倍，并按平方根关系估算速度。这不是实车电机、电流、转矩或能耗实测，碰撞与运动仍沿用原控制器。",
+      observe:"比较实际普通移动、加速、缓冲耗尽、5秒锁定和恢复供电后的移动。",
+      operation:"亲自接管后用WASD或摇杆移动，再用Shift或加速键尝试超限；如果断电，释放加速并等待恢复。",
+      rules:["powerRule"],faq:[],figures:["figure-5-2"]},
+  ]},
+  {title:"机器人性能成长",points:[
+    {id:"resource-xp",title:"经验获取与等级提升",definition:"步兵通过有效行动成长，而不是单纯随时间升级。等级改变血量上限、底盘功率、射击热量上限与冷却能力，提升持续战斗潜力。",
+      condition:"每发射一发步兵弹丸+1经验；对机器人每1点实际攻击伤害+4、前哨每点+2、基地每2点+1（向上取整）。击毁经验另按等级差结算；首次地形增益、能量机关、飞镖等也可贡献经验。来源归属及平分规则以表5-14为准，仿真仅覆盖已实现来源。",
+      effect:"示例红方一级步兵初始469经验，实际发射并命中20 HP可达到550经验升二级，原裁判同步提升血量、冷却和功率。",
+      misconception:"经验不是金币；升级不能无限进行，满上限后不再获取经验。初始经验是教学预设，后续增量只来自真实发射与命中。",
+      observe:"比较升级前后实际血量上限、功率、热量上限及冷却速率，理解命中与成长的关系。",
+      operation:"播放一次真实升级；亲自接管并尝试有效命中，观察经验和性能变化。",
+      rules:["xpRule","xpShot","xpDamage","perfHp","capRule"],faq:[],figures:["table-5-15","table-5-17"]},
+    {id:"resource-performance",title:"性能选择与成长上限",definition:"性能配置是赛前战略取舍：血量优先提高承伤能力，功率优先提高机动上限；冷却优先适合持续输出，爆发优先提高短时热量容量。",
+      condition:"步兵准备阶段选择底盘和发射机构，开赛后不可换；默认血量/冷却优先。未完成二级装配时等级上限5，完成二级提高至7，完成三级提高至10。",
+      effect:"同为一级：血量优先200 HP/45W，功率优先150 HP/60W；冷却优先热量40/每秒12，爆发优先170/每秒5。示例比较实际配置，未装配的队伍真实上限仍为5。",
+      misconception:"更大的热量容量不等于更快的冷却；等级上限不是直接发放等级。科技上限改变来自真实装配，本章不预造装配成功事件，第六章再讲操作。",
+      observe:"对比两台同等级步兵的真实配置和性能；当前科技等级及步兵上限从裁判读取。",
+      operation:"播放真实配置对照；亲自操作时在准备阶段切换底盘和发射配置，开赛后检查不可更换。",
+      rules:["perfRule","perfHp","capRule"],faq:[],figures:["table-5-12","table-5-17","table-5-18","table-5-18-cont"]},
+  ]},
+  {title:"综合实践",points:[
+    {id:"resource-practice",title:"独立完成战斗资源循环",definition:"作战的目标不是打光弹量或耗尽生命值，而是在创造有效攻击的同时保留撤退与恢复能力。学习者应根据血量、弹量、热量和位置自行决定作战节奏。",
+      condition:"红方03号预设120/200 HP及少量允许发弹量；蓝方03号在通道另一端可进行有限的真实反击，红方补给区位于身后。所有后续资源变化来自实际操作及裁判。",
+      effect:"完成依据为一次用户有效攻击、在真实补给区域获得回血、实际兑换允许发弹量并保持存活且具备继续作战的资源（至少80%血量、正弹量、非热锁/虚弱/断电）。无需强制阵亡、付费复活、超热或升级。",
+      misconception:"进入补给区本身不代表恢复完成，观看演示或等待固定时间不会授予完成记录。可自主选择何时停火、何时撤退；未完成可继续或重播。",
+      observe:"判断当前资源是否支持下一轮交战。观察有效命中、补给实际恢复、兑换费用与热量解锁，而非机械追逐进度条。",
+      operation:"开始实践后接管红方03号；自主作战，沿原通道撤回金色标记补给区，选择可用兑换，待状态允许重新战斗即可完成。",
+      rules:["supplyHeal","shotCost","ammoLocal","coinUse","heatLock","powerRule"],faq:[],figures:["table-5-7"]},
+  ]},
+] as const;
+export type ResourceTopic=typeof RESOURCE_SECTIONS[number]["points"][number]["id"];
+export const RESOURCE_POINTS=RESOURCE_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`3.${index+1}.${i+1}`,chapter:3})));
+export const isResourceTopic=(topic:TextbookTopic):topic is ResourceTopic=>topic.startsWith("resource-");
+
 export type BasicTopic=typeof BASIC_SECTIONS[number]["points"][number]["id"];
-export type TextbookTopic=IntroTopic|BasicTopic|OutpostTopic;
+export type TextbookTopic=IntroTopic|BasicTopic|ResourceTopic|OutpostTopic;
 export const BASIC_POINTS=BASIC_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`2.${index+1}.${i+1}`,chapter:2})));
 export const isBasicTopic=(topic:TextbookTopic):topic is BasicTopic=>topic.startsWith("basic-");
 export const INTRO_POINTS=INTRO_SECTIONS.flatMap((section,index)=>section.points.map((point,i)=>({...point,section:section.title,number:`1.${index+1}.${i+1}`,chapter:1})));
-export const TEXTBOOK_POINTS=[...INTRO_POINTS,...BASIC_POINTS,...OUTPOST_POINTS];
+export const TEXTBOOK_POINTS=[...INTRO_POINTS,...BASIC_POINTS,...RESOURCE_POINTS,...OUTPOST_POINTS];
 export const isIntroTopic=(topic:TextbookTopic):topic is IntroTopic=>topic.startsWith("intro-");
 export const TEXTBOOK_CHAPTERS=[
   {title:"认识比赛",summary:"阵容、场地、比赛流程与胜负",sections:INTRO_SECTIONS},
   {title:"基础操控",summary:"自由探索、视角、接管与瞄准",sections:BASIC_SECTIONS},
-  {title:"生存与资源",summary:"补给、复活、金币、弹量、热量与功率",sections:null},
+  {title:"生存与资源",summary:"补给、复活、金币、弹量、热量、功率与成长",sections:RESOURCE_SECTIONS},
   {title:"阵地争夺",summary:"前哨阵地争夺与恢复",sections:OUTPOST_SECTIONS},
   {title:"攻防机制",summary:"基地、堡垒、装甲与跨越增益",sections:null},
   {title:"工程与科技",summary:"重装、能量单元、装配与发射机构",sections:null},

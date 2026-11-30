@@ -64,7 +64,7 @@ export type MatchEvent = {at:number;visibility:"all"|Team}&(
   | {type:"match-start"}
   | {type:"match-end";winner:Team|"draw"}
   | {type:"robot-dead"|"robot-revived"|"power-off"|"launcher-unlocked"|"launcher-ready"|"launcher-installed"|"launcher-removed";team:Team;robot:string;hp:number}
-  | {type:"ammo"|"heal";team:Team;robot:string;amount?:number;status:"requested"|"completed"}
+  | {type:"ammo"|"heal";team:Team;robot:string;amount?:number;status:"requested"|"completed";source?:"supply"|"outpost"|"remote"}
   | {type:"energy-picked"|"energy-dropped"|"energy-spent";team:Team;robot:string;unit:string;position:ArenaPosition}
   | {type:"assembly-start"|"assembly-step-start"|"assembly-step-complete"|"assembly-end";team:Team;robot:string;level:Difficulty;core?:Team;step?:AssemblyStep;completed:number;total:number;reason?:string;technology?:number}
   | {type:"outpost-destroyed"|"outpost-rebuilt";team:Team;location:Team;hp:number}
@@ -241,7 +241,7 @@ export function startMatch(match: Match) {
 // Infantry: level 1 cooling-priority; sentry control selected before start, default automatic.
 // Heavy timed fallback per §5.7.1 complements the technology-core assembly.
 const weak=(r:MatchRobot)=>r.revival?.state==="revived"&&r.revival.weak;
-const logistics=(match:Match,team:Team)=>1-(10000-match.sides[team].base)/20000;
+export const logistics=(match:Match,team:Team)=>1-(10000-match.sides[team].base)/20000;
 const inSupply=(match:Match,r:MatchRobot)=>activeZone(match,r,`${r.team}-supply`);
 const ownOutpost=(match:Match,r:MatchRobot)=>teams.some(t=>controlsOutpost(match,t,r.team,true)&&activeZone(match,r,`${t}-outpost`));
 const canUseLocalSupply=(match:Match,r:MatchRobot)=>inSupply(match,r)||ownOutpost(match,r)||activeZone(match,r,`${r.team}-base`)||activeZone(match,r,`${r.team}-highpoint`);
@@ -734,7 +734,7 @@ function advanceTerritories(match:Match,tick:number,raw:Map<string,ZoneId[]>,cov
       r.repairCarry+=r.maxHp*rate*logistics(match,r.team)*(supply?1:.5)/10;
       const healing=Math.round(r.repairCarry+1e-8);
       r.repairCarry-=healing;const hp=r.hp;r.hp=Math.min(r.maxHp,r.hp+healing);
-      if(r.hp>hp)notify(match,{type:"heal",team:r.team,robot:r.id,amount:r.hp-hp,status:"completed"},r.team,tick/10);
+      if(r.hp>hp)notify(match,{type:"heal",team:r.team,robot:r.id,amount:r.hp-hp,status:"completed",source:supply?"supply":"outpost"},r.team,tick/10);
     }
     if(r.hp===r.maxHp)r.repairCarry=0;
   }
@@ -1086,7 +1086,7 @@ function advanceMatch(match:Match,dt:number,positions:ReadonlyMap<string,ArenaPo
       r.pendingAmmoAt=null;
     }
     if(r.pendingHealAt!==null&&match.elapsed>=r.pendingHealAt){
-      if(r.hp>0){const hp=r.hp;r.hp=Math.min(r.maxHp,r.hp+Math.round(r.maxHp*.6*logistics(match,r.team)));if(r.hp>hp)notify(match,{type:"heal",team:r.team,robot:r.id,amount:r.hp-hp,status:"completed"},r.team);}
+      if(r.hp>0){const hp=r.hp;r.hp=Math.min(r.maxHp,r.hp+Math.round(r.maxHp*.6*logistics(match,r.team)));if(r.hp>hp)notify(match,{type:"heal",team:r.team,robot:r.id,amount:r.hp-hp,status:"completed",source:"remote"},r.team);}
       r.pendingHealAt=null;
     }
   }
