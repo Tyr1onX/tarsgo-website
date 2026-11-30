@@ -1174,9 +1174,7 @@ export function mountArena(
     const supplied=()=>activeZone(match!,r,"red-supply");
     const finish=()=>{clearInput();botPaths.clear();shotIntents.clear();lesson.finished=true;pause(true);};
     const revival=revivalStatus(match,r);
-    if(topic==="resource-heat"&&Math.floor(data.history.at(-1)!.at*10+1e-8)<Math.floor(at*10+1e-8)){
-      data.history.push({at,heat:r.heat,limit:r.heatLimit});if(data.history.length>600)data.history.shift();
-    }
+    if(topic==="resource-heat"&&Math.floor(data.history.at(-1)!.at*10+1e-8)<Math.floor(at*10+1e-8))sampleHeat(r);
     if(b.manual){
       if(topic==="resource-practice"&&r.hp<=0){lesson.error="已战亡，重播后尝试更早撤离";finish();return;}
       if(topic==="resource-health"||topic==="resource-revive"){
@@ -2101,11 +2099,16 @@ export function mountArena(
       }
     }
   }
+  function sampleHeat(r:Match["robots"][number]){
+    if(!basic?.resource||!match)return;
+    const history=basic.resource.history;
+    history.push({at:match.elapsed,heat:r.heat,limit:r.heatLimit});if(history.length>600)history.shift();
+  }
   function shoot(robot:Robot,from:THREE.Vector3,direction:THREE.Vector3){
     if(!match||!map)return false;
     const fired=projectiles.fire(match,robot.object.name,from,direction,robot.object);
     if(fired&&experiment?.running)experiment.telemetry?.shot(match.robots.find(r=>r.id===robot.object.name)!,match.elapsed);
-    if(fired&&!experiment?.running){const state=match.robots.find(r=>r.id===robot.object.name);if(state&&audioVisible(state.team,audioPerspective()))audio.play(state.heavy?"heavy":"light",from);}
+    if(fired&&!experiment?.running){const state=match.robots.find(r=>r.id===robot.object.name);if(state){if(lesson.topic==="resource-heat"&&basic?.red===robot)sampleHeat(state);if(audioVisible(state.team,audioPerspective()))audio.play(state.heavy?"heavy":"light",from);}}
     return fired;
   }
   function interact(pick=true) {

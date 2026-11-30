@@ -1,0 +1,472 @@
+{
+  "resources": {
+    "cooling": 12,
+    "cap": 5,
+    "logistics": 1,
+    "supply": false,
+    "contact": false,
+    "received": 0,
+    "healed": 0,
+    "credited": 0,
+    "shotDamage": 100,
+    "history": [
+      {
+        "at": 0,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 0.05,
+        "heat": 10,
+        "limit": 40
+      },
+      {
+        "at": 0.1,
+        "heat": 8.8,
+        "limit": 40
+      },
+      {
+        "at": 0.2,
+        "heat": 7.6000000000000005,
+        "limit": 40
+      },
+      {
+        "at": 0.25,
+        "heat": 17.6,
+        "limit": 40
+      },
+      {
+        "at": 0.3,
+        "heat": 16.400000000000002,
+        "limit": 40
+      },
+      {
+        "at": 0.4,
+        "heat": 15.200000000000003,
+        "limit": 40
+      },
+      {
+        "at": 0.45,
+        "heat": 25.200000000000003,
+        "limit": 40
+      },
+      {
+        "at": 0.5,
+        "heat": 24.000000000000004,
+        "limit": 40
+      },
+      {
+        "at": 0.6,
+        "heat": 22.800000000000004,
+        "limit": 40
+      },
+      {
+        "at": 0.65,
+        "heat": 32.800000000000004,
+        "limit": 40
+      },
+      {
+        "at": 0.7,
+        "heat": 31.600000000000005,
+        "limit": 40
+      },
+      {
+        "at": 0.8,
+        "heat": 30.400000000000006,
+        "limit": 40
+      },
+      {
+        "at": 0.85,
+        "heat": 40.400000000000006,
+        "limit": 40
+      },
+      {
+        "at": 0.9,
+        "heat": 39.2,
+        "limit": 40
+      },
+      {
+        "at": 1,
+        "heat": 38,
+        "limit": 40
+      },
+      {
+        "at": 1.1,
+        "heat": 36.8,
+        "limit": 40
+      },
+      {
+        "at": 1.2,
+        "heat": 35.599999999999994,
+        "limit": 40
+      },
+      {
+        "at": 1.3,
+        "heat": 34.39999999999999,
+        "limit": 40
+      },
+      {
+        "at": 1.4,
+        "heat": 33.19999999999999,
+        "limit": 40
+      },
+      {
+        "at": 1.5,
+        "heat": 31.99999999999999,
+        "limit": 40
+      },
+      {
+        "at": 1.6,
+        "heat": 30.79999999999999,
+        "limit": 40
+      },
+      {
+        "at": 1.7,
+        "heat": 29.59999999999999,
+        "limit": 40
+      },
+      {
+        "at": 1.8,
+        "heat": 28.39999999999999,
+        "limit": 40
+      },
+      {
+        "at": 1.9,
+        "heat": 27.199999999999992,
+        "limit": 40
+      },
+      {
+        "at": 2,
+        "heat": 25.999999999999993,
+        "limit": 40
+      },
+      {
+        "at": 2.1,
+        "heat": 24.799999999999994,
+        "limit": 40
+      },
+      {
+        "at": 2.2,
+        "heat": 23.599999999999994,
+        "limit": 40
+      },
+      {
+        "at": 2.3,
+        "heat": 22.399999999999995,
+        "limit": 40
+      },
+      {
+        "at": 2.4,
+        "heat": 21.199999999999996,
+        "limit": 40
+      },
+      {
+        "at": 2.5,
+        "heat": 19.999999999999996,
+        "limit": 40
+      },
+      {
+        "at": 2.6,
+        "heat": 18.799999999999997,
+        "limit": 40
+      },
+      {
+        "at": 2.7,
+        "heat": 17.599999999999998,
+        "limit": 40
+      },
+      {
+        "at": 2.8,
+        "heat": 16.4,
+        "limit": 40
+      },
+      {
+        "at": 2.9,
+        "heat": 15.2,
+        "limit": 40
+      },
+      {
+        "at": 3,
+        "heat": 14,
+        "limit": 40
+      },
+      {
+        "at": 3.1,
+        "heat": 12.8,
+        "limit": 40
+      },
+      {
+        "at": 3.2,
+        "heat": 11.600000000000001,
+        "limit": 40
+      },
+      {
+        "at": 3.3,
+        "heat": 10.400000000000002,
+        "limit": 40
+      },
+      {
+        "at": 3.4,
+        "heat": 9.200000000000003,
+        "limit": 40
+      },
+      {
+        "at": 3.5,
+        "heat": 8.000000000000004,
+        "limit": 40
+      },
+      {
+        "at": 3.6,
+        "heat": 6.800000000000003,
+        "limit": 40
+      },
+      {
+        "at": 3.7,
+        "heat": 5.600000000000003,
+        "limit": 40
+      },
+      {
+        "at": 3.8,
+        "heat": 4.400000000000003,
+        "limit": 40
+      },
+      {
+        "at": 3.9,
+        "heat": 3.200000000000003,
+        "limit": 40
+      },
+      {
+        "at": 4,
+        "heat": 2.0000000000000027,
+        "limit": 40
+      },
+      {
+        "at": 4.1,
+        "heat": 0.8000000000000027,
+        "limit": 40
+      },
+      {
+        "at": 4.2,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.3,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.4,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.5,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.6,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.7,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.8,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 4.9,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.1,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.2,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.3,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.4,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.5,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.6,
+        "heat": 0,
+        "limit": 40
+      },
+      {
+        "at": 5.7,
+        "heat": 0,
+        "limit": 40
+      }
+    ],
+    "robot": {
+      "id": "red-2027-infantry-03",
+      "team": "red",
+      "heavy": false,
+      "sentry": false,
+      "maxHp": 200,
+      "terrain": {
+        "seen": [],
+        "attempt": null,
+        "first": [],
+        "roadAt": -150,
+        "effects": {},
+        "combinedUntil": 0
+      },
+      "commandTarget": null,
+      "hp": 200,
+      "xp": 405,
+      "performance": {
+        "chassis": "hp",
+        "launcher": "cooling"
+      },
+      "powerBuffer": 60,
+      "powerDemand": 0,
+      "powerLockUntil": 0,
+      "powerBoostUntil": 0,
+      "ammo": 25,
+      "cooldown": 0,
+      "heat": 0,
+      "heatLimit": 40,
+      "cooling": 12,
+      "thermalLock": false,
+      "lastCombat": 0.85,
+      "pendingAmmoAt": null,
+      "pendingHealAt": null,
+      "zones": {},
+      "fortressHold": 0,
+      "fortressRetainUntil": 0,
+      "paidRevives": 0,
+      "revival": null,
+      "repairCarry": 0,
+      "sentrySupplyMinutes": 0,
+      "stance": null,
+      "launcher": "ready",
+      "launcherCalibrated": false
+    },
+    "enemy": {
+      "id": "blue-2027-infantry-03",
+      "team": "blue",
+      "heavy": false,
+      "sentry": false,
+      "maxHp": 200,
+      "terrain": {
+        "seen": [],
+        "attempt": null,
+        "first": [],
+        "roadAt": -150,
+        "effects": {},
+        "combinedUntil": 0
+      },
+      "commandTarget": null,
+      "hp": 100,
+      "xp": 0,
+      "performance": {
+        "chassis": "hp",
+        "launcher": "cooling"
+      },
+      "powerBuffer": 60,
+      "powerDemand": 0,
+      "powerLockUntil": 0,
+      "powerBoostUntil": 0,
+      "ammo": 0,
+      "cooldown": 0,
+      "heat": 0,
+      "heatLimit": 40,
+      "cooling": 12,
+      "thermalLock": false,
+      "lastCombat": 0.925,
+      "pendingAmmoAt": null,
+      "pendingHealAt": null,
+      "zones": {},
+      "fortressHold": 0,
+      "fortressRetainUntil": 0,
+      "paidRevives": 0,
+      "revival": null,
+      "repairCarry": 0,
+      "sentrySupplyMinutes": 0,
+      "stance": null,
+      "launcher": "ready",
+      "launcherCalibrated": false
+    },
+    "coins": 800
+  },
+  "red": [
+    5.5,
+    0.3560459564759569,
+    5.5
+  ],
+  "blue": [
+    3.2,
+    0.15597740690811038,
+    5.5
+  ],
+  "start": [
+    5.5,
+    0.3560459564759569,
+    5.5
+  ],
+  "goal": [
+    5.5,
+    0.3560459564759569,
+    5.5
+  ],
+  "look": {
+    "yaw": 0,
+    "pitch": -0.19
+  },
+  "camera": [
+    8.798000000000005,
+    2.975045956475956,
+    5.500000000000001
+  ],
+  "explorer": [
+    0,
+    0.09,
+    11.601565455
+  ],
+  "step": 2,
+  "manual": false,
+  "hit": 100,
+  "selected": "red-2027-infantry-03",
+  "keys": [],
+  "touchMove": {
+    "f": 0,
+    "r": 0
+  },
+  "pendingInput": [],
+  "speed": 0,
+  "elapsed": 5.7,
+  "view": "follow",
+  "topic": "resource-heat",
+  "status": "演示结束",
+  "same": true,
+  "init": 1
+}
