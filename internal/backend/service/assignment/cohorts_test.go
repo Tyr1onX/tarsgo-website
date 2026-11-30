@@ -58,7 +58,7 @@ func TestNormalizeCohortCreateInput(t *testing.T) {
 	}
 	input.IsGroupWide = false
 	input.TargetUserIDs = []uint64{15}
-	if _, err := normalizeCreateInput(input, now); err == nil {
-		t.Fatal("cohort publication must not mix manual targets")
+	if _, err := normalizeCreateInput(input, now); err != nil {
+		t.Fatal("cohort publication must allow manual targets")
 	}
 }

@@ -152,8 +152,9 @@ type AdminAssignmentDetail struct {
 }
 
 type MemberOption struct {
-	UserID uint64 `json:"userId"`
-	Name   string `json:"name"`
+	UserID       uint64 `json:"userId"`
+	Name         string `json:"name"`
+	FormerMember bool   `json:"formerMember,omitempty"`
 }
 
 type CohortOption struct {
@@ -230,9 +231,9 @@ func (s *Service) memberListItems(ctx context.Context, actor Actor, summary bool
 	}
 	if err := query.
 		Where(`assignments.group_id IN ? AND assignments.publication_status = ?
-          AND ((assignments.is_group_wide = 1 AND ?) OR EXISTS
+          AND (((assignments.is_group_wide = 1 OR `+cohortRecipientSQL("assignments", "?")+`) AND ?) OR EXISTS
           (SELECT 1 FROM assignment_targets t WHERE t.assignment_id = assignments.id AND t.user_id = ?))`,
-			groupIDs, model.AssignmentPublicationPublished, actor.RoleName == model.RoleNameUser, actor.ID).
+			groupIDs, model.AssignmentPublicationPublished, actor.ID, actor.RoleName == model.RoleNameUser, actor.ID).
 		Order("assignments.due_at ASC, assignments.id DESC").Find(&items).Error; err != nil {
 		return nil, internalError("读取我的作业失败", err)
 	}
@@ -310,11 +311,12 @@ func (s *Service) ListGroupMembers(ctx context.Context, actor Actor, groupID uin
 		return nil, err
 	}
 	var rows []struct {
-		UserID   uint64
-		RealName *string
+		UserID             uint64
+		RealName           *string
+		TeamIdentityStatus string
 	}
 	if err := s.db.WithContext(ctx).Table("user_group_members").
-		Select("users.id AS user_id, users.real_name").
+		Select("users.id AS user_id, users.real_name, users.team_identity_status").
 		Joins("JOIN user_groups ON user_groups.id = user_group_members.group_id").
 		Joins("JOIN users ON users.id = user_group_members.user_id").
 		Joins("JOIN roles ON roles.id = users.role_id").
@@ -328,7 +330,7 @@ func (s *Service) ListGroupMembers(ctx context.Context, actor Actor, groupID uin
 		if row.RealName != nil && strings.TrimSpace(*row.RealName) != "" {
 			name = strings.TrimSpace(*row.RealName)
 		}
-		result = append(result, MemberOption{UserID: row.UserID, Name: name})
+		result = append(result, MemberOption{UserID: row.UserID, Name: name, FormerMember: row.TeamIdentityStatus == model.TeamIdentityFormerMember})
 	}
 	return result, nil
 }
@@ -496,6 +498,11 @@ func (s *Service) Submit(ctx context.Context, actor Actor, assignmentID uint64, 
 		submission := model.AssignmentSubmission{
 			AssignmentID: item.ID, UserID: actor.ID, Attempt: attempt,
 			SubmittedAt: storeUTCWall(now.UTC()), IsLate: now.After(readStoredUTCWall(item.DueAt)), CreatedAt: storeUTCWall(now.UTC()),
+		}
+		if len(item.CohortFormIDs) > 0 {
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&model.AssignmentTarget{AssignmentID: item.ID, UserID: actor.ID}).Error; err != nil {
+				return err
+			}
 		}
 		if err := tx.Create(&submission).Error; err != nil {
 			return err
@@ -670,13 +677,16 @@ func (s *Service) submissionViews(ctx context.Context, submissions []model.Assig
 	return result, nil
 }
 
-// Full-group assignments include eligible members who joined after publishing.
-// Stored targets remain historical recipients; targeted assignments stay fixed.
+// Stored targets preserve historical recipients; full-group and cohort assignments also include current eligible members.
 func (s *Service) memberHasAssignment(db *gorm.DB, actor Actor, item model.Assignment) (bool, error) {
 	if item.IsGroupWide && actor.RoleName == model.RoleNameUser {
 		return true, nil
 	}
 	var count int64
+	if len(item.CohortFormIDs) > 0 && actor.RoleName == model.RoleNameUser {
+		err := db.Table("assignments AS a").Where("a.id = ? AND (EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.user_id=?) OR "+cohortRecipientSQL("a", "?")+")", item.ID, actor.ID, actor.ID).Count(&count).Error
+		return count > 0, err
+	}
 	err := db.Model(&model.AssignmentTarget{}).
 		Where("assignment_id = ? AND user_id = ?", item.ID, actor.ID).Count(&count).Error
 	return count > 0, err
@@ -705,6 +715,18 @@ func (s *Service) assignmentRecipientIDs(db *gorm.DB, item model.Assignment) ([]
 			return nil, err
 		}
 		userIDs = append(userIDs, current...)
+	} else if len(item.CohortFormIDs) > 0 {
+		var current []uint64
+		err := db.Table("assignments AS a").
+			Joins("JOIN user_group_members gm ON gm.group_id=a.group_id").
+			Joins("JOIN user_groups g ON g.id=gm.group_id AND g.status=?", model.UserGroupStatusActive).
+			Joins("JOIN users u ON u.id=gm.user_id AND u.status=?", model.UserStatusEnabled).
+			Joins("JOIN roles role ON role.id=u.role_id AND role.name=?", model.RoleNameUser).
+			Where("a.id=? AND "+cohortRecipientSQL("a", "u.id"), item.ID).Pluck("gm.user_id", &current).Error
+		if err != nil {
+			return nil, err
+		}
+		userIDs = append(userIDs, current...)
 	}
 	return uniqueSortedIDs(userIDs), nil
 }
@@ -729,7 +751,7 @@ func (s *Service) resolveTargetsWithDB(db *gorm.DB, groupID uint64, isGroupWide 
 		Joins("JOIN user_groups ON user_groups.id = user_group_members.group_id").
 		Joins("JOIN users ON users.id = user_group_members.user_id").
 		Joins("JOIN roles ON roles.id = users.role_id").
-		Where("user_group_members.group_id = ? AND user_group_members.user_id IN ? AND user_groups.status = ? AND users.status = ? AND roles.name = ?", groupID, userIDs, model.UserGroupStatusActive, model.UserStatusEnabled, model.RoleNameUser).
+		Where("user_group_members.group_id = ? AND user_group_members.user_id IN ? AND user_groups.status = ? AND users.status = ? AND roles.name = ? AND users.team_identity_status <> ?", groupID, userIDs, model.UserGroupStatusActive, model.UserStatusEnabled, model.RoleNameUser, model.TeamIdentityFormerMember).
 		Pluck("user_group_members.user_id", &found).Error
 	if err != nil {
 		return nil, internalError("校验作业接收成员失败", err)
@@ -824,7 +846,7 @@ func normalizeCreateInput(input CreateInput, now time.Time) (CreateInput, error)
 	input.DueAt = input.DueAt.In(shanghaiLocation)
 	input.CohortFormIDs = uniqueSortedIDs(input.CohortFormIDs)
 	if len(input.CohortFormIDs) > 0 {
-		if len(input.CohortFormIDs) > 20 || input.IsGroupWide || len(input.TargetUserIDs) > 0 {
+		if len(input.CohortFormIDs) > 20 || input.IsGroupWide {
 			return input, badRequest("纳新届次参数不合法")
 		}
 	} else if !input.IsGroupWide && len(input.TargetUserIDs) == 0 {
@@ -942,4 +964,27 @@ func conflict(message string) *ServiceError {
 }
 func internalError(message string, err error) *ServiceError {
 	return &ServiceError{Status: http.StatusInternalServerError, Message: message, Err: err}
+}
+
+// RecipientPair is an assignment's effective recipient for gradebook accounting.
+type RecipientPair struct {
+	AssignmentID uint64 `json:"assignmentId"`
+	UserID       uint64 `json:"userId"`
+}
+
+// GradebookRecipients preserves stored historical targets, and includes live cohort
+// recipients. Historical full-group deadline accounting remains in the gradebook.
+func (s *Service) GradebookRecipients(ctx context.Context, groupID uint64) ([]RecipientPair, error) {
+	var recipients []RecipientPair
+	err := s.db.WithContext(ctx).Raw(`SELECT t.assignment_id, t.user_id FROM assignment_targets t
+        JOIN assignments a ON a.id=t.assignment_id WHERE a.group_id=?
+        UNION
+        SELECT a.id, gm.user_id FROM assignments a
+        JOIN user_group_members gm ON gm.group_id=a.group_id
+        JOIN user_groups g ON g.id=gm.group_id AND g.status=?
+        JOIN users u ON u.id=gm.user_id AND u.status=?
+        JOIN roles role ON role.id=u.role_id AND role.name=?
+        WHERE a.group_id=? AND `+cohortRecipientSQL("a", "gm.user_id"), groupID, model.UserGroupStatusActive,
+		model.UserStatusEnabled, model.RoleNameUser, groupID).Scan(&recipients).Error
+	return recipients, err
 }

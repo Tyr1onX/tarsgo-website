@@ -85,3 +85,32 @@ func (s *Service) resolveCohortTargetsWithDB(db *gorm.DB, groupID uint64, formID
 	}
 	return userIDs, nil
 }
+
+// cohortRecipientSQL is the live part of a cohort assignment's recipient scope.
+// Callers also enforce active group membership, enabled accounts and the user role.
+func cohortRecipientSQL(assignmentAlias, userID string) string {
+	return "EXISTS (SELECT 1 FROM registrations cr JOIN users cu ON cu.id = cr.user_id WHERE cr.user_id = " + userID +
+		" AND cr.recruitment_status = 'admitted' AND cu.team_identity_status <> 'former_member' AND JSON_CONTAINS(" + assignmentAlias + ".cohort_form_ids, CAST(cr.form_id AS CHAR)))"
+}
+
+// resolvePublicationTargets keeps the original cohort snapshot and explicit extras.
+func (s *Service) resolvePublicationTargets(db *gorm.DB, input CreateInput) ([]uint64, error) {
+	if len(input.CohortFormIDs) == 0 {
+		return s.resolveTargetsWithDB(db, input.GroupID, input.IsGroupWide, input.TargetUserIDs)
+	}
+	ids, err := s.resolveCohortTargetsWithDB(db, input.GroupID, input.CohortFormIDs)
+	if err != nil {
+		return nil, err
+	}
+	if len(input.TargetUserIDs) > 0 {
+		extras, err := s.resolveTargetsWithDB(db, input.GroupID, false, input.TargetUserIDs)
+		if err != nil {
+			return nil, err
+		}
+		ids = uniqueSortedIDs(append(ids, extras...))
+		if len(ids) > maxRecipients {
+			return nil, badRequest("作业接收人数不能超过 500 人")
+		}
+	}
+	return ids, nil
+}
