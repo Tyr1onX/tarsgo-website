@@ -49,11 +49,6 @@ type trainingAssessmentAssignment struct {
 	PublicationStatus string    `json:"publicationStatus"`
 }
 
-type trainingAssessmentTarget struct {
-	AssignmentID uint64 `json:"assignmentId"`
-	UserID       uint64 `json:"userId"`
-}
-
 type trainingMemberJoinedAt struct {
 	UserID   uint64    `json:"userId"`
 	JoinedAt time.Time `json:"joinedAt"`
@@ -148,11 +143,8 @@ func (h *TrainingAssessmentHandler) Snapshot(c *gin.Context) {
 			IsGroupWide: item.IsGroupWide, PublicationStatus: item.PublicationStatus,
 		})
 	}
-	var assignmentTargets []trainingAssessmentTarget
-	if err := db.Table("assignment_targets AS t").
-		Select("t.assignment_id, t.user_id").
-		Joins("JOIN assignments AS a ON a.id = t.assignment_id").
-		Where("a.group_id = ?", groupID).Scan(&assignmentTargets).Error; err != nil {
+	assignmentTargets, err := h.assignments.GradebookRecipients(c.Request.Context(), groupID)
+	if err != nil {
 		h.fail(c, err)
 		return
 	}
@@ -169,7 +161,7 @@ func (h *TrainingAssessmentHandler) Snapshot(c *gin.Context) {
 			date.Hour(), date.Minute(), date.Second(), date.Nanosecond(), time.UTC)
 	}
 	if assignmentTargets == nil {
-		assignmentTargets = []trainingAssessmentTarget{}
+		assignmentTargets = []assignment.RecipientPair{}
 	}
 	if memberJoinedAt == nil {
 		memberJoinedAt = []trainingMemberJoinedAt{}

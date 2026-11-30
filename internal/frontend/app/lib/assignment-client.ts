@@ -94,6 +94,7 @@ export interface BitableReconcileSummary {
 export interface AssignmentMemberOption {
   userId: number;
   name: string;
+  formerMember?: boolean;
 }
 
 export interface AssignmentCohortOption {
@@ -162,6 +163,7 @@ export const assignmentClient = {
     });
     return { promise, cancel: () => request?.abort() };
   },
+  addRecipients: (id: number, userIds: number[]) => apiRequest<Assignment>(`/api/admin/assignments/${id}/recipients`, { method: "POST", body: { userIds } }),
   update: (id: number, input: AssignmentInput) => apiRequest<Assignment>(`/api/admin/assignments/${id}`, { method: "PATCH", body: input }),
   setPublicationStatus: (id: number, status: "published" | "withdrawn") =>
     apiRequest<Assignment>(`/api/admin/assignments/${id}/status`, { method: "PATCH", body: { status } }),

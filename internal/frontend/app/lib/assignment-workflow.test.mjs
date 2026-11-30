@@ -103,7 +103,7 @@ test("Beijing deadlines default to seven days, support shortcuts, and validate b
   assert.match(assignmentManagement, /assignmentDeadlineShortcuts\.map/);
   assert.match(assignmentManagement, /onInput=\{\(event\) => updateDeadline\(event\.currentTarget\.value\)\}/);
   assert.match(assignmentManagement, /function updateDeadline\(value: string\)/);
-  assert.match(assignmentManagement, /requestInput\(\{ \.\.\.draft, groupId \}\)/);
+  assert.match(assignmentManagement, /requestInput\(\{ \.\.\.draft, groupId, targetUserIds:/);
   assert.match(deadline, /Date\.UTC\(/);
   assert.match(deadline, /wallClock - SHANGHAI_OFFSET_MS/);
 });
@@ -159,7 +159,7 @@ test("publish composer uses one or more recruitment cohorts and previews dedupli
   assert.match(assignmentClient, /listCohorts: \(groupId: number\)/);
 });
 
-test("new cohort assignments use fixed recipients and preserve legacy editing", () => {
+test("new cohort assignments allow explicit additions and preserve legacy editing", () => {
   assert.match(assignmentModel, /CohortFormIDs\s+\[\]uint64/);
   assert.match(migrations, /\{version: 74, apply:/);
   assert.match(assignmentManagement, /isGroupWide: false/);

@@ -952,6 +952,162 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 	if err != nil || !strings.Contains(studentFeedback.Submissions[0].Reviews[len(studentFeedback.Submissions[0].Reviews)-1].Comment, imageURL) {
 		t.Fatalf("student feedback image did not round-trip: %v", err)
 	}
+	// A new intake uses the original roster plus explicitly added members.
+	// Late admissions are immediately eligible without a separate backfill.
+	t.Run("live cohort recipients and explicit additions", func(t *testing.T) {
+		ctx := context.Background()
+		original := createActor("cohort-original", model.RoleNameUser, groupMechanical)
+		late := createActor("cohort-late", model.RoleNameUser, groupMechanical)
+		extra := createActor("cohort-extra", model.RoleNameUser, groupMechanical)
+		additional := createActor("cohort-additional", model.RoleNameUser, groupMechanical)
+		former := createActor("cohort-former", model.RoleNameUser, groupMechanical)
+		if err := db.Model(&model.User{}).Where("id=?", former.ID).UpdateColumn("team_identity_status", model.TeamIdentityFormerMember).Error; err != nil {
+			t.Fatal(err)
+		}
+		form := model.RegistrationForm{CreatorID: admin.ID, Title: "[TEST_ASSIGNMENT] " + nonce, FieldsSchema: []model.FormField{}, Status: model.RegistrationFormStatusClosed}
+		if err := db.Create(&form).Error; err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := db.Where("form_id=?", form.ID).Delete(&model.Registration{}).Error; err != nil {
+				t.Error(err)
+			}
+			if err := db.Delete(&form).Error; err != nil {
+				t.Error(err)
+			}
+		}()
+		addRegistration := func(user Actor, status string) {
+			t.Helper()
+			if err := db.Create(&model.Registration{FormID: form.ID, UserID: user.ID, FormData: map[string]any{}, RecruitmentStatus: status}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		addRegistration(original, model.RecruitmentStatusAdmitted)
+		addRegistration(late, model.RecruitmentStatusPendingInterview)
+		addRegistration(former, model.RecruitmentStatusAdmitted)
+		input := CreateInput{GroupID: groupIDs[groupMechanical], Title: "[TEST_ASSIGNMENT] live cohort", Description: "live cohort", DueAt: now.Add(24 * time.Hour), CohortFormIDs: []uint64{form.ID}, TargetUserIDs: []uint64{extra.ID, original.ID}}
+		published, err := service.Create(ctx, admin, input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		createdAssignmentIDs = append(createdAssignmentIDs, published.ID)
+		if published.TargetCount != 2 {
+			t.Fatalf("deduplicated publish targets=%d", published.TargetCount)
+		}
+		if _, err := service.GetMine(ctx, late, published.ID); statusOf(err) != http.StatusNotFound {
+			t.Fatalf("pending applicant sees work: %v", err)
+		}
+		if _, err := service.GetMine(ctx, former, published.ID); statusOf(err) != http.StatusNotFound {
+			t.Fatalf("former member sees live cohort work: %v", err)
+		}
+		if _, err := service.GetMine(ctx, extra, published.ID); err != nil {
+			t.Fatalf("manual extra cannot see work: %v", err)
+		}
+		if err := db.Model(&model.Registration{}).Where("form_id=? AND user_id=?", form.ID, late.ID).UpdateColumn("recruitment_status", model.RecruitmentStatusAdmitted).Error; err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.GetMine(ctx, late, published.ID); err != nil {
+			t.Fatalf("late admitted detail: %v", err)
+		}
+		mine, err := service.ListMine(ctx, late)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, item := range mine {
+			if item.ID == published.ID {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("late admitted list missing assignment")
+		}
+		todos, err := service.ListTodos(ctx, late)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found = false
+		for _, item := range todos {
+			if item.ID == published.ID {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("late admitted todo missing assignment")
+		}
+		detail, err := service.GetAdmin(ctx, admin, published.ID)
+		if err != nil || detail.Assignment.TargetCount != 3 {
+			t.Fatalf("admin detail target count: %v %v", detail, err)
+		}
+		items, err := service.ListAdmin(ctx, admin, input.GroupID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found = false
+		for _, item := range items {
+			if item.ID == published.ID && item.TargetCount == 3 {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("admin list count disagrees with detail")
+		}
+		pairs, err := service.GradebookRecipients(ctx, input.GroupID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var count int
+		for _, pair := range pairs {
+			if pair.AssignmentID == published.ID {
+				count++
+			}
+		}
+		if count != 3 {
+			t.Fatalf("gradebook cohort recipients=%d", count)
+		}
+		if _, err := service.AddRecipients(ctx, crossAdmin, published.ID, []uint64{additional.ID}); statusOf(err) != http.StatusForbidden {
+			t.Fatalf("cross-group admin append: %v", err)
+		}
+		if _, err := service.AddRecipients(ctx, late, published.ID, []uint64{additional.ID}); statusOf(err) != http.StatusForbidden {
+			t.Fatalf("member append: %v", err)
+		}
+		for _, invalid := range []Actor{crossMember, former} {
+			if _, err := service.AddRecipients(ctx, admin, published.ID, []uint64{invalid.ID}); statusOf(err) != http.StatusForbidden {
+				t.Fatalf("invalid recipient append: %v", err)
+			}
+		}
+		for i := 0; i < 2; i++ {
+			added, err := service.AddRecipients(ctx, admin, published.ID, []uint64{additional.ID, additional.ID})
+			if err != nil || added.TargetCount != 4 {
+				t.Fatalf("idempotent append: %v %v", added, err)
+			}
+		}
+		if _, err := service.GetMine(ctx, additional, published.ID); err != nil {
+			t.Fatalf("additional recipient cannot see work: %v", err)
+		}
+		submitted, err := service.Submit(ctx, late, published.ID, []*multipart.FileHeader{multipartHeader(t, "late.pdf", []byte("%PDF-1.7\nlate cohort"))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		createdSubmissionIDs = append(createdSubmissionIDs, submitted.Submissions[0].ID)
+		if err := db.Model(&model.Registration{}).Where("form_id=? AND user_id=?", form.ID, late.ID).UpdateColumn("recruitment_status", model.RecruitmentStatusPendingInterview).Error; err != nil {
+			t.Fatal(err)
+		}
+		retained, err := service.GetMine(ctx, late, published.ID)
+		if err != nil || len(retained.Submissions) != 1 {
+			t.Fatalf("submission history lost after eligibility changed: %v %v", retained, err)
+		}
+		if _, err := service.Review(ctx, admin, submitted.Submissions[0].ID, ReviewInput{Score: 90, Decision: model.AssignmentReviewPassed}); err != nil {
+			t.Fatalf("late cohort review: %v", err)
+		}
+		if _, err := service.SetPublicationStatus(ctx, admin, published.ID, model.AssignmentPublicationWithdrawn); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.AddRecipients(ctx, admin, published.ID, []uint64{additional.ID}); statusOf(err) != http.StatusConflict {
+			t.Fatalf("withdrawn assignment append: %v", err)
+		}
+	})
+
 }
 
 func mustListAssignments(t *testing.T, service *Service, actor Actor, groupID uint64) []AssignmentView {

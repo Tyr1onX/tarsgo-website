@@ -7,7 +7,7 @@ import { Notify } from "~/components/notify";
 import { AssignmentOverview } from "./assignment-overview";
 import type { DashboardLayoutOutletContext } from "~/routes/dashboard/layout";
 import { ApiError } from "~/lib/api-client";
-import { assignmentClient, assignmentPublicationStatusLabel, formatAssignmentDate, type Assignment, type AssignmentInput, type AssignmentMaterialFile, type AssignmentCohortOption } from "~/lib/assignment-client";
+import { assignmentClient, assignmentPublicationStatusLabel, formatAssignmentDate, type Assignment, type AssignmentInput, type AssignmentMaterialFile, type AssignmentCohortOption, type AssignmentMemberOption } from "~/lib/assignment-client";
 import {
   assignmentDeadlineForShortcut,
   assignmentDeadlineIsFuture,
@@ -60,6 +60,22 @@ function asDraft(item: Assignment): Draft {
   };
 }
 
+function RecipientPicker({ members, selected, onChange, disabled }: { members: AssignmentMemberOption[]; selected: number[]; onChange: (ids: number[]) => void; disabled: boolean }) {
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const visible = members.filter((member) => !query || member.name.toLowerCase().includes(query) || String(member.userId).includes(query));
+  return <fieldset className="grid gap-2" disabled={disabled}>
+    <legend className="admin-field-label">补充成员（已选 {selected.length} 人）</legend>
+    <input className={fieldClass} aria-label="搜索补充成员" placeholder="搜索姓名或编号" value={search} onChange={(event) => setSearch(event.target.value)} />
+    <div className="max-h-40 overflow-y-auto rounded-lg border border-[var(--admin-border-subtle)] px-3">
+      {visible.length ? visible.map((member) => <label key={member.userId} className="flex items-center gap-2 py-2 text-sm">
+        <input type="checkbox" checked={selected.includes(member.userId)} onChange={(event) => onChange(event.target.checked ? [...selected, member.userId] : selected.filter((id) => id !== member.userId))} />
+        {member.name} <span className="text-xs text-[var(--admin-muted)]">#{member.userId}</span>
+      </label>) : <p className="py-2 text-sm text-[var(--admin-muted)]">无匹配成员</p>}
+    </div>
+  </fieldset>;
+}
+
 export default function AssignmentManagementRoute() {
   const { currentUser, groupResolution } = useOutletContext<DashboardLayoutOutletContext>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -72,6 +88,9 @@ export default function AssignmentManagementRoute() {
   const groupId = selectedGroupId || assignmentGroups[0]?.groupId || 0;
   const [items, setItems] = useState<Assignment[]>([]);
   const [cohorts, setCohorts] = useState<AssignmentCohortOption[] | null>(null);
+  const [recipientAssignment, setRecipientAssignment] = useState<Assignment | null>(null);
+  const [extraMembers, setExtraMembers] = useState<AssignmentMemberOption[] | null>(null);
+  const [appendIds, setAppendIds] = useState<number[]>([]);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(0));
   const [quickDeadline, setQuickDeadline] = useState<AssignmentDeadlineShortcut | null>("seven-days");
   const [editing, setEditing] = useState<Assignment | null>(null);
@@ -101,16 +120,38 @@ export default function AssignmentManagementRoute() {
   const composerOpener = useRef<HTMLButtonElement | null>(null);
   const publishButton = useRef<HTMLButtonElement>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
+  const recipientHeading = useRef<HTMLHeadingElement>(null);
   const currentAccountID = useRef(currentUser.id);
   currentAccountID.current = currentUser.id;
   const feishuBound = feishuBinding?.accountId === currentUser.id && feishuBinding.bound;
   const feishuBotURL = feishuBinding?.accountId === currentUser.id && feishuBinding.appId
     ? `https://applink.feishu.cn/client/bot/open?appId=${encodeURIComponent(feishuBinding.appId)}` : "";
-  const recipients = useMemo(() => {
+  const cohortRecipients = useMemo(() => {
     const selected = new Set(draft.cohortFormIds);
     return [...new Map((cohorts ?? []).filter((cohort) => selected.has(cohort.formId))
       .flatMap((cohort) => cohort.members.map((member) => [member.userId, member] as const))).values()];
   }, [cohorts, draft.cohortFormIds]);
+  const cohortIds = new Set(cohortRecipients.map((member) => member.userId));
+  const recipients = [...new Map([...cohortRecipients, ...(extraMembers ?? []).filter((member) => draft.targetUserIds.includes(member.userId))].map((member) => [member.userId, member])).values()];
+  const selectingNewRecipients = composerOpen && !editing;
+  useEffect(() => {
+    if (!groupId || view !== "list" || (!selectingNewRecipients && !recipientAssignment)) return;
+    let active = true;
+    setExtraMembers(null);
+    Promise.all([assignmentClient.listGroupMembers(groupId), recipientAssignment ? assignmentClient.getAdmin(recipientAssignment.id) : Promise.resolve(null)])
+      .then(([members, detail]) => {
+        if (!active) return;
+        const assigned = new Set(detail?.members.map((member) => member.userId) ?? []);
+        setExtraMembers(members.filter((member) => !member.formerMember && !assigned.has(member.userId)));
+      }).catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "成员加载失败");
+      });
+    return () => { active = false; };
+  }, [groupId, currentUser.id, view, selectingNewRecipients, recipientAssignment]);
+
+  useLayoutEffect(() => {
+    if (recipientAssignment) recipientHeading.current?.focus();
+  }, [recipientAssignment]);
 
   useLayoutEffect(() => {
     if (view !== "list") {
@@ -252,6 +293,8 @@ export default function AssignmentManagementRoute() {
   function resetDraft(nextGroupID = groupId) {
     editRequestID.current += 1;
     setEditing(null);
+    setRecipientAssignment(null);
+    setAppendIds([]);
     setComposerOpen(false);
     setDraft(emptyDraft(nextGroupID));
     setQuickDeadline("seven-days");
@@ -269,6 +312,8 @@ export default function AssignmentManagementRoute() {
   function editAssignment(item: Assignment, opener: HTMLButtonElement) {
     composerOpener.current = opener;
     const activeRequest = ++editRequestID.current;
+    setRecipientAssignment(null);
+    setAppendIds([]);
     setEditing(item);
     setComposerOpen(true);
     setDraft(asDraft(item));
@@ -292,6 +337,20 @@ export default function AssignmentManagementRoute() {
   function updateDeadline(value: string) {
     setDraft((current) => ({ ...current, dueAt: value }));
     setQuickDeadline(null);
+  }
+
+  async function appendRecipients() {
+    if (!recipientAssignment || !appendIds.length) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const saved = await assignmentClient.addRecipients(recipientAssignment.id, appendIds);
+      setItems((current) => current.map((item) => item.id === saved.id ? saved : item));
+      setRecipientAssignment(null);
+      setAppendIds([]);
+      setNotice("作业成员已补充。");
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : "补充作业成员失败");
+    } finally { setSaving(false); }
   }
 
   async function refresh() {
@@ -379,7 +438,7 @@ export default function AssignmentManagementRoute() {
     setError("");
     setNotice("");
     try {
-      const input = requestInput({ ...draft, groupId });
+      const input = requestInput({ ...draft, groupId, targetUserIds: editing ? draft.targetUserIds : draft.targetUserIds.filter((id) => !cohortIds.has(id)) });
       const wasEditing = Boolean(editing);
       const uploadingMaterials = pendingMaterials.length > 0;
 
@@ -565,7 +624,7 @@ export default function AssignmentManagementRoute() {
           <fieldset className="assignment-editor__recipients">
             <legend className="admin-field-label">纳新届次</legend>
             {editing ? <p className="text-sm text-[var(--admin-muted)]">
-              {editing.cohortFormIds?.length ? `发布时已锁定 ${editing.cohortFormIds.length} 个届次的成员名单。` : "历史作业保留原接收范围，无法通过编辑更改。"}
+              {editing.cohortFormIds?.length ? `已选择 ${editing.cohortFormIds.length} 个纳新届次。` : "历史作业保留原接收范围，无法通过编辑更改。"}
             </p> : cohorts === null ? <BrandLoader label="正在加载纳新届次" size="sm" /> : cohorts.length === 0
               ? <p className="text-sm text-[var(--admin-muted)]">当前技术组没有可发布作业的已录取届次。</p>
               : <>
@@ -579,25 +638,31 @@ export default function AssignmentManagementRoute() {
                     <span className="shrink-0 text-xs text-[var(--admin-muted)]">{cohort.members.length} 人</span>
                   </label>)}
                 </div>
-                <p className="text-sm text-[var(--admin-muted)]">将发布给 {recipients.length} 名成员（跨届重复人员已去重）。</p>
+                <p className="text-sm text-[var(--admin-muted)]">接收 {recipients.length} 人</p>
                 {recipients.length > 0 ? <details className="text-sm text-[var(--admin-muted)]">
                   <summary className="cursor-pointer">查看接收名单</summary>
                   <ul className="mt-2 max-h-40 overflow-y-auto">{recipients.map((member) => <li key={member.userId} className="py-1">{member.name} #{member.userId}</li>)}</ul>
                 </details> : null}
               </>}
           </fieldset>
+          {!editing && extraMembers !== null ? <RecipientPicker members={extraMembers.filter((member) => !cohortIds.has(member.userId))} selected={draft.targetUserIds.filter((id) => !cohortIds.has(id))} onChange={(ids) => setDraft((current) => ({ ...current, targetUserIds: [...current.targetUserIds.filter((id) => cohortIds.has(id)), ...ids] }))} disabled={saving || publishStage !== "idle"} /> : null}
           </> : null}
-          <div className="assignment-editor__actions"><button type="submit" className="admin-button admin-button--primary" disabled={saving || loadingEdit || !groupId || (!editing && (cohorts === null || recipients.length === 0 || draft.cohortFormIds.length === 0))}>{saving ? publishStage === "saving" ? "保存作业信息中…" : uploadProgress === null ? "正在上传教学资料…" : `正在上传教学资料 ${uploadProgress}%` : editing?.submittedCount ? "延长截止时间" : editing ? "保存修改" : publishStage === "failed" ? "重试发布" : "发布作业"}</button>{saving && publishStage === "uploading" ? <button type="button" className="admin-button admin-button--quiet" onClick={() => activePublishCancel.current?.()}>停止上传</button> : null}{publishStage === "failed" && publishCanCancel ? <button type="button" className="admin-button admin-button--quiet" onClick={() => { setError(""); resetDraft(); }}>取消发布</button> : null}</div>
+          <div className="assignment-editor__actions"><button type="submit" className="admin-button admin-button--primary" disabled={saving || loadingEdit || !groupId || (!editing && (cohorts === null || extraMembers === null || recipients.length === 0 || draft.cohortFormIds.length === 0))}>{saving ? publishStage === "saving" ? "保存作业信息中…" : uploadProgress === null ? "正在上传教学资料…" : `正在上传教学资料 ${uploadProgress}%` : editing?.submittedCount ? "延长截止时间" : editing ? "保存修改" : publishStage === "failed" ? "重试发布" : "发布作业"}</button>{saving && publishStage === "uploading" ? <button type="button" className="admin-button admin-button--quiet" onClick={() => activePublishCancel.current?.()}>停止上传</button> : null}{publishStage === "failed" && publishCanCancel ? <button type="button" className="admin-button admin-button--quiet" onClick={() => { setError(""); resetDraft(); }}>取消发布</button> : null}</div>
         </form>
       </section> : null}
 
+      {recipientAssignment ? <section className="admin-panel">
+        <div className="admin-section-heading"><h2 ref={recipientHeading} tabIndex={-1}>补充成员 · {recipientAssignment.title}</h2><button type="button" className="admin-button admin-button--quiet" disabled={saving} onClick={() => { setRecipientAssignment(null); setAppendIds([]); }}>取消</button></div>
+        {extraMembers === null ? error ? null : <BrandLoader label="正在加载成员" size="sm" /> : <RecipientPicker members={extraMembers} selected={appendIds} onChange={setAppendIds} disabled={saving} />}
+        <div className="mt-3"><button type="button" className="admin-button admin-button--primary" disabled={saving || extraMembers === null || appendIds.length === 0} onClick={() => void appendRecipients()}>{saving ? "正在补充…" : "补充成员"}</button></div>
+      </section> : null}
       <section className="admin-panel assignment-list" aria-labelledby="assignment-list-title">
         <div className="admin-section-heading"><h2 id="assignment-list-title">本组作业</h2></div>
         {loading && !items.length ? <BrandLoader label="正在加载作业" /> : null}
         {!groupsLoading && groupId > 0 && !loading && !error && !groupError && items.length === 0 ? <p className="py-4 text-sm text-[var(--admin-muted)]">本组尚未发布作业。</p> : null}
         <div className="assignment-list__items">{items.map((item) => <article key={item.id} className="assignment-list__item">
           <div className="assignment-list__summary"><div className="assignment-list__title"><h3>{item.title}</h3><span className={`rounded-full border px-2 py-0.5 text-xs ${item.publicationStatus === "withdrawn" ? "border-[var(--admin-border)] text-[var(--admin-muted)]" : "border-[var(--admin-success-border)] text-[var(--admin-success)]"}`}>{assignmentPublicationStatusLabel(item.publicationStatus)}</span></div><p>截止 {formatAssignmentDate(item.dueAt)} · {item.cohortFormIds?.length ? `纳新届次 ×${item.cohortFormIds.length}` : item.isGroupWide ? "历史全组（实时）" : "历史指定成员"} · 接收 {item.targetCount} 人 · 已提交 {item.submittedCount}/{item.targetCount} · 已通过 {item.passedCount}</p></div>
-          <div className="assignment-list__actions"><Link to={`/dashboard/admin/training/assignments?view=review&groupId=${groupId}&assignmentId=${item.id}`} className="admin-button admin-button--secondary admin-button--small">查看批改</Link><button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={(event) => editAssignment(item, event.currentTarget)}>{item.submittedCount > 0 ? "延长截止" : "编辑"}</button>{item.publicationStatus === "withdrawn" ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "published")}>重新发布</button> : <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "withdrawn")}>撤回</button>}{item.canDelete ? <button type="button" className="admin-button admin-button--quiet admin-button--small text-[var(--admin-danger)]" disabled={saving} onClick={() => void deleteAssignment(item)}>删除</button> : item.publicationStatus === "withdrawn" ? <span className="assignment-list__retained">历史或技能关联已保留</span> : null}</div>
+          <div className="assignment-list__actions">{item.publicationStatus === "published" && !item.isGroupWide ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving || publishStage !== "idle"} onClick={() => { resetDraft(); setExtraMembers(null); setError(""); setNotice(""); setRecipientAssignment(item); }}>补充成员</button> : null}<Link to={`/dashboard/admin/training/assignments?view=review&groupId=${groupId}&assignmentId=${item.id}`} className="admin-button admin-button--secondary admin-button--small">查看批改</Link><button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={(event) => editAssignment(item, event.currentTarget)}>{item.submittedCount > 0 ? "延长截止" : "编辑"}</button>{item.publicationStatus === "withdrawn" ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "published")}>重新发布</button> : <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "withdrawn")}>撤回</button>}{item.canDelete ? <button type="button" className="admin-button admin-button--quiet admin-button--small text-[var(--admin-danger)]" disabled={saving} onClick={() => void deleteAssignment(item)}>删除</button> : item.publicationStatus === "withdrawn" ? <span className="assignment-list__retained">历史或技能关联已保留</span> : null}</div>
         </article>)}</div>
         <details className="mt-4 border-t border-[var(--admin-border-subtle)] pt-3 text-sm text-[var(--admin-muted)]">
           <summary className="w-fit cursor-pointer">维护操作</summary>

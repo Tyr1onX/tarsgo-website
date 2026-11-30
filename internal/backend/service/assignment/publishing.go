@@ -37,11 +37,7 @@ func (s *Service) Create(ctx context.Context, actor Actor, input CreateInput) (*
 		}
 		var resolved []uint64
 		var err error
-		if len(input.CohortFormIDs) > 0 {
-			resolved, err = s.resolveCohortTargetsWithDB(tx, input.GroupID, input.CohortFormIDs)
-		} else {
-			resolved, err = s.resolveTargetsWithDB(tx, input.GroupID, input.IsGroupWide, input.TargetUserIDs)
-		}
+		resolved, err = s.resolvePublicationTargets(tx, input)
 		if err != nil {
 			return err
 		}
@@ -132,11 +128,7 @@ func (s *Service) CreateWithMaterialFiles(ctx context.Context, actor Actor, inpu
 		}
 		var resolved []uint64
 		var err error
-		if len(input.CohortFormIDs) > 0 {
-			resolved, err = s.resolveCohortTargetsWithDB(tx, input.GroupID, input.CohortFormIDs)
-		} else {
-			resolved, err = s.resolveTargetsWithDB(tx, input.GroupID, input.IsGroupWide, input.TargetUserIDs)
-		}
+		resolved, err = s.resolvePublicationTargets(tx, input)
 		if err != nil {
 			return err
 		}
@@ -481,4 +473,48 @@ func (s *Service) Delete(ctx context.Context, actor Actor, assignmentID uint64) 
 		}
 	}
 	return nil
+}
+
+// AddRecipients appends explicitly selected current group members without changing
+// the assignment, deadline, original recipients or submission history.
+func (s *Service) AddRecipients(ctx context.Context, actor Actor, assignmentID uint64, requested []uint64) (*AssignmentView, error) {
+	if err := requireAdmin(actor); err != nil {
+		return nil, err
+	}
+	var item model.Assignment
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&item, assignmentID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return notFound("作业不存在")
+			}
+			return err
+		}
+		if err := s.requireManagerGroupAccessWithDB(tx, actor, item.GroupID); err != nil {
+			return err
+		}
+		if item.PublicationStatus != model.AssignmentPublicationPublished {
+			return conflict("仅可为已发布作业补充成员")
+		}
+		ids, err := s.resolveTargetsWithDB(tx, item.GroupID, false, requested)
+		if err != nil {
+			return err
+		}
+		targets := make([]model.AssignmentTarget, 0, len(ids))
+		for _, id := range ids {
+			targets = append(targets, model.AssignmentTarget{AssignmentID: item.ID, UserID: id})
+		}
+		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&targets).Error
+	})
+	if err != nil {
+		var serviceErr *ServiceError
+		if errors.As(err, &serviceErr) {
+			return nil, serviceErr
+		}
+		return nil, internalError("补充作业成员失败", err)
+	}
+	view, err := s.adminSummary(ctx, item)
+	if err != nil {
+		return nil, internalError("读取作业统计失败", err)
+	}
+	return &view, nil
 }
