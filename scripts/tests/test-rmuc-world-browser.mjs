@@ -1,15 +1,21 @@
 // Real login UI, persistent WebGL world, real referee and MariaDB.
 import assert from "node:assert/strict";
 import {setTimeout as delay} from "node:timers/promises";
-export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
+export async function testRMUCWorld({origin,command,evaluate,until,screenshot,checkpoint}){
   const arena="/pixel-jijia/arena",endpoint="/api/rmuc-academy/progress";
   const expected={courseId:"guided-territory",version:1,completed:true,position:1};
   const basicExpected={courseId:"basic-control",version:1,completed:true,position:1};
   const resourceExpected={courseId:"resource-cycle",version:1,completed:true,position:1};
   const selector="main[data-world-mode]";
   const state=()=>evaluate('({...document.querySelector("main[data-world-mode]")?.dataset})');
-  function wait(expression,label,ms=30000){
-    return until(async()=>{try{return await evaluate(expression);}catch(error){if(/context.*(destroyed|not found)|Cannot find context/i.test(String(error)))return false;throw error;}},label,ms);
+  async function wait(expression,label,ms=30000){
+    const started=performance.now();
+    try{return await until(async()=>{try{return await evaluate(expression);}catch(error){if(/context.*(destroyed|not found)|Cannot find context/i.test(String(error)))return false;throw error;}},label,ms);}
+    finally{const elapsed=performance.now()-started;if(elapsed>=1000)console.log("RMUC wait",JSON.stringify({label,ms:Math.round(elapsed)}));}
+  }
+  async function logLoad(){
+    const timings=await evaluate('({measures:performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:")).map(e=>({name:e.name,ms:e.duration,start:e.startTime})),assets:performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).map(e=>({name:new URL(e.name).pathname,ms:e.duration,start:e.startTime,transfer:e.transferSize,encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})');
+    console.log("RMUC load",JSON.stringify(timings));
   }
   function ready(){return wait('document.querySelector(".rmul3d-canvas")?.dataset.ready==="true"&&document.querySelector("main[data-world-mode]")?.dataset.worldMode==="explore"&&!!document.querySelector("canvas")',"first-person world",90000);}
   async function click(selector,text=null){
@@ -69,6 +75,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     return response.rows.map(({courseId,version,completed,position})=>({courseId,version,completed,position})).sort((a,b)=>a.courseId.localeCompare(b.courseId));
   }
   async function login(email,password){
+    checkpoint("login-ui");
     await command("Page.navigate",{url:origin+"/login?redirect="+encodeURIComponent(arena)});
     await wait('location.pathname==="/login"&&document.readyState==="complete"&&!!document.querySelector("form.auth-form #password")',"real login form");
     await fill("#email",email);
@@ -79,10 +86,14 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     assert.equal(session.status,200);
     assert.equal(session.user.email,email);
     assert.ok(session.user.id);
+    checkpoint("login-arena-ready");
     await ready();
+    await logLoad();
+    checkpoint("authenticated");
     return session.user.id;
   }
   async function logout(){
+    checkpoint("logout");
     // The full-screen arena has no account menu. Use the public site's actual logout control.
     await command("Page.navigate",{url:origin+"/"});
     await click(".navbar-profile-button");
@@ -105,6 +116,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     assert.ok(passwordA&&passwordB,"synthetic acceptance accounts required");
     const userA=await login("test-user@tarsgo.test",passwordA);
     if(process.env.TARSGO_RMUC_RESOURCE_ONLY==="true"){
+      checkpoint("resource-initialization");
       // Separate browser budget for the new chapter, after the unchanged old
       // suite. Its existing database progress must remain intact.
       assert.deepEqual(await rows(),[basicExpected,expected]);
@@ -113,6 +125,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
       const expression='JSON.parse(document.querySelector("canvas").dataset.basicTrace)',sample=()=>evaluate(expression);
       const topics=["resource-health","resource-supply","resource-revive","resource-coins","resource-ammo","resource-heat","resource-power","resource-xp","resource-performance"];
       for(const topic of topics){
+        checkpoint(topic);
         if(topic!==topics[0])await click('button[data-topic="'+topic+'"]');
         await wait('document.querySelector("main").dataset.teachingTopic==='+JSON.stringify(topic),"resource page "+topic);
         await sameWorld();
@@ -132,6 +145,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
         await screenshot(topic);
       }
       assert.deepEqual(await rows(),[basicExpected,expected],"demonstrations never save completion");
+      checkpoint("resource-practice");
       await click('button[data-topic="resource-practice"]');await click('button[data-world-command="basicTry"]');await click('button[data-world-command="take"]');
       await wait(expression+'.driving==="red-2027-infantry-03"',"resource takeover");
       const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
@@ -168,6 +182,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
       assert.deepEqual(await rows(),[]);assert.equal((await state()).resourceCompleted,"false");await logout();
       console.log("RMUC RESOURCE BROWSER ACCEPTANCE PASSED");return;
     }
+    checkpoint("world-exploration");
     assert.deepEqual(await rows(),[]);
     assert.equal((await state()).worldView,"first");
     await evaluate('window.__qaCanvas=document.querySelector("canvas");window.__qaGL=__qaCanvas.getContext("webgl2");window.__qaRenderer=__qaCanvas.__qaRenderer;true');
@@ -209,6 +224,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await screenshot("01b-world-catalog");
     await click('button[data-chapter="1"]');
     for(const topic of ["intro-lineup","intro-field","intro-flow","intro-outcome"]){
+      checkpoint(topic);
       if(topic!=="intro-lineup")await click('button[data-topic="'+topic+'"]');
       await wait('document.querySelector("main").dataset.teachingTopic==='+JSON.stringify(topic),"intro "+topic);
       assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
@@ -233,6 +249,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
       if(topic==="intro-outcome")assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText.includes("红方胜利")'));
       assert.deepEqual(await rows(),[]);
     }
+    checkpoint("basic-demonstration");
     // Basic lesson playback cannot save completion. Use the real ballistic
     // demonstration and then independently aim from the learner’s actual stopping position.
     await click(".rmuc-textbook-chapter","基础操控");
@@ -246,6 +263,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     const demonstration=await basicTrace();
     assert.ok(demonstration.hit>0,"real projectile damages target");
     assert.deepEqual(await rows(),[],"watching is not practice completion");
+    checkpoint("basic-practice");
     await click('button[data-topic="basic-practice"]');
     await click('button[data-world-command="basicTry"]');
     await click('button[data-world-command="robots"]');
@@ -298,10 +316,12 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await wait('document.querySelector("main").dataset.teachingDone==="true"&&document.querySelector("main").dataset.basicCompleted==="true"',"basic progress saved");
     assert.deepEqual(await rows(),[basicExpected]);
     await sameWorld();await screenshot("basic-practice-completed");
+    checkpoint("territory-initialization");
     await click(".rmuc-textbook-chapter","阵地争夺");
     await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&!!document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
     const topics=["field","activation","benefit","capture","contest","recovery","building","practice"];
     for(const topic of topics){
+      checkpoint("territory-"+topic);
       if(topic!=="field")await click('button[data-topic="'+topic+'"]');
       await wait('document.querySelector("main")?.dataset.teachingTopic==='+JSON.stringify(topic),"textbook "+topic);
       assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
@@ -364,6 +384,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await wait(`!!document.querySelector('[data-territory-completed="true"]')`,"real saved progress",15000);
     assert.ok(await evaluate('document.querySelector(".rmuc-textbook-practice")?.innerText.includes("练习完成")&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("蓝方完全控制")'));
     assert.deepEqual(await rows(),[basicExpected,expected]);await sameWorld();await screenshot("04-world-completed");
+    checkpoint("normal-match");
     await click(".rmuc-textbook-pagination button","返回控制区");await ready();await sameWorld();
     assert.equal((await state()).worldSeconds,"420");
     await hit("match");
@@ -377,6 +398,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await hit("resume");await wait(`!!${targets}.pause&&JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed>${pausedMatch}`,"match resumed");
     await hit("explore");await ready();
     await wait('!!JSON.parse(document.querySelector("canvas").dataset.worldTargets||"{}").territory',"exploration controller rendered");
+    checkpoint("world-disposal-reentry");
     await sameWorld();await hit("exit");
     await wait('location.pathname==="/"&&!window.__qaCanvas.isConnected&&window.__qaGL.isContextLost()',"actual exit and context release");
     const disposedTrace=await evaluate('window.__qaCanvas.dataset.simTrace');
@@ -385,13 +407,16 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
     await evaluate('history.back();true');await ready();
     assert.equal(await evaluate('document.querySelectorAll("main[data-world-mode] canvas").length===1&&window.__qaCanvas!==document.querySelector("main[data-world-mode] canvas")&&window.__qaRenderer!==document.querySelector("main[data-world-mode] canvas").__qaRenderer&&window.__qaGL.isContextLost()'),true,"reentry creates one new world");
     assert.equal(await evaluate('performance.getEntriesByName("arena:initialize").length'),2);
+    await logLoad();
     await screenshot("05b-world-reentered");
     await logout();
     assert.equal(await login("test-user@tarsgo.test",passwordA),userA);
+    checkpoint("account-progress-restored");
     await wait('document.querySelector("main").dataset.territoryCompleted==="true"&&document.querySelector("main").dataset.basicCompleted==="true"',"saved completion restored");
     assert.deepEqual(await rows(),[basicExpected,expected]);await screenshot("06-world-restored");
     await logout();
     const userB=await login("test-admin@tarsgo.test",passwordB);
+    checkpoint("account-isolation");
     assert.notEqual(userB,userA);assert.deepEqual(await rows(),[]);
     assert.equal((await state()).territoryCompleted,"false");assert.equal((await state()).basicCompleted,"false");
     await screenshot("07-world-isolation");
