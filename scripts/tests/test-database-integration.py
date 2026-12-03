@@ -82,19 +82,19 @@ if any(env.get(flag) == "true" for flag in browser_suites):
                 continue
             suite_env = dict(env, **{key: "false" for key in browser_suites})
             suite_env[flag] = "true"
-            started = time.monotonic()
-            try:
-                subprocess.run(["node", "scripts/tests/test-browser-acceptance.mjs"], cwd=ROOT,
-                               env=suite_env, check=True, timeout=480)
-            finally:
-                print(f"{flag}: {time.monotonic() - started:.1f}s", flush=True)
-            if flag == "TARSGO_RMUC_BROWSER_ACCEPTANCE":
+            # Every RMUC business suite keeps the same hard 480-second budget.
+            # Order is deliberate: core saves basic progress, territory saves
+            # front-line progress, and resource verifies both before its own practice.
+            modes = ("core", "territory", "resource") if flag == "TARSGO_RMUC_BROWSER_ACCEPTANCE" else (None,)
+            for mode in modes:
+                run_env = dict(suite_env, TARSGO_RMUC_SUITE=mode) if mode else suite_env
+                label = f"RMUC {mode} browser" if mode else flag
                 started = time.monotonic()
                 try:
                     subprocess.run(["node", "scripts/tests/test-browser-acceptance.mjs"], cwd=ROOT,
-                                   env=dict(suite_env, TARSGO_RMUC_RESOURCE_ONLY="true"), check=True, timeout=480)
+                                   env=run_env, check=True, timeout=480)
                 finally:
-                    print(f"RMUC resource browser: {time.monotonic() - started:.1f}s", flush=True)
+                    print(f"{label}: {time.monotonic() - started:.1f}s", flush=True)
     finally:
         server.terminate()
         server.wait(timeout=15)

@@ -13,11 +13,12 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     try{return await until(async()=>{try{return await evaluate(expression);}catch(error){if(/context.*(destroyed|not found)|Cannot find context/i.test(String(error)))return false;throw error;}},label,ms);}
     finally{const elapsed=performance.now()-started;if(elapsed>=1000)console.log("RMUC wait",JSON.stringify({label,ms:Math.round(elapsed)}));}
   }
-  async function logLoad(){
-    const timings=await evaluate('({measures:performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:")).map(e=>({name:e.name,ms:e.duration,start:e.startTime})),assets:performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).map(e=>({name:new URL(e.name).pathname,ms:e.duration,start:e.startTime,transfer:e.transferSize,encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})');
-    console.log("RMUC load",JSON.stringify(timings));
+  const loadTimings='({measures:performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:")).map(e=>({name:e.name,ms:e.duration,start:e.startTime})),assets:performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).map(e=>({name:new URL(e.name).pathname,ms:e.duration,start:e.startTime,transfer:e.transferSize,encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})';
+  async function ready(measure=false){
+    const result=await wait('document.querySelector(".rmul3d-canvas")?.dataset.ready==="true"&&document.querySelector("main[data-world-mode]")?.dataset.worldMode==="explore"&&!!document.querySelector("canvas")'+(measure?"&&"+loadTimings:""),"first-person world",90000);
+    if(measure)console.log("RMUC load",JSON.stringify(result));
+    return result;
   }
-  function ready(){return wait('document.querySelector(".rmul3d-canvas")?.dataset.ready==="true"&&document.querySelector("main[data-world-mode]")?.dataset.worldMode==="explore"&&!!document.querySelector("canvas")',"first-person world",90000);}
   async function click(selector,text=null){
     const box=await wait(`(()=>{const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>!e.disabled&&e.getClientRects().length&&(${JSON.stringify(text)}===null||e.innerText.includes(${JSON.stringify(text)})));if(!el)return null;el.scrollIntoView({block:"center",inline:"nearest"});const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`,"click "+(text??selector));
     for(const type of ["mousePressed","mouseReleased"])await command("Input.dispatchMouseEvent",{type,...box,button:"left",clickCount:1});
@@ -59,13 +60,18 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     }
     throw Error("Timed out: "+label+" "+JSON.stringify(await trace()));
   }
+  const rememberWorld=()=>evaluate('window.__qaCanvas=document.querySelector("canvas");window.__qaGL=__qaCanvas.getContext("webgl2");window.__qaRenderer=__qaCanvas.__qaRenderer;true');
   async function sameWorld(){
-    assert.equal(await evaluate('window.__qaRenderer&&window.__qaRenderer===document.querySelector("canvas").__qaRenderer&&window.__qaCanvas===document.querySelector("canvas")&&window.__qaGL===document.querySelector("canvas").getContext("webgl2")&&document.querySelectorAll("canvas").length===1'),true);
-    assert.equal(await evaluate('performance.getEntriesByName("arena:initialize").length'),1);
-    assert.equal(await evaluate('performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:parse:")).length'),6);
-    assert.equal(await evaluate('performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).length'),6);
-    assert.equal(await evaluate('document.querySelector("canvas").dataset.cadInfantryInstances'),"4");
-    for(const id of ["03","04"])assert.equal(await evaluate('performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:parse:infantry-'+id+'-")).length'),1);
+    // All identity and resource assertions describe one browser observation.
+    // Avoid seven sequential CDP round trips while the real renderer is busy.
+    const sample=await evaluate('(()=>{const canvas=document.querySelector("canvas"),measures=performance.getEntriesByType("measure"),trace=JSON.parse(canvas.dataset.simTrace||"{}");return {same:!!(window.__qaRenderer&&window.__qaRenderer===canvas.__qaRenderer&&window.__qaCanvas===canvas&&window.__qaGL===canvas.getContext("webgl2")&&document.querySelectorAll("canvas").length===1),initializations:performance.getEntriesByName("arena:initialize").length,parses:measures.filter(e=>e.name.startsWith("arena:parse:")).length,requests:performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).length,instances:canvas.dataset.cadInfantryInstances,infantry:["03","04"].map(id=>measures.filter(e=>e.name.startsWith("arena:parse:infantry-"+id+"-")).length),rendering:{frames:trace.frames,frameMs:trace.frameMs,drawCalls:canvas.dataset.drawCalls}}})()');
+    assert.equal(sample.same,true);
+    assert.equal(sample.initializations,1);
+    assert.equal(sample.parses,6);
+    assert.equal(sample.requests,6);
+    assert.equal(sample.instances,"4");
+    for(const parses of sample.infantry)assert.equal(parses,1);
+    console.log("RMUC rendering",JSON.stringify(sample.rendering));
   }
   const account=()=>evaluate('fetch("/api/me",{cache:"no-store"}).then(async r=>({status:r.status,user:r.ok?(await r.json()).data?.user:null}))');
   const read=()=>evaluate(`fetch(${JSON.stringify(endpoint)},{cache:"no-store"}).then(async r=>({status:r.status,rows:r.ok?(await r.json()).data:null}))`);
@@ -87,8 +93,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     assert.equal(session.user.email,email);
     assert.ok(session.user.id);
     checkpoint("login-arena-ready");
-    await ready();
-    await logLoad();
+    await ready(true);
     checkpoint("authenticated");
     return session.user.id;
   }
@@ -114,13 +119,16 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       });`});
     const passwordA=process.env.TARSGO_TEST_USER_PASSWORD,passwordB=process.env.TARSGO_TEST_ADMIN_PASSWORD;
     assert.ok(passwordA&&passwordB,"synthetic acceptance accounts required");
+    const suite=process.env.TARSGO_RMUC_SUITE;
+    assert.ok(["core","territory","resource"].includes(suite),"explicit RMUC acceptance suite required");
+    console.log("RMUC suite",suite);
     const userA=await login("test-user@tarsgo.test",passwordA);
-    if(process.env.TARSGO_RMUC_RESOURCE_ONLY==="true"){
+    if(suite==="resource"){
       checkpoint("resource-initialization");
-      // Separate browser budget for the new chapter, after the unchanged old
-      // suite. Its existing database progress must remain intact.
+      // The preceding core and territory suites completed the real practices.
+      // Their persistent progress must remain intact in a fresh browser.
       assert.deepEqual(await rows(),[basicExpected,expected]);
-      await evaluate('window.__qaCanvas=document.querySelector("canvas");window.__qaGL=__qaCanvas.getContext("webgl2");window.__qaRenderer=__qaCanvas.__qaRenderer;true');
+      await rememberWorld();
       await hit("territory");await click('button[data-chapter="3"]');
       const expression='JSON.parse(document.querySelector("canvas").dataset.basicTrace)',sample=()=>evaluate(expression);
       const topics=["resource-health","resource-supply","resource-revive","resource-coins","resource-ammo","resource-heat","resource-power","resource-xp","resource-performance"];
@@ -182,142 +190,161 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       assert.deepEqual(await rows(),[]);assert.equal((await state()).resourceCompleted,"false");await logout();
       console.log("RMUC RESOURCE BROWSER ACCEPTANCE PASSED");return;
     }
-    checkpoint("world-exploration");
-    assert.deepEqual(await rows(),[]);
-    assert.equal((await state()).worldView,"first");
-    await evaluate('window.__qaCanvas=document.querySelector("canvas");window.__qaGL=__qaCanvas.getContext("webgl2");window.__qaRenderer=__qaCanvas.__qaRenderer;true');
-    await sameWorld();await screenshot("01-world-explore");
-    assert.deepEqual((await evaluate(`Object.keys(${targets}).sort()`)),["exit","free","match","robots","settings","territory"]);
-    const matchPoint=await targetPoint("match");
-    await command("Input.dispatchMouseEvent",{type:"mouseMoved",...matchPoint});
-    await wait('(()=>{const t=document.querySelector(".rmul3d-world-tooltip");return t&&!t.hidden&&t.textContent.includes("420秒")&&document.querySelector("canvas").style.cursor==="pointer"})()',"match hover");
-    await screenshot("01a-world-hover");
-    await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});
-    await wait('document.querySelector(".rmul3d-world-tooltip")?.hidden&&document.querySelector("canvas").style.cursor!=="pointer"',"clear hover");
-    await hit("free");
-    await wait(`!!${targets}.explore&&!${targets}.territory&&!${targets}.settings`,"field exploration without control-zone menus");
-    await hit("explore");await wait(`!!${targets}.territory`,"control zone returned");await sameWorld();
-    await hit("robots");await wait(`!!${targets}.red&&!!${targets}.blue`,"team choice");
-    await hit("red");await hit("robot-red-2027-sentry-07");
-    await wait(`JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null")?.view==="follow"&&!!${targets}.explore&&!${targets}.take`,"automatic sentry cannot be taken");
-    await hit("explore");await ready();await wait(`!!${targets}.robots`,"return from sentry");
-    await hit("robots");await hit("red");await hit("robot-red-2027-infantry-03");
-    await wait(`(()=>{const frame=JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null");return frame?.view==="follow"&&!frame.driving&&frame.panel===null&&!!${targets}.take})()`,"selected robot follow frame presented");
-    // Reproduce the actual transition race: logical driving state changes
-    // before the next frame. The still-visible return button must remain usable.
-    await evaluate("window.__qaHoldWorldFrame=true");
-    try{
-      await hit("take");
-      await wait(`!!document.querySelector('[data-world-driving="true"]')&&JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null")?.view==="follow"`,"takeover before next frame");
-      await hit("explore");await ready();
-    }finally{await evaluate("window.__qaHoldWorldFrame=false");}
-    await wait(`!!${targets}.territory`,"control zone presented after rapid return");await sameWorld();
-    // The usual flow must also read targets from the new driving frame,
-    // not the old follow frame after the status notification.
-    await hit("robots");await hit("red");await hit("robot-red-2027-infantry-03");await hit("take");
-    await wait(`(()=>{const frame=JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null");return !!document.querySelector('[data-world-driving="true"]')&&frame?.driving&&frame.view==="first"&&!!${targets}.explore&&!${targets}.take})()`,"robot takeover rendered");
-    await hit("explore");await ready();await wait(`!!${targets}.territory`,"return from selected robot");await sameWorld();
-    await hit("territory");
-    await wait('document.querySelector(".rmuc-catalog")?.innerText.includes("完整实战")',"eight-chapter catalog");
-    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li").length'),8);
-    assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),4);
-    await screenshot("01b-world-catalog");
-    await click('button[data-chapter="1"]');
-    for(const topic of ["intro-lineup","intro-field","intro-flow","intro-outcome"]){
-      checkpoint(topic);
-      if(topic!=="intro-lineup")await click('button[data-topic="'+topic+'"]');
-      await wait('document.querySelector("main").dataset.teachingTopic==='+JSON.stringify(topic),"intro "+topic);
-      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
-      await sameWorld();await screenshot("textbook-"+topic);
-      await click('button[data-world-command="resume"]');
-      if(topic==="intro-flow"){
-        await wait('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"actual start countdown");
-        // Use the same registered keyboard pause as a learner; verify both
-        // the countdown and the authoritative referee clock stay frozen.
-        await press("p");
-        await wait('document.querySelector("main").dataset.teachingPaused==="true"&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"paused countdown");
-        const frozen=await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText');
-        await delay(1200);
-        assert.equal(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText'),frozen,"countdown frozen during pause");
-        assert.equal(await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed'),0);
-        await click('button[data-world-command="resume"]');
-        await wait('document.querySelector("main").dataset.teachingFinished==="true"',"countdown resumed and match running",120000);
-        await click('button[data-world-command="replay"]');
-        await wait('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"countdown replayed");
-      }
-      await wait('document.querySelector("main").dataset.teachingFinished==="true"',"finished "+topic,120000);
-      if(topic==="intro-outcome")assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText.includes("红方胜利")'));
+    if(suite==="core"){
+      checkpoint("world-exploration");
       assert.deepEqual(await rows(),[]);
+      assert.equal((await state()).worldView,"first");
+      await rememberWorld();
+      await sameWorld();await screenshot("01-world-explore");
+      assert.deepEqual((await evaluate(`Object.keys(${targets}).sort()`)),["exit","free","match","robots","settings","territory"]);
+      const matchPoint=await targetPoint("match");
+      await command("Input.dispatchMouseEvent",{type:"mouseMoved",...matchPoint});
+      await wait('(()=>{const t=document.querySelector(".rmul3d-world-tooltip");return t&&!t.hidden&&t.textContent.includes("420秒")&&document.querySelector("canvas").style.cursor==="pointer"})()',"match hover");
+      await screenshot("01a-world-hover");
+      await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});
+      await wait('document.querySelector(".rmul3d-world-tooltip")?.hidden&&document.querySelector("canvas").style.cursor!=="pointer"',"clear hover");
+      await hit("free");
+      await wait(`!!${targets}.explore&&!${targets}.territory&&!${targets}.settings`,"field exploration without control-zone menus");
+      await hit("explore");await wait(`!!${targets}.territory`,"control zone returned");await sameWorld();
+      await hit("robots");await wait(`!!${targets}.red&&!!${targets}.blue`,"team choice");
+      await hit("red");await hit("robot-red-2027-sentry-07");
+      await wait(`JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null")?.view==="follow"&&!!${targets}.explore&&!${targets}.take`,"automatic sentry cannot be taken");
+      await hit("explore");await ready();await wait(`!!${targets}.robots`,"return from sentry");
+      await hit("robots");await hit("red");await hit("robot-red-2027-infantry-03");
+      await wait(`(()=>{const frame=JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null");return frame?.view==="follow"&&!frame.driving&&frame.panel===null&&!!${targets}.take})()`,"selected robot follow frame presented");
+      // Reproduce the actual transition race: logical driving state changes
+      // before the next frame. The still-visible return button must remain usable.
+      await evaluate("window.__qaHoldWorldFrame=true");
+      try{
+        await hit("take");
+        await wait(`!!document.querySelector('[data-world-driving="true"]')&&JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null")?.view==="follow"`,"takeover before next frame");
+        await hit("explore");await ready();
+      }finally{await evaluate("window.__qaHoldWorldFrame=false");}
+      await wait(`!!${targets}.territory`,"control zone presented after rapid return");await sameWorld();
+      // The usual flow must also read targets from the new driving frame,
+      // not the old follow frame after the status notification.
+      await hit("robots");await hit("red");await hit("robot-red-2027-infantry-03");await hit("take");
+      await wait(`(()=>{const frame=JSON.parse(document.querySelector("canvas").dataset.worldFrame||"null");return !!document.querySelector('[data-world-driving="true"]')&&frame?.driving&&frame.view==="first"&&!!${targets}.explore&&!${targets}.take})()`,"robot takeover rendered");
+      await hit("explore");await ready();await wait(`!!${targets}.territory`,"return from selected robot");await sameWorld();
+      await hit("territory");
+      await wait('document.querySelector(".rmuc-catalog")?.innerText.includes("完整实战")',"eight-chapter catalog");
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li").length'),8);
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-catalog li button").length'),4);
+      await screenshot("01b-world-catalog");
+      await click('button[data-chapter="1"]');
+      for(const topic of ["intro-lineup","intro-field","intro-flow","intro-outcome"]){
+        checkpoint(topic);
+        if(topic!=="intro-lineup")await click('button[data-topic="'+topic+'"]');
+        await wait('document.querySelector("main").dataset.teachingTopic==='+JSON.stringify(topic),"intro "+topic);
+        assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-article section:not(.rmuc-rule-source) h2").length'),6);
+        await sameWorld();await screenshot("textbook-"+topic);
+        await click('button[data-world-command="resume"]');
+        if(topic==="intro-flow"){
+          await wait('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"actual start countdown");
+          // Use the same registered keyboard pause as a learner; verify both
+          // the countdown and the authoritative referee clock stay frozen.
+          await press("p");
+          await wait('document.querySelector("main").dataset.teachingPaused==="true"&&document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"paused countdown");
+          const frozen=await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText');
+          await delay(1200);
+          assert.equal(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText'),frozen,"countdown frozen during pause");
+          assert.equal(await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed'),0);
+          await click('button[data-world-command="resume"]');
+          await wait('document.querySelector("main").dataset.teachingFinished==="true"',"countdown resumed and match running",120000);
+          await click('button[data-world-command="replay"]');
+          await wait('document.querySelector(".rmuc-textbook-metrics")?.innerText.includes("虚拟倒计时")',"countdown replayed");
+        }
+        await wait('document.querySelector("main").dataset.teachingFinished==="true"',"finished "+topic,120000);
+        if(topic==="intro-outcome")assert.ok(await evaluate('document.querySelector(".rmuc-textbook-metrics").innerText.includes("红方胜利")'));
+        assert.deepEqual(await rows(),[]);
+      }
+      checkpoint("basic-demonstration");
+      // Basic lesson playback cannot save completion. Use the real ballistic
+      // demonstration and then independently aim from the learner’s actual stopping position.
+      await click(".rmuc-textbook-chapter","基础操控");
+      await wait('document.querySelector("main").dataset.teachingTopic==="basic-explore"',"basic chapter");
+      assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-nav button[data-topic]").length'),8);
+      await click('button[data-topic="basic-fire"]');
+      await click('button[data-world-command="resume"]');
+      const basicExpression='JSON.parse(document.querySelector("canvas").dataset.basicTrace)';
+      const basicTrace=()=>evaluate(basicExpression);
+      await wait('document.querySelector("main").dataset.teachingFinished==="true"',"real ballistic demonstration",120000);
+      const demonstration=await basicTrace();
+      assert.ok(demonstration.hit>0,"real projectile damages target");
+      assert.deepEqual(await rows(),[],"watching is not practice completion");
+      checkpoint("basic-practice");
+      await click('button[data-topic="basic-practice"]');
+      await click('button[data-world-command="basicTry"]');
+      await click('button[data-world-command="robots"]');
+      await click('button[data-world-command="red"]');
+      await click('button[data-world-command="robot-red-2027-sentry-07"]');
+      await wait(`document.querySelector('button[data-world-command="take"]')?.disabled===true`,"automatic sentry cannot be taken in lesson");
+      await click('button[data-world-command="robots"]');
+      await click('button[data-world-command="red"]');
+      await click('button[data-world-command="robot-red-2027-infantry-03"]');
+      await wait(basicExpression+'.step===1',"observed specified infantry");
+      await click('button[data-world-command="take"]');
+      await wait(basicExpression+'.step===2',"actual basic takeover");
+      const deadline=Date.now()+30000;
+      for(let i=0;i<20&&Date.now()<deadline;i++){
+        const before=await basicTrace(),remaining=before.red[0]-before.goal[0];
+        if(Math.abs(remaining)<.2)break;
+        const k=remaining>0?"w":"s",serial=before.lastKey?.serial??0;
+        const down=key(k);await delay(Math.min(240,Math.max(65,Math.abs(remaining)/2.6*1000)));await Promise.all([down,key(k,"keyUp")]);
+        await wait(`(()=>{const q=${basicExpression};return q.lastKey?.serial>${serial}&&!q.lastKey.pressed&&!q.pendingInput.length&&q.speed===0})()`,"released basic drive input");
+      }
+      await wait(basicExpression+'.step===3',"actual target area");
+      const arrived=await basicTrace();
+      assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
+      await screenshot("basic-practice-arrived");
+      const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
+      await wait(`document.elementFromPoint(${rect.x},${rect.y})===document.querySelector("canvas")`,"visible aim canvas");
+      const aim=await evaluate('document.querySelector("canvas").__qaBasicAim');
+      assert.ok(aim&&Number.isFinite(aim.yaw)&&Number.isFinite(aim.pitch),"visible target from actual stopping position");
+      const dx=Math.round((arrived.look.yaw-aim.yaw)/.0035),dy=Math.round((arrived.look.pitch-aim.pitch)/.0035);
+      await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
+      await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",buttons:1,clickCount:1});
+      await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
+      await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
+      await wait(`Math.abs(${basicExpression}.look.pitch-(${aim.pitch}))<.01&&Math.abs(${basicExpression}.look.yaw-(${aim.yaw}))<.01&&document.querySelector("canvas").__qaBasicAim?.settled===true`,"mouse aiming applied");
+      // The existing keyboard trigger, not a referee damage shortcut.
+      for(let i=0;i<5&&(await basicTrace()).hit===0;i++){
+        await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});
+        await delay(180);
+        await command("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});
+        await delay(500);
+      }
+      await wait(basicExpression+'.step===4',"actual projectile hit in practice");
+      assert.ok((await basicTrace()).hit>0);
+      assert.ok(await evaluate('document.querySelector(".rmuc-telemetry")?.innerText.includes("热量")'));
+      await screenshot("basic-practice-hit");
+      await click('button[data-world-command="interact"]');
+      await wait(basicExpression+'.step===5',"actual basic release");
+      assert.deepEqual(await rows(),[],"cannot finish before returning");
+      await click('button[data-world-command="returnControl"]');
+      await wait('document.querySelector("main").dataset.teachingDone==="true"&&document.querySelector("main").dataset.basicCompleted==="true"',"basic progress saved");
+      assert.deepEqual(await rows(),[basicExpected]);
+      await sameWorld();await screenshot("basic-practice-completed");
+      // Preserve the original cross-chapter scene continuity in one session,
+      // including all four published chapters, before starting a new browser.
+      checkpoint("cross-chapter-continuity");
+      await click(".rmuc-textbook-chapter","阵地争夺");
+      await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&!!document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
+      await sameWorld();
+      await click(".rmuc-textbook-chapter","生存与资源");
+      await wait('document.querySelector("main")?.dataset.teachingTopic==="resource-health"',"resource chapter");
+      await sameWorld();
+      assert.deepEqual(await rows(),[basicExpected],"chapter navigation never saves completion");
+      console.log("RMUC CORE BROWSER ACCEPTANCE PASSED");
+      return;
     }
-    checkpoint("basic-demonstration");
-    // Basic lesson playback cannot save completion. Use the real ballistic
-    // demonstration and then independently aim from the learner’s actual stopping position.
-    await click(".rmuc-textbook-chapter","基础操控");
-    await wait('document.querySelector("main").dataset.teachingTopic==="basic-explore"',"basic chapter");
-    assert.equal(await evaluate('document.querySelectorAll(".rmuc-textbook-nav button[data-topic]").length'),8);
-    await click('button[data-topic="basic-fire"]');
-    await click('button[data-world-command="resume"]');
-    const basicExpression='JSON.parse(document.querySelector("canvas").dataset.basicTrace)';
-    const basicTrace=()=>evaluate(basicExpression);
-    await wait('document.querySelector("main").dataset.teachingFinished==="true"',"real ballistic demonstration",120000);
-    const demonstration=await basicTrace();
-    assert.ok(demonstration.hit>0,"real projectile damages target");
-    assert.deepEqual(await rows(),[],"watching is not practice completion");
-    checkpoint("basic-practice");
-    await click('button[data-topic="basic-practice"]');
-    await click('button[data-world-command="basicTry"]');
-    await click('button[data-world-command="robots"]');
-    await click('button[data-world-command="red"]');
-    await click('button[data-world-command="robot-red-2027-sentry-07"]');
-    await wait(`document.querySelector('button[data-world-command="take"]')?.disabled===true`,"automatic sentry cannot be taken in lesson");
-    await click('button[data-world-command="robots"]');
-    await click('button[data-world-command="red"]');
-    await click('button[data-world-command="robot-red-2027-infantry-03"]');
-    await wait(basicExpression+'.step===1',"observed specified infantry");
-    await click('button[data-world-command="take"]');
-    await wait(basicExpression+'.step===2',"actual basic takeover");
-    const deadline=Date.now()+30000;
-    for(let i=0;i<20&&Date.now()<deadline;i++){
-      const before=await basicTrace(),remaining=before.red[0]-before.goal[0];
-      if(Math.abs(remaining)<.2)break;
-      const k=remaining>0?"w":"s",serial=before.lastKey?.serial??0;
-      const down=key(k);await delay(Math.min(240,Math.max(65,Math.abs(remaining)/2.6*1000)));await Promise.all([down,key(k,"keyUp")]);
-      await wait(`(()=>{const q=${basicExpression};return q.lastKey?.serial>${serial}&&!q.lastKey.pressed&&!q.pendingInput.length&&q.speed===0})()`,"released basic drive input");
-    }
-    await wait(basicExpression+'.step===3',"actual target area");
-    const arrived=await basicTrace();
-    assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
-    await screenshot("basic-practice-arrived");
-    const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
-    await wait(`document.elementFromPoint(${rect.x},${rect.y})===document.querySelector("canvas")`,"visible aim canvas");
-    const aim=await evaluate('document.querySelector("canvas").__qaBasicAim');
-    assert.ok(aim&&Number.isFinite(aim.yaw)&&Number.isFinite(aim.pitch),"visible target from actual stopping position");
-    const dx=Math.round((arrived.look.yaw-aim.yaw)/.0035),dy=Math.round((arrived.look.pitch-aim.pitch)/.0035);
-    await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
-    await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",buttons:1,clickCount:1});
-    await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
-    await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
-    await wait(`Math.abs(${basicExpression}.look.pitch-(${aim.pitch}))<.01&&Math.abs(${basicExpression}.look.yaw-(${aim.yaw}))<.01&&document.querySelector("canvas").__qaBasicAim?.settled===true`,"mouse aiming applied");
-    // The existing keyboard trigger, not a referee damage shortcut.
-    for(let i=0;i<5&&(await basicTrace()).hit===0;i++){
-      await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});
-      await delay(180);
-      await command("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});
-      await delay(500);
-    }
-    await wait(basicExpression+'.step===4',"actual projectile hit in practice");
-    assert.ok((await basicTrace()).hit>0);
-    assert.ok(await evaluate('document.querySelector(".rmuc-telemetry")?.innerText.includes("热量")'));
-    await screenshot("basic-practice-hit");
-    await click('button[data-world-command="interact"]');
-    await wait(basicExpression+'.step===5',"actual basic release");
-    assert.deepEqual(await rows(),[],"cannot finish before returning");
-    await click('button[data-world-command="returnControl"]');
-    await wait('document.querySelector("main").dataset.teachingDone==="true"&&document.querySelector("main").dataset.basicCompleted==="true"',"basic progress saved");
-    assert.deepEqual(await rows(),[basicExpected]);
-    await sameWorld();await screenshot("basic-practice-completed");
     checkpoint("territory-initialization");
-    await click(".rmuc-textbook-chapter","阵地争夺");
+    // A fresh browser must read the basic practice's real database progress.
+    assert.deepEqual(await rows(),[basicExpected]);
+    await wait('document.querySelector("main").dataset.basicCompleted==="true"',"basic practice restored before territory");
+    await rememberWorld();
+    await sameWorld();
+    await hit("territory");await click('button[data-chapter="4"]');
     await wait('document.querySelector("main")?.dataset.teachingTopic==="field"&&!!document.querySelector(".rmuc-textbook h1")',"textbook page",15000);
     const topics=["field","activation","benefit","capture","contest","recovery","building","practice"];
     for(const topic of topics){
@@ -404,10 +431,9 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     const disposedTrace=await evaluate('window.__qaCanvas.dataset.simTrace');
     await delay(1000);
     assert.equal(await evaluate('window.__qaCanvas.dataset.simTrace'),disposedTrace,"disposed world cannot keep publishing");
-    await evaluate('history.back();true');await ready();
+    await evaluate('history.back();true');await ready(true);
     assert.equal(await evaluate('document.querySelectorAll("main[data-world-mode] canvas").length===1&&window.__qaCanvas!==document.querySelector("main[data-world-mode] canvas")&&window.__qaRenderer!==document.querySelector("main[data-world-mode] canvas").__qaRenderer&&window.__qaGL.isContextLost()'),true,"reentry creates one new world");
     assert.equal(await evaluate('performance.getEntriesByName("arena:initialize").length'),2);
-    await logLoad();
     await screenshot("05b-world-reentered");
     await logout();
     assert.equal(await login("test-user@tarsgo.test",passwordA),userA);
@@ -421,7 +447,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     assert.equal((await state()).territoryCompleted,"false");assert.equal((await state()).basicCompleted,"false");
     await screenshot("07-world-isolation");
     await logout();
-    console.log("RMUC WORLD BROWSER ACCEPTANCE PASSED");
+    console.log("RMUC TERRITORY BROWSER ACCEPTANCE PASSED");
   }catch(error){
     console.error("RMUC world acceptance failed:",error.message);
     try{console.log("RMUC world failure",await state(),await evaluate('JSON.stringify(document.querySelector("canvas")?.dataset)'));await screenshot("failure");}catch{}
