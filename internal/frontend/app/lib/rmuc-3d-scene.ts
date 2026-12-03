@@ -24,7 +24,6 @@ import { applyArenaSurfaceDetail,createArmorGlow } from "./rmuc-3d-lighting";
 import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
 import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight } from "./rmuc-3d-robots";
-import { installInfantryAppearance, updateInfantryAppearance } from "./rmuc-infantry-appearance";
 import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
 import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
@@ -757,7 +756,6 @@ export function mountArena(
     publish();
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
     if(hidden)hidden.object.visible=false;
-    for(const robot of fieldRobots)updateInfantryAppearance(robot.object);
     armorGlow?.update();updateHealthBars();
     if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic)&&!isBasicTopic(lesson.topic)&&!isResourceTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
     if(basic&&basicVisuals){
@@ -2456,17 +2454,10 @@ export function mountArena(
     mechanism=installMechanisms(field,parts,dartParts,{scene,texture:softGlowTexture()});
     dartVisual=createDartVisual(scene,mechanism);
     matchTerritoryVisuals=createTerritoryMatchVisuals(scene,terrain);
-    exhibit = addRobotPreviews(map, scene, terrain);
-    let installedCadAppearances=0;
-    for(const item of infantryAppearances){
-      if(!item)continue;
-      for(const robot of exhibit.children){
-        const identity=groundIdentity(robot.name);
-        if(identity?.number!==item.number||!(robot instanceof THREE.Group))continue;
-        installInfantryAppearance(robot,item.asset,identity.team);
-        installedCadAppearances++;
-      }
-    }
+    const cadAssets=new Map<string,THREE.Group>();
+    for(const item of infantryAppearances)if(item)cadAssets.set(item.number,item.asset);
+    exhibit = addRobotPreviews(map, scene, terrain,cadAssets);
+    const installedCadAppearances=exhibit.children.filter(robot=>robot.userData.cadAppearance).length;
     renderer.domElement.dataset.cadInfantryInstances=String(installedCadAppearances);
     robots = exhibit.children.map(object => {
       const group = object as THREE.Group;

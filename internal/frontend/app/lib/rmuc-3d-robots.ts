@@ -5,6 +5,7 @@ import type { ArenaTerrain } from "./rmuc-3d-terrain";
 import { robotSeasons } from "../data/robot-seasons.ts";
 import { GROUND_ROSTER, type GroundIdentity } from "./rmuc-3d-identity.ts";
 import { ballisticAim } from "./rmuc-3d-projectiles.ts";
+import { createCadInfantry } from "./rmuc-infantry-appearance.ts";
 
 // The 2026 photographs are appearance references, not 2027 robot CAD.
 // These are exhibition placements, NOT official competition spawn points.
@@ -497,7 +498,7 @@ function numberPlates(robot: THREE.Group, number: string) {
   }
 }
 
-export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain: ArenaTerrain) {
+export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain: ArenaTerrain, cadAssets:ReadonlyMap<string,THREE.Group>=new Map()) {
   const exhibit = new THREE.Group();
   exhibit.name = "tarsgo-2026-appearance-previews";
   const official = new Map(robotSeasons.find((season) => season.season === 2026)?.robots.map((robot) => [robot.id, robot]));
@@ -508,7 +509,8 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
   for (const entry of ROBOT_PLACEMENTS) {
     const photo = official.get(entry.id);
     if (!photo) throw new Error(`Missing TARS-Go 2026 reference photo: ${entry.id}`);
-    const robot = createRobotPreview(entry.kind);
+    const cad=entry.identity&&cadAssets.get(entry.identity.number);
+    const robot = cad ? createCadInfantry(cad,entry.team) : createRobotPreview(entry.kind);
     robot.name = entry.instanceId;
     // The 2026 hero is only a visual proxy. 2027 S68 requires a
     // 600mm stowed envelope (excluding launcher); use a ~600mm horizontal
@@ -522,7 +524,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     });
     const bounds = new THREE.Box3().setFromObject(robot);
     const size = bounds.getSize(new THREE.Vector3());
-    const radius = Math.hypot(size.x, size.z) / 2;
+    const radius = robot.userData.cadAppearance ? Math.hypot(robot.userData.width,robot.userData.depth)/2 : Math.hypot(size.x, size.z) / 2;
     robot.userData = { ...robot.userData, sourcePhoto: photo.image.medium,
       name: entry.identity?entry.identity.number+"号"+({heavy:"重装机器人",infantry:"步兵机器人",sentry:"哨兵机器人"}[entry.identity.kind]):photo.name, assetId:entry.id, identity:entry.identity, prototype: true, radius, team: entry.team, area: entry.area,
       eyeHeight:(robot.userData.eyeHeight??1)*scale,wheelRadius:(robot.userData.wheelRadius??.12)*scale,
@@ -531,7 +533,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     if (!Number.isFinite(ground)) throw new Error("Robot placement outside CAD ground");
     robot.position.set(entry.x, ground - Math.min(0, bounds.min.y), entry.z);
     robot.rotation.y = entry.team === "red" ? Math.PI / 2 : -Math.PI / 2;
-    numberPlates(robot, entry.identity?.number??photo.number);
+    if(!robot.userData.cadAppearance)numberPlates(robot, entry.identity?.number??photo.number);
     exhibit.add(robot);
   }
   blueLed.dispose();

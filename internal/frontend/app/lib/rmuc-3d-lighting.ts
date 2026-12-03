@@ -35,7 +35,7 @@ export function createArmorGlow(scene:THREE.Scene,robots:THREE.Object3D[]){
   for(const robot of robots){
     const team=robot.userData.team as "red"|"blue",center=robot.getWorldPosition(new THREE.Vector3());
     robot.traverse(source=>{
-      if(!(source instanceof THREE.Mesh)||!source.userData.armorLed||source.userData.legacyAppearanceLightSuppressed)return;
+      if(!(source instanceof THREE.Mesh)||!source.userData.armorLed)return;
       source.geometry.computeBoundingBox();
       // The detector mesh batches four separate strips. Preserve their original
       // bounds from the existing batching step rather than drawing over its union.

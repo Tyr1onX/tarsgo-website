@@ -54,7 +54,7 @@ test("previews use actual team photography and do not replace 2027 official fiel
   const source = await readFile(new URL("./rmuc-3d-scene.ts", import.meta.url), "utf8");
   assert.match(source, /const assets=\[CAD_MODELS\.rmucField,MECHANISM_ASSET,CORE_ASSET,DART_ASSET\]/);
   assert.doesNotMatch(source, /resolveCadModel|retainCadSourceNodes/);
-  assert.match(source, /addRobotPreviews\(map, scene, terrain\)/);
+  assert.match(source, /addRobotPreviews\(map, scene, terrain,cadAssets\)/);
   assert.doesNotMatch(source, /\.show\(model\)|CAD_VIEWER_CATALOG/);
 });
 
