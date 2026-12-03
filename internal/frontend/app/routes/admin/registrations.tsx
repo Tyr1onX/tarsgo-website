@@ -667,7 +667,7 @@ export default function Registrations() {
         </div>
       </form> : null}
 
-      {isRoundVisible ? <section className="admin-panel overflow-hidden">
+      {isRoundVisible ? <section className="admin-panel admin-panel--flush overflow-hidden">
         <div className="overflow-x-auto">
           <table className="admin-table admin-table--registrations">
             <thead>

@@ -32,7 +32,7 @@ function ReviewSkeleton({ withSelector = false }: { withSelector?: boolean }) {
       <div className="flex flex-wrap gap-4">
         <div className={bar + " h-4 w-32"} /><div className={bar + " h-4 w-36"} />
       </div>
-      <div className="admin-panel space-y-5 p-4 sm:p-5">
+      <div className="admin-panel space-y-5">
         <div className="grid grid-cols-3 gap-2">
           {[0, 1, 2].map((key) => <div key={key} className="space-y-3 rounded-xl border border-[var(--admin-border-subtle)] p-3">
             <div className={bar + " h-4 w-3/4"} /><div className={bar + " h-7 w-12"} />
@@ -235,7 +235,7 @@ export function AssignmentReview({ groupId }: { groupId: number }) {
           <span>截止 {formatAssignmentDate(assignment.dueAt)}</span>
           <span>{assignment.isGroupWide ? "全组实时接收" : "指定成员"} · 接收 {assignment.targetCount} 人</span>
         </div>
-        <section className="admin-panel divide-y divide-[var(--admin-border-subtle)] p-4 sm:p-5" aria-label="成员提交情况">
+        <section className="admin-panel divide-y divide-[var(--admin-border-subtle)]" aria-label="成员提交情况">
           {detail && detail.members.length > 0 ? <div className="grid grid-cols-3 gap-2 pb-4" role="group" aria-label="成员进度筛选">
             {([
               { value: "toSubmit", label: "待提交（含返修）", count: toSubmit.length },

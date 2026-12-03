@@ -301,6 +301,15 @@ test("migration 25 only adds nullable idempotency metadata to existing assignmen
   assert.doesNotMatch(migration25, /UPDATE\s+assignments|DELETE\s+FROM\s+assignments|DROP\s+TABLE/i);
 });
 
+test("supplementing assignment recipients uses the shared drawer without changing recipient scope", () => {
+  assert.match(assignmentManagement, /<ModalShell placement="right" title="补充成员" description=\{recipientAssignment\.title\} closeDisabled=\{saving\}/);
+  assert.match(assignmentManagement, /data-modal-initial-focus=\{drawer \? "" : undefined\}/);
+  assert.match(assignmentManagement, /disabled=\{saving \|\| extraMembers === null \|\| appendIds\.length === 0\}/);
+  assert.match(assignmentManagement, /!member\.formerMember && !assigned\.has\(member\.userId\)/);
+  assert.match(assignmentManagement, /await assignmentClient\.addRecipients\(recipientAssignment\.id, appendIds\)/);
+  assert.doesNotMatch(assignmentManagement, /recipientHeading/);
+});
+
 test("assignment management lists current work before opening the editor", () => {
   assert.match(assignmentManagement, /const \[composerOpen, setComposerOpen\] = useState\(false\)/);
   assert.match(assignmentManagement, /resetDraft\(nextGroupID\); setSearchParams\(nextGroupID \? \{ view, groupId: String\(nextGroupID\) \} : \{ view \}, \{ replace: true \}\); \}\}/);
