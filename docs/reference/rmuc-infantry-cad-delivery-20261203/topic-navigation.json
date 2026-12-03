@@ -1,0 +1,242 @@
+[
+  {
+    "id": "intro-lineup",
+    "title": "1.1.1 机器人阵容与编号",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "intro-field",
+    "title": "1.1.2 比赛场地与主要机构",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "intro-flow",
+    "title": "1.2.1 准备、倒计时与正式比赛",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "intro-outcome",
+    "title": "1.2.2 胜负判定与结算优先级",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-explore",
+    "title": "2.1.1 自由探索与飞行视角",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-views",
+    "title": "2.1.2 全局视角与机器人视角",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-take",
+    "title": "2.2.1 选择机器人与接管权限",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-drive",
+    "title": "2.2.2 底盘移动与方向控制",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-aim",
+    "title": "2.2.3 云台转向与瞄准",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-fire",
+    "title": "2.3.1 发射与命中",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-hud",
+    "title": "2.3.2 读懂比赛界面",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "basic-practice",
+    "title": "2.4.1 独立完成基础操控",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-health",
+    "title": "3.1.1 生命值、伤害与战亡",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-supply",
+    "title": "3.1.2 补给区与生命值恢复",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-revive",
+    "title": "3.1.3 战亡、复活与复活增益",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-coins",
+    "title": "3.2.1 金币获取与资源分配",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-ammo",
+    "title": "3.2.2 允许发弹量与兑换机制",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-heat",
+    "title": "3.3.1 枪口热量与冷却",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-power",
+    "title": "3.3.2 底盘功率与缓冲能量",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-xp",
+    "title": "3.4.1 经验获取与等级提升",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-performance",
+    "title": "3.4.2 性能选择与成长上限",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "resource-practice",
+    "title": "3.5.1 独立完成战斗资源循环",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "field",
+    "title": "4.1.1 前哨站与中央高地",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "activation",
+    "title": "4.1.2 有效激活与失效延迟",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "benefit",
+    "title": "4.1.3 增益效果与控制资格",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "capture",
+    "title": "4.2.1 取得临时控制",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "contest",
+    "title": "4.2.2 双方争夺、暂停与回退",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "recovery",
+    "title": "4.2.3 恢复完全控制",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "building",
+    "title": "4.3.1 前哨站击毁与重建",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  },
+  {
+    "id": "practice",
+    "title": "4.3.2 自主完成占领与恢复",
+    "same": true,
+    "init": 1,
+    "count": "4",
+    "article": true
+  }
+]

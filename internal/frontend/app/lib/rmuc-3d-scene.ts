@@ -24,6 +24,8 @@ import { applyArenaSurfaceDetail,createArmorGlow } from "./rmuc-3d-lighting";
 import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
 import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight } from "./rmuc-3d-robots";
+import { installInfantryAppearance, updateInfantryAppearance } from "./rmuc-infantry-appearance";
+import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
 import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
@@ -755,6 +757,7 @@ export function mountArena(
     publish();
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
     if(hidden)hidden.object.visible=false;
+    for(const robot of fieldRobots)updateInfantryAppearance(robot.object);
     armorGlow?.update();updateHealthBars();
     if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic)&&!isBasicTopic(lesson.topic)&&!isResourceTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
     if(basic&&basicVisuals){
@@ -827,7 +830,11 @@ export function mountArena(
 
   function beginMatch(){
     if(!match||match.phase!=="ready")return;
-    stopSimulation();simClock.reset();startMatch(match);resumeSimulation();
+    stopSimulation();simClock.reset();startMatch(match);
+    // Lessons can begin partway through a match. Keep fixed ticks aligned with
+    // elapsed match time before the first step, rather than paying fake catch-up.
+    simClock.tick=Math.round(match.elapsed*1000/SIM_STEP_MS);
+    resumeSimulation();
     if(canDirect())enableDirector();publish();invalidate();
   }
   function start(){
@@ -912,7 +919,7 @@ export function mountArena(
         if(basic&&match?.phase==="ready"){beginMatch();basic.since=match.elapsed;}
         if(isIntroTopic(lesson.topic)&&match?.phase==="ready"){
           if(lesson.topic==="intro-flow")start();
-          else{beginMatch();if(lesson.topic==="intro-outcome")simClock.tick=Math.round(match.elapsed*1000/SIM_STEP_MS);}
+          else beginMatch();
         }
         publish();invalidate();return;
       }
@@ -2390,9 +2397,18 @@ export function mountArena(
   }
   void (async () => {
     const assets=[CAD_MODELS.rmucField,MECHANISM_ASSET,CORE_ASSET,DART_ASSET];
-    for(const item of assets)assetProgress.set(item.url,{phase:"download",received:0,total:item.bytes});
+    for(const item of [...assets,...INFANTRY_APPEARANCE_ASSETS])assetProgress.set(item.url,{phase:"download",received:0,total:item.bytes});
     reportAssets(true);
-    const [field,parts,coreParts,dartParts]=await Promise.all(assets.map(loadAsset));
+    const infantry=Promise.all(INFANTRY_APPEARANCE_ASSETS.map(async item=>{
+      try{return {number:item.number,asset:await loadAsset(item)};}
+      catch(error){
+        if(abort.signal.aborted)throw error;
+        assetProgress.delete(item.url);reportAssets(true);
+        console.warn("Unable to load CAD appearance; using training preview",item.number,error);
+        return null;
+      }
+    }));
+    const [[field,parts,coreParts,dartParts],infantryAppearances]=await Promise.all([Promise.all(assets.map(loadAsset)),infantry]);
     if(disposed)return;
     onProgress({phase:"terrain"});await yieldForPaint();abort.signal.throwIfAborted();
     let phaseStarted=performance.now();
@@ -2441,6 +2457,17 @@ export function mountArena(
     dartVisual=createDartVisual(scene,mechanism);
     matchTerritoryVisuals=createTerritoryMatchVisuals(scene,terrain);
     exhibit = addRobotPreviews(map, scene, terrain);
+    let installedCadAppearances=0;
+    for(const item of infantryAppearances){
+      if(!item)continue;
+      for(const robot of exhibit.children){
+        const identity=groundIdentity(robot.name);
+        if(identity?.number!==item.number||!(robot instanceof THREE.Group))continue;
+        installInfantryAppearance(robot,item.asset,identity.team);
+        installedCadAppearances++;
+      }
+    }
+    renderer.domElement.dataset.cadInfantryInstances=String(installedCadAppearances);
     robots = exhibit.children.map(object => {
       const group = object as THREE.Group;
       return { object: group, position: group.position, radius: group.userData.radius,

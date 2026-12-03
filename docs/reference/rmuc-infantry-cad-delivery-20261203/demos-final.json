@@ -1,0 +1,138 @@
+[
+  {
+    "chapter": 1,
+    "id": "intro-lineup",
+    "pass": true
+  },
+  {
+    "chapter": 1,
+    "id": "intro-field",
+    "pass": true
+  },
+  {
+    "chapter": 1,
+    "id": "intro-flow",
+    "pass": true
+  },
+  {
+    "chapter": 1,
+    "id": "intro-outcome",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-explore",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-views",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-take",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-drive",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-aim",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-fire",
+    "pass": true
+  },
+  {
+    "chapter": 2,
+    "id": "basic-hud",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-health",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-supply",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-revive",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-coins",
+    "pass": false,
+    "error": "Error: page.waitForSelector timed out after 65000ms: main[data-teaching-finished=\"true\"]"
+  },
+  {
+    "chapter": 3,
+    "id": "resource-ammo",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-heat",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-power",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-xp",
+    "pass": true
+  },
+  {
+    "chapter": 3,
+    "id": "resource-performance",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "field",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "activation",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "benefit",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "capture",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "contest",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "recovery",
+    "pass": true
+  },
+  {
+    "chapter": 4,
+    "id": "building",
+    "pass": true
+  }
+]

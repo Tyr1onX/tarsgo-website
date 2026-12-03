@@ -1,0 +1,159 @@
+{
+  "game": {
+    "states": [
+      {
+        "trace": {
+          "elapsed": 0,
+          "phase": "ready",
+          "winner": null,
+          "debt": 0,
+          "batches": 0,
+          "frames": 553,
+          "frameMs": 2.899999976158142,
+          "paused": false,
+          "hidden": false,
+          "queued": false,
+          "experiment": false
+        },
+        "ls": {
+          "red-2027-infantry-03": 0.65,
+          "red-2027-infantry-04": 0.65,
+          "blue-2027-infantry-03": 0.65,
+          "blue-2027-infantry-04": 0.65
+        }
+      },
+      {
+        "trace": {
+          "elapsed": 0,
+          "phase": "running",
+          "winner": null,
+          "debt": 0,
+          "batches": 0,
+          "frames": 734,
+          "frameMs": 2.899999976158142,
+          "paused": false,
+          "hidden": false,
+          "queued": true,
+          "experiment": false
+        },
+        "ls": {
+          "red-2027-infantry-03": 0.65,
+          "red-2027-infantry-04": 0.65,
+          "blue-2027-infantry-03": 0.65,
+          "blue-2027-infantry-04": 0.65
+        }
+      },
+      {
+        "trace": {
+          "elapsed": 33.45,
+          "phase": "running",
+          "winner": null,
+          "debt": 2.099999964237213,
+          "batches": 1337,
+          "frames": 2068,
+          "frameMs": 2.5,
+          "paused": false,
+          "hidden": false,
+          "queued": true,
+          "experiment": false
+        },
+        "ls": {
+          "red-2027-infantry-03": 0,
+          "red-2027-infantry-04": 0.65,
+          "blue-2027-infantry-03": 0.65,
+          "blue-2027-infantry-04": 0.65
+        }
+      },
+      {
+        "trace": {
+          "elapsed": 36.8,
+          "phase": "running",
+          "winner": null,
+          "debt": 1.5,
+          "batches": 1471,
+          "frames": 2202,
+          "frameMs": 2.599999964237213,
+          "paused": false,
+          "hidden": false,
+          "queued": true,
+          "experiment": false
+        },
+        "ls": {
+          "red-2027-infantry-03": 0,
+          "red-2027-infantry-04": 0.65,
+          "blue-2027-infantry-03": 0,
+          "blue-2027-infantry-04": 0.65
+        }
+      },
+      {
+        "trace": {
+          "elapsed": 46.7,
+          "phase": "running",
+          "winner": null,
+          "debt": 1.5,
+          "batches": 1867,
+          "frames": 2598,
+          "frameMs": 2.600000023841858,
+          "paused": false,
+          "hidden": false,
+          "queued": true,
+          "experiment": false
+        },
+        "ls": {
+          "red-2027-infantry-03": 0.65,
+          "red-2027-infantry-04": 0.65,
+          "blue-2027-infantry-03": 0,
+          "blue-2027-infantry-04": 0.65
+        }
+      },
+      {
+        "trace": {
+          "elapsed": 51.975,
+          "phase": "running",
+          "winner": null,
+          "debt": 7,
+          "batches": 2077,
+          "frames": 2807,
+          "frameMs": 2.600000023841858,
+          "paused": false,
+          "hidden": false,
+          "queued": true,
+          "experiment": false
+        },
+        "ls": {
+          "red-2027-infantry-03": 0.65,
+          "red-2027-infantry-04": 0.65,
+          "blue-2027-infantry-03": 0.65,
+          "blue-2027-infantry-04": 0.65
+        }
+      }
+    ],
+    "ever": {
+      "red-2027-infantry-03": true,
+      "blue-2027-infantry-03": true
+    },
+    "since": {
+      "red-2027-infantry-03": 33.45,
+      "blue-2027-infantry-03": 36.8
+    },
+    "events": [
+      {
+        "type": "robot-revived",
+        "team": "red",
+        "robot": "red-2027-infantry-03",
+        "hp": 30,
+        "at": 46.7,
+        "visibility": "all"
+      },
+      {
+        "type": "robot-revived",
+        "team": "blue",
+        "robot": "blue-2027-infantry-03",
+        "hp": 30,
+        "at": 51.975,
+        "visibility": "all"
+      }
+    ]
+  },
+  "timedOut": false
+}

@@ -56,8 +56,10 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot}){
   async function sameWorld(){
     assert.equal(await evaluate('window.__qaRenderer&&window.__qaRenderer===document.querySelector("canvas").__qaRenderer&&window.__qaCanvas===document.querySelector("canvas")&&window.__qaGL===document.querySelector("canvas").getContext("webgl2")&&document.querySelectorAll("canvas").length===1'),true);
     assert.equal(await evaluate('performance.getEntriesByName("arena:initialize").length'),1);
-    assert.equal(await evaluate('performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:parse:")).length'),4);
-    assert.equal(await evaluate('performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).length'),4);
+    assert.equal(await evaluate('performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:parse:")).length'),6);
+    assert.equal(await evaluate('performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).length'),6);
+    assert.equal(await evaluate('document.querySelector("canvas").dataset.cadInfantryInstances'),"4");
+    for(const id of ["03","04"])assert.equal(await evaluate('performance.getEntriesByType("measure").filter(e=>e.name.startsWith("arena:parse:infantry-'+id+'-")).length'),1);
   }
   const account=()=>evaluate('fetch("/api/me",{cache:"no-store"}).then(async r=>({status:r.status,user:r.ok?(await r.json()).data?.user:null}))');
   const read=()=>evaluate(`fetch(${JSON.stringify(endpoint)},{cache:"no-store"}).then(async r=>({status:r.status,rows:r.ok?(await r.json()).data:null}))`);

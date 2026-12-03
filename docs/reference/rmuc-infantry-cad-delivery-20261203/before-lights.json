@@ -1,0 +1,172 @@
+{
+  "entry": {
+    "xy": [
+      688.5,
+      291.85229858155094
+    ],
+    "cad": "4",
+    "loaded": [
+      "arena:parse:infantry-03-c027992b.glb.gz",
+      "arena:parse:infantry-04-c81a187d.glb.gz"
+    ]
+  },
+  "evidence": [
+    {
+      "hp": null,
+      "enemy": null,
+      "rows": [
+        {
+          "id": "red-2027-infantry-03",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.9,
+              "hex": "ff232a"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.65,
+              "hex": "ff4147"
+            }
+          ]
+        },
+        {
+          "id": "red-2027-infantry-04",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.9,
+              "hex": "ff232a"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.65,
+              "hex": "ff4147"
+            }
+          ]
+        },
+        {
+          "id": "blue-2027-infantry-03",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.9,
+              "hex": "236aff"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.65,
+              "hex": "236aff"
+            }
+          ]
+        },
+        {
+          "id": "blue-2027-infantry-04",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.9,
+              "hex": "236aff"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.65,
+              "hex": "236aff"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "resource-health",
+      "hp": 0,
+      "enemy": 200,
+      "rows": [
+        {
+          "id": "red-2027-infantry-03",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0,
+              "hex": "242830"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.65,
+              "hex": "ff4147"
+            }
+          ]
+        },
+        {
+          "id": "red-2027-infantry-04",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.315,
+              "hex": "ab5c60"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.22749999999999998,
+              "hex": "ab6165"
+            }
+          ]
+        },
+        {
+          "id": "blue-2027-infantry-03",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.9,
+              "hex": "236aff"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.65,
+              "hex": "236aff"
+            }
+          ]
+        },
+        {
+          "id": "blue-2027-infantry-04",
+          "visible": true,
+          "lights": [
+            {
+              "cad": false,
+              "visible": false,
+              "glow": 0.315,
+              "hex": "566baf"
+            },
+            {
+              "cad": true,
+              "visible": true,
+              "glow": 0.22749999999999998,
+              "hex": "566baf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

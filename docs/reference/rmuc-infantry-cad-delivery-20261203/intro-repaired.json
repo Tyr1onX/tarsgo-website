@@ -1,0 +1,50 @@
+{
+  "seeded": {
+    "elapsed": 418,
+    "phase": "ready",
+    "winner": null,
+    "debt": 0,
+    "batches": 0,
+    "frames": 470,
+    "frameMs": 3.899999976158142,
+    "paused": true,
+    "hidden": false,
+    "queued": false,
+    "experiment": false
+  },
+  "outcome": {
+    "sim": {
+      "elapsed": 420,
+      "phase": "finished",
+      "winner": "red",
+      "debt": 0,
+      "batches": 80,
+      "frames": 550,
+      "frameMs": 3.300000011920929,
+      "paused": true,
+      "hidden": false,
+      "queued": false,
+      "experiment": false
+    },
+    "d": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "basicCompleted": "false",
+      "resourceCompleted": "false",
+      "worldView": "all",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "0",
+      "worldOutpost": "1000",
+      "teachingTopic": "intro-outcome",
+      "teachingFinished": "true",
+      "teachingStep": "0",
+      "teachingDone": "false",
+      "teachingPaused": "true"
+    }
+  }
+}

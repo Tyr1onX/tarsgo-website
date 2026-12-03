@@ -1,0 +1,28 @@
+{
+  "source": "04.xbf",
+  "source_bytes": 71223522,
+  "source_sha256": "da8ee18d5d158af08cee185119aad8b97252e8a647c86ab39c953eb306260077",
+  "glb_bytes": 405104,
+  "glb_sha256": "88edd91d2314e2fca75bd67f9a9f6d27aa279c97f8921ee5d8ca32b283f2ee45",
+  "triangles": 11177,
+  "by_primitive": {
+    "base-repair-light": 3104,
+    "upper-repair-panel": 8073
+  },
+  "selected_instances": 2,
+  "unique_tessellations": 2,
+  "extents_m": [
+    0.08572647637051077,
+    0.02130000000000007,
+    0.08597324958664897
+  ],
+  "source_origin_mm": [
+    6.9406625300416636e-06,
+    -112.02591241235675,
+    -5.400124791776761e-13
+  ],
+  "tessellation_seconds": 0.1544287910219282,
+  "deflection_mm": 1,
+  "angle_rad": 0.44,
+  "filtered_faces": {}
+}
