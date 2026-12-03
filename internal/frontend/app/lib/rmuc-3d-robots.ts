@@ -561,13 +561,4 @@ export function bindLauncherModule(robot:THREE.Object3D,bench:THREE.Object3D,pad
   }};
 }
 
-// The existing LED meshes share one material per robot; no additional
-// detector geometry, point lights or post-processing.
-export function setArmorLight(robot:THREE.Object3D,active:boolean){
-  robot.traverse(object=>{
-    if(object instanceof THREE.Mesh&&object.userData.armorLed&&object.material instanceof THREE.MeshStandardMaterial){
-      object.material.emissiveIntensity=active?.9:0;
-      object.material.color.setHex(active?(robot.userData.team==="blue"?0x236aff:0xff232a):0x242830);
-    }
-  });
-}
+export { setRobotAppearanceLight as setArmorLight } from "./rmuc-infantry-appearance.ts";

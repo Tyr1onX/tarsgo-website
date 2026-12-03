@@ -1,0 +1,79 @@
+{
+  "trace": {
+    "red": [
+      5.407495389260521,
+      0.3560459553297991,
+      5.5
+    ],
+    "blue": [
+      3.2,
+      0.15597740690811038,
+      5.5
+    ],
+    "start": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 0,
+      "pitch": -0.19
+    },
+    "camera": [
+      0,
+      1.6900000000000002,
+      11.601565455
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 6,
+    "manual": true,
+    "hit": 24,
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "speed": 0,
+    "elapsed": 14.175,
+    "view": "first"
+  },
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "406",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-practice",
+    "teachingFinished": "true",
+    "teachingStep": "6",
+    "teachingDone": "true",
+    "teachingPaused": "true"
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "doc": 390,
+    "coarse": true,
+    "identity": true,
+    "init": 1
+  },
+  "score": "红方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800\n比赛剩余时间\n06:46\n已暂停\n蓝方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800",
+  "robot": null
+}

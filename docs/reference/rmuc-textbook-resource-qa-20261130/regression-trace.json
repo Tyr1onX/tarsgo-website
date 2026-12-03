@@ -1,0 +1,32 @@
+[
+  {
+    "topic": "building",
+    "finished": "true",
+    "same": true,
+    "init": 1,
+    "count": 1
+  },
+  {
+    "topic": "resource-performance",
+    "finished": "true",
+    "same": true,
+    "init": 1,
+    "count": 1,
+    "status": "演示结束"
+  },
+  {
+    "topic": "intro-outcome",
+    "finished": "true",
+    "same": true,
+    "init": 1,
+    "count": 1
+  },
+  {
+    "topic": "basic-fire",
+    "finished": "true",
+    "same": true,
+    "init": 1,
+    "count": 1,
+    "status": "演示结束"
+  }
+]

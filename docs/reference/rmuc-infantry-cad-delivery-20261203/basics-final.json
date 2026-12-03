@@ -1,0 +1,196 @@
+{
+  "initial": {
+    "red": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "blue": [
+      3.2,
+      0.15597740690811038,
+      5.5
+    ],
+    "start": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 1.5707963267948966,
+      "pitch": 0
+    },
+    "camera": [
+      7.029999999999999,
+      1.136046001219987,
+      5.62
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 2,
+    "manual": true,
+    "hit": 0,
+    "selected": "red-2027-infantry-03",
+    "driving": "red-2027-infantry-03",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "lastKey": {
+      "serial": 12,
+      "key": "KeyS",
+      "pressed": false,
+      "at": 220670.09999996424,
+      "received": 220672,
+      "appliedTick": 269
+    },
+    "speed": 0,
+    "elapsed": 0.15,
+    "view": "first"
+  },
+  "arrived": {
+    "red": [
+      5.699999999999993,
+      0.3560459587682724,
+      5.5
+    ],
+    "blue": [
+      3.2,
+      0.15597740690811038,
+      5.5
+    ],
+    "start": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 1.5707963267948966,
+      "pitch": 0
+    },
+    "camera": [
+      5.229999999999992,
+      1.1360459587682725,
+      5.62
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 3,
+    "manual": true,
+    "hit": 0,
+    "selected": "red-2027-infantry-03",
+    "driving": "red-2027-infantry-03",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "lastKey": {
+      "serial": 34,
+      "key": "KeyW",
+      "pressed": false,
+      "at": 277176.1999999881,
+      "received": 277176.3000000119,
+      "appliedTick": 134
+    },
+    "speed": 0,
+    "elapsed": 3.45,
+    "view": "first"
+  },
+  "hit": {
+    "red": [
+      5.699999999999993,
+      0.3560459587682724,
+      5.5
+    ],
+    "blue": [
+      3.2,
+      0.15597740690811038,
+      5.5
+    ],
+    "start": [
+      7.5,
+      0.35604600121998686,
+      5.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 1.5147963267948965,
+      "pitch": -0.2905
+    },
+    "camera": [
+      5.237407011857735,
+      1.0443879391591202,
+      5.594256085251854
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 4,
+    "manual": true,
+    "hit": 24,
+    "selected": "red-2027-infantry-03",
+    "driving": "red-2027-infantry-03",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "lastKey": {
+      "serial": 35,
+      "key": "Space",
+      "pressed": false,
+      "at": 277614.8000000119,
+      "received": 277615.39999997616,
+      "appliedTick": 152
+    },
+    "speed": 0,
+    "elapsed": 4.275,
+    "view": "first"
+  },
+  "end": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "resourceCompleted": "false",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "416",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-practice",
+    "teachingFinished": "true",
+    "teachingStep": "6",
+    "teachingDone": "true",
+    "teachingPaused": "true"
+  }
+}

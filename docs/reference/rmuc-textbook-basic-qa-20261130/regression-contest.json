@@ -1,0 +1,90 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "detail",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "18",
+    "worldContested": "true",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "418",
+    "worldOutpost": "1000",
+    "teachingTopic": "contest",
+    "teachingFinished": "false",
+    "teachingStep": "3",
+    "teachingDone": "false",
+    "teachingPaused": "true",
+    "teachingCaptured": "false"
+  },
+  "trace": {
+    "elapsed": 2.55,
+    "debt": 3.199999988079071,
+    "step": 3,
+    "red": {
+      "p": [
+        -3.094259748514524,
+        0.5581024722741927,
+        1.6138581929876694
+      ],
+      "zones": [
+        "blue-central"
+      ],
+      "yaw": 0.39269908169872064,
+      "hp": 200,
+      "goal": [
+        -3.1,
+        0.5581024722741927,
+        1.6
+      ],
+      "speed": 0
+    },
+    "blue": {
+      "p": [
+        -2.235,
+        0.49525629966678897,
+        4
+      ],
+      "zones": [
+        "blue-outpost"
+      ],
+      "yaw": 1.5707963267948966,
+      "hp": 200,
+      "goal": [
+        -2.25,
+        0.49525629966678897,
+        4
+      ],
+      "speed": 0
+    },
+    "redGoal": [
+      -3.1,
+      0.5581024722741927,
+      1.6
+    ],
+    "redStart": [
+      -2.4877065082158563,
+      0.5188236302025855,
+      3.078207252018059
+    ],
+    "look": {
+      "yaw": 0,
+      "pitch": -0.19
+    },
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "moveOwner": null,
+    "paused": true,
+    "keys": [],
+    "pendingInput": [],
+    "power": 60
+  },
+  "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n红方、蓝方\n争夺暂停\n1.8 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP",
+  "identity": true,
+  "count": 1,
+  "init": 1
+}

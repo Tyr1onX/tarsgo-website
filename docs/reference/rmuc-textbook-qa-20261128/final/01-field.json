@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.1.1 前哨站与中央高地",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 认识前哨阵地",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "前哨阵地是一个逻辑控制单位，不是一座建筑。每方各有一处前哨阵地，由前哨站增益点和同侧中央高地增益点组成。两处地理位置分离，却共享同一套控制状态。开局红蓝双方分别完全控制自己的前哨阵地。"
+      },
+      {
+        "title": "触发条件",
+        "text": "双方地面机器人可激活前哨站增益点；重装、步兵、哨兵可以激活中央高地增益点。是否有效以裁判检测为准。"
+      },
+      {
+        "title": "实际效果",
+        "text": "在同一阵地的任意一个增益点发生有效激活，都可能参与该阵地的控制转换。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "前哨站建筑、前哨站增益点、前哨阵地并不是同一对象。无需同时踩住两处增益点才能占领。"
+      },
+      {
+        "title": "观察重点",
+        "text": "识别场地中两处蓝色边界及前哨站实体，观察两个步兵分别到达不同的增益点。"
+      },
+      {
+        "title": "操作方法",
+        "text": "点击播放。观察红方进入中央高地、蓝方进入前哨站区域；对照下方有效激活与阵地状态。可暂停辨认位置。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "3",
+      "worldContested": "true",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "417",
+      "worldOutpost": "1000",
+      "teachingTopic": "field",
+      "teachingFinished": "true",
+      "teachingStep": "2",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n红方、蓝方\n争夺暂停\n0.3 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP"
+  }
+}

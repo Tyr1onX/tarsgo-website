@@ -1,0 +1,38 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "all",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "420",
+    "worldOutpost": "1000",
+    "teachingTopic": "intro-flow",
+    "teachingFinished": "false",
+    "teachingStep": "0",
+    "teachingDone": "false",
+    "teachingPaused": "false"
+  },
+  "sim": {
+    "elapsed": 0,
+    "phase": "ready",
+    "winner": null,
+    "debt": 0,
+    "batches": 0,
+    "frames": 2395,
+    "frameMs": 4.199999988079071,
+    "paused": false,
+    "hidden": false,
+    "queued": false,
+    "experiment": false
+  },
+  "metrics": "比赛阶段\n虚拟倒计时 2 秒\n比赛剩余时间\n7:00",
+  "identity": true,
+  "count": 1,
+  "init": 1
+}

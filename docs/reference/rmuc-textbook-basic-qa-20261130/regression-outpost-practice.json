@@ -1,0 +1,167 @@
+{
+  "captured": {
+    "main": {
+      "touchControls": "true",
+      "territoryCompleted": "false",
+      "basicCompleted": "false",
+      "worldView": "first",
+      "worldMode": "teaching",
+      "worldDriving": "true",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "red",
+      "worldFull": "false",
+      "worldSeconds": "415",
+      "worldOutpost": "1000",
+      "teachingTopic": "practice",
+      "teachingFinished": "false",
+      "teachingStep": "10",
+      "teachingDone": "false",
+      "teachingPaused": "false",
+      "teachingCaptured": "true"
+    },
+    "trace": {
+      "elapsed": 5.7,
+      "debt": 2.700000047683716,
+      "step": 10,
+      "red": {
+        "p": [
+          -3.0033724333278142,
+          0.5528652882641194,
+          1.8332795819591
+        ],
+        "zones": [
+          "blue-central"
+        ],
+        "yaw": 0.3926990816987242,
+        "hp": 200,
+        "speed": 0
+      },
+      "blue": {
+        "p": [
+          -0.6499999999999999,
+          0.49525629298590307,
+          4
+        ],
+        "zones": [],
+        "yaw": 1.5707963267948966,
+        "hp": 200,
+        "speed": 0
+      },
+      "redGoal": [
+        -3.1,
+        0.5581024722741927,
+        1.6
+      ],
+      "redStart": [
+        -2.4877065082158563,
+        0.5188236302025855,
+        3.078207252018059
+      ],
+      "look": {
+        "yaw": 0.3926990816987243,
+        "pitch": 0
+      },
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "moveOwner": null,
+      "paused": false,
+      "keys": [],
+      "pendingInput": [],
+      "lastKey": {
+        "serial": 8,
+        "key": "KeyW",
+        "pressed": false,
+        "at": 449188.1999999881,
+        "received": 449188.5,
+        "appliedTick": 60
+      },
+      "power": 60
+    },
+    "identity": true,
+    "init": 1
+  },
+  "end": {
+    "main": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "basicCompleted": "false",
+      "worldView": "first",
+      "worldMode": "teaching",
+      "worldDriving": "true",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "407",
+      "worldOutpost": "1000",
+      "teachingTopic": "practice",
+      "teachingFinished": "true",
+      "teachingStep": "10",
+      "teachingDone": "true",
+      "teachingPaused": "true",
+      "teachingCaptured": "true"
+    },
+    "trace": {
+      "elapsed": 13.3,
+      "debt": 0,
+      "step": 10,
+      "red": {
+        "p": [
+          -2.7555849108714177,
+          0.5371537324033427,
+          2.4314915792601592
+        ],
+        "zones": [],
+        "yaw": -2.748893571891069,
+        "hp": 200
+      },
+      "blue": {
+        "p": [
+          -0.6499999999999999,
+          0.49525629298590307,
+          4
+        ],
+        "zones": [],
+        "yaw": 1.5707963267948966,
+        "hp": 200,
+        "speed": 0
+      },
+      "redGoal": [
+        -3.1,
+        0.5581024722741927,
+        1.6
+      ],
+      "redStart": [
+        -2.4877065082158563,
+        0.5188236302025855,
+        3.078207252018059
+      ],
+      "look": {
+        "yaw": 0.3926990816987243,
+        "pitch": 0
+      },
+      "touchMove": {
+        "f": 0,
+        "r": 0
+      },
+      "moveOwner": null,
+      "paused": true,
+      "keys": [],
+      "pendingInput": [],
+      "lastKey": {
+        "serial": 12,
+        "key": "KeyS",
+        "pressed": false,
+        "at": 454242.8000000119,
+        "received": 454244.40000003576,
+        "appliedTick": 262
+      },
+      "power": 60
+    },
+    "identity": true,
+    "init": 1
+  }
+}

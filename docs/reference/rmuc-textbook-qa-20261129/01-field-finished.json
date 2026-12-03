@@ -1,0 +1,125 @@
+{
+  "title": "4.1.1 前哨站与中央高地",
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "worldView": "detail",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "3",
+    "worldContested": "true",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "417",
+    "worldOutpost": "1000",
+    "teachingTopic": "field",
+    "teachingFinished": "true",
+    "teachingStep": "2",
+    "teachingDone": "false",
+    "teachingCaptured": "false",
+    "teachingPaused": "true"
+  },
+  "rules": [
+    {
+      "id": "composition",
+      "active": "true",
+      "href": "https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf#page=97"
+    },
+    {
+      "id": "initial",
+      "active": "false",
+      "href": "https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf#page=97"
+    },
+    {
+      "id": "structure",
+      "active": "false",
+      "href": "https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf#page=57"
+    },
+    {
+      "id": "central",
+      "active": "true",
+      "href": "https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf#page=106"
+    },
+    {
+      "id": "outpost",
+      "active": "true",
+      "href": "https://bbs-web-static.robomaster.com/451e5737ba5d4463909a3013456a4e551792055647969/RoboMaster%202027%20%E6%9C%BA%E7%94%B2%E5%A4%A7%E5%B8%88%E8%B6%85%E7%BA%A7%E5%AF%B9%E6%8A%97%E8%B5%9B%E6%AF%94%E8%B5%9B%E8%A7%84%E5%88%99%E6%89%8B%E5%86%8CV1.0.0%EF%BC%8820261015%EF%BC%89.pdf#page=107"
+    }
+  ],
+  "figures": [
+    {
+      "src": "http://127.0.0.1:4718/assets/images/arena/rmuc-rule-table-5-20.png",
+      "loaded": true
+    },
+    {
+      "src": "http://127.0.0.1:4718/assets/images/arena/rmuc-rule-figure-4-34.png",
+      "loaded": true
+    },
+    {
+      "src": "http://127.0.0.1:4718/assets/images/arena/rmuc-rule-figure-5-23.png",
+      "loaded": true
+    }
+  ],
+  "labels": [
+    "中央高地增益点",
+    "前哨站建筑"
+  ],
+  "sameCanvas": true,
+  "canvasCount": 1,
+  "bodyWidth": 1173,
+  "viewport": 1184,
+  "trace": {
+    "elapsed": 3.9,
+    "debt": 0,
+    "step": 2,
+    "red": {
+      "p": [
+        -3.094259748514524,
+        0.5581024722741927,
+        1.6138581929876694
+      ],
+      "zones": [
+        "blue-central"
+      ],
+      "yaw": 0.39269908169872064,
+      "hp": 200,
+      "speed": 0
+    },
+    "blue": {
+      "p": [
+        -2.235,
+        0.49525629966678897,
+        4
+      ],
+      "zones": [
+        "blue-outpost"
+      ],
+      "yaw": 1.5707963267948966,
+      "hp": 200,
+      "speed": 0
+    },
+    "redGoal": [
+      -3.1,
+      0.5581024722741927,
+      1.6
+    ],
+    "redStart": [
+      -2.4877065082158563,
+      0.5188236302025855,
+      3.078207252018059
+    ],
+    "look": {
+      "yaw": 0,
+      "pitch": -0.19
+    },
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "moveOwner": null,
+    "paused": true,
+    "keys": [],
+    "pendingInput": [],
+    "power": 60
+  }
+}

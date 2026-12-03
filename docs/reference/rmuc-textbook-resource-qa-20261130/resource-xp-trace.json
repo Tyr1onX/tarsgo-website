@@ -1,0 +1,162 @@
+{
+  "resources": {
+    "cooling": 14,
+    "cap": 5,
+    "logistics": 1,
+    "supply": false,
+    "contact": false,
+    "received": 0,
+    "healed": 0,
+    "credited": 0,
+    "shotDamage": 20,
+    "history": [
+      {
+        "at": 0,
+        "heat": 0,
+        "limit": 40
+      }
+    ],
+    "robot": {
+      "id": "red-2027-infantry-03",
+      "team": "red",
+      "heavy": false,
+      "sentry": false,
+      "maxHp": 225,
+      "terrain": {
+        "seen": [],
+        "attempt": null,
+        "first": [],
+        "roadAt": -150,
+        "effects": {},
+        "combinedUntil": 0
+      },
+      "commandTarget": null,
+      "hp": 225,
+      "xp": 550,
+      "performance": {
+        "chassis": "hp",
+        "launcher": "cooling"
+      },
+      "powerBuffer": 60,
+      "powerDemand": 0,
+      "powerLockUntil": 0,
+      "powerBoostUntil": 0,
+      "ammo": 9,
+      "cooldown": 0,
+      "heat": 0,
+      "heatLimit": 48,
+      "cooling": 14,
+      "thermalLock": false,
+      "lastCombat": 0.05,
+      "pendingAmmoAt": null,
+      "pendingHealAt": null,
+      "zones": {},
+      "fortressHold": 0,
+      "fortressRetainUntil": 0,
+      "paidRevives": 0,
+      "revival": null,
+      "repairCarry": 0,
+      "sentrySupplyMinutes": 0,
+      "stance": null,
+      "launcher": "ready",
+      "launcherCalibrated": false
+    },
+    "enemy": {
+      "id": "blue-2027-infantry-03",
+      "team": "blue",
+      "heavy": false,
+      "sentry": false,
+      "maxHp": 200,
+      "terrain": {
+        "seen": [],
+        "attempt": null,
+        "first": [],
+        "roadAt": -150,
+        "effects": {},
+        "combinedUntil": 0
+      },
+      "commandTarget": null,
+      "hp": 180,
+      "xp": 0,
+      "performance": {
+        "chassis": "hp",
+        "launcher": "cooling"
+      },
+      "powerBuffer": 60,
+      "powerDemand": 0,
+      "powerLockUntil": 0,
+      "powerBoostUntil": 0,
+      "ammo": 0,
+      "cooldown": 0,
+      "heat": 0,
+      "heatLimit": 40,
+      "cooling": 12,
+      "thermalLock": false,
+      "lastCombat": 0.125,
+      "pendingAmmoAt": null,
+      "pendingHealAt": null,
+      "zones": {},
+      "fortressHold": 0,
+      "fortressRetainUntil": 0,
+      "paidRevives": 0,
+      "revival": null,
+      "repairCarry": 0,
+      "sentrySupplyMinutes": 0,
+      "stance": null,
+      "launcher": "ready",
+      "launcherCalibrated": false
+    },
+    "coins": 800
+  },
+  "red": [
+    5.5,
+    0.3560459564759569,
+    5.5
+  ],
+  "blue": [
+    3.2,
+    0.15597740690811038,
+    5.5
+  ],
+  "start": [
+    5.5,
+    0.3560459564759569,
+    5.5
+  ],
+  "goal": [
+    5.5,
+    0.3560459564759569,
+    5.5
+  ],
+  "look": {
+    "yaw": 0,
+    "pitch": -0.19
+  },
+  "camera": [
+    8.798000000000002,
+    2.9750459564759564,
+    5.500000000000001
+  ],
+  "explorer": [
+    0,
+    0.09,
+    11.601565455
+  ],
+  "step": 1,
+  "manual": false,
+  "hit": 20,
+  "selected": "red-2027-infantry-03",
+  "keys": [],
+  "touchMove": {
+    "f": 0,
+    "r": 0
+  },
+  "pendingInput": [],
+  "speed": 0,
+  "elapsed": 2.125,
+  "view": "follow",
+  "topic": "resource-xp",
+  "status": "演示结束",
+  "same": true,
+  "init": 1
+}

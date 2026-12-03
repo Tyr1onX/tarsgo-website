@@ -1,0 +1,193 @@
+{
+  "final": {
+    "resources": {
+      "cooling": 12,
+      "cap": 5,
+      "logistics": 1,
+      "supply": true,
+      "contact": true,
+      "received": 40,
+      "healed": 80,
+      "credited": 10,
+      "shotDamage": 20,
+      "history": [
+        {
+          "at": 0,
+          "heat": 0,
+          "limit": 40
+        }
+      ],
+      "robot": {
+        "id": "red-2027-infantry-03",
+        "team": "red",
+        "heavy": false,
+        "sentry": false,
+        "maxHp": 200,
+        "terrain": {
+          "seen": [],
+          "attempt": null,
+          "first": [],
+          "roadAt": -150,
+          "effects": {},
+          "combinedUntil": 0
+        },
+        "commandTarget": null,
+        "hp": 160,
+        "xp": 82,
+        "performance": {
+          "chassis": "hp",
+          "launcher": "cooling"
+        },
+        "powerBuffer": 60,
+        "powerDemand": 0,
+        "powerLockUntil": 0,
+        "powerBoostUntil": 0,
+        "ammo": 13,
+        "cooldown": 0,
+        "heat": 0,
+        "heatLimit": 40,
+        "cooling": 12,
+        "thermalLock": false,
+        "lastCombat": 0.325,
+        "pendingAmmoAt": null,
+        "pendingHealAt": null,
+        "zones": {
+          "red-supply": 78
+        },
+        "fortressHold": 0,
+        "fortressRetainUntil": 0,
+        "paidRevives": 0,
+        "revival": null,
+        "repairCarry": 0,
+        "sentrySupplyMinutes": 0,
+        "stance": null,
+        "launcher": "ready",
+        "launcherCalibrated": false
+      },
+      "enemy": {
+        "id": "blue-2027-infantry-03",
+        "team": "blue",
+        "heavy": false,
+        "sentry": false,
+        "maxHp": 200,
+        "terrain": {
+          "seen": [],
+          "attempt": null,
+          "first": [],
+          "roadAt": -150,
+          "effects": {},
+          "combinedUntil": 0
+        },
+        "commandTarget": null,
+        "hp": 180,
+        "xp": 162,
+        "performance": {
+          "chassis": "hp",
+          "launcher": "cooling"
+        },
+        "powerBuffer": 60,
+        "powerDemand": 0,
+        "powerLockUntil": 0,
+        "powerBoostUntil": 0,
+        "ammo": 1,
+        "cooldown": 0,
+        "heat": 0,
+        "heatLimit": 40,
+        "cooling": 12,
+        "thermalLock": false,
+        "lastCombat": 0.325,
+        "pendingAmmoAt": null,
+        "pendingHealAt": null,
+        "zones": {
+          "red-base": 78
+        },
+        "fortressHold": 0,
+        "fortressRetainUntil": 0,
+        "paidRevives": 0,
+        "revival": null,
+        "repairCarry": 0,
+        "sentrySupplyMinutes": 0,
+        "stance": null,
+        "launcher": "ready",
+        "launcherCalibrated": false
+      },
+      "coins": 790
+    },
+    "red": [
+      12.028488646030716,
+      0.18480139710387364,
+      -4.35160231071966
+    ],
+    "blue": [
+      12,
+      0.2581632197953051,
+      -1.6
+    ],
+    "start": [
+      12,
+      0.19804154471150126,
+      -3.9
+    ],
+    "goal": [
+      12,
+      0.16926929237575603,
+      -5
+    ],
+    "look": {
+      "yaw": 3.078592653589793,
+      "pitch": -0.18900005340576173
+    },
+    "camera": [
+      12.119018927810046,
+      0.9046808054461601,
+      -3.880666782794233
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 0,
+    "manual": true,
+    "hit": 20,
+    "selected": "red-2027-infantry-03",
+    "driving": "red-2027-infantry-03",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "lastKey": {
+      "serial": 44,
+      "key": "KeyS",
+      "pressed": false,
+      "at": 322196.3000000119,
+      "received": 322196.39999997616,
+      "appliedTick": 78
+    },
+    "speed": 0,
+    "elapsed": 5.8,
+    "view": "first"
+  },
+  "d": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "resourceCompleted": "false",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "true",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "415",
+    "worldOutpost": "1000",
+    "teachingTopic": "resource-practice",
+    "teachingFinished": "true",
+    "teachingStep": "0",
+    "teachingDone": "true",
+    "teachingPaused": "true"
+  }
+}

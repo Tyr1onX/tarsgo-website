@@ -1,0 +1,742 @@
+[
+  {
+    "id": "intro-lineup",
+    "initial": {
+      "title": "1.1.1 机器人阵容与编号",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "当前观察对象\n全场\n地面机器人（红 / 蓝）\n4 / 4 台",
+      "topic": "intro-lineup",
+      "step": "-1",
+      "finished": "false",
+      "seconds": "420",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": []
+    },
+    "seen": [
+      {
+        "title": "1.1.1 机器人阵容与编号",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察对象\n全场\n地面机器人（红 / 蓝）\n4 / 4 台",
+        "topic": "intro-lineup",
+        "step": "0",
+        "finished": "false",
+        "seconds": "420",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": []
+      },
+      {
+        "title": "1.1.1 机器人阵容与编号",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察对象\n红方 01号 重装\n地面机器人（红 / 蓝）\n4 / 4 台",
+        "topic": "intro-lineup",
+        "step": "1",
+        "finished": "false",
+        "seconds": "420",
+        "view": "follow",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "lineup"
+        ]
+      },
+      {
+        "title": "1.1.1 机器人阵容与编号",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察对象\n红方 03号 步兵\n地面机器人（红 / 蓝）\n4 / 4 台",
+        "topic": "intro-lineup",
+        "step": "2",
+        "finished": "false",
+        "seconds": "417",
+        "view": "follow",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "lineup"
+        ]
+      },
+      {
+        "title": "1.1.1 机器人阵容与编号",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察对象\n红方 04号 步兵\n地面机器人（红 / 蓝）\n4 / 4 台",
+        "topic": "intro-lineup",
+        "step": "3",
+        "finished": "false",
+        "seconds": "414",
+        "view": "follow",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "lineup"
+        ]
+      },
+      {
+        "title": "1.1.1 机器人阵容与编号",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察对象\n红方 07号 哨兵\n地面机器人（红 / 蓝）\n4 / 4 台",
+        "topic": "intro-lineup",
+        "step": "4",
+        "finished": "false",
+        "seconds": "411",
+        "view": "follow",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "lineup"
+        ]
+      },
+      {
+        "title": "1.1.1 机器人阵容与编号",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察对象\n全场\n地面机器人（红 / 蓝）\n4 / 4 台",
+        "topic": "intro-lineup",
+        "step": "5",
+        "finished": "true",
+        "seconds": "408",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": []
+      }
+    ],
+    "end": {
+      "title": "1.1.1 机器人阵容与编号",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "当前观察对象\n全场\n地面机器人（红 / 蓝）\n4 / 4 台",
+      "topic": "intro-lineup",
+      "step": "5",
+      "finished": "true",
+      "seconds": "408",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": []
+    }
+  },
+  {
+    "id": "intro-field",
+    "initial": {
+      "title": "1.1.2 比赛场地与主要机构",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "当前观察位置\n整体战场",
+      "topic": "intro-field",
+      "step": "-1",
+      "finished": "false",
+      "seconds": "420",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": [
+        "symmetry"
+      ]
+    },
+    "seen": [
+      {
+        "title": "1.1.2 比赛场地与主要机构",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察位置\n整体战场",
+        "topic": "intro-field",
+        "step": "0",
+        "finished": "false",
+        "seconds": "420",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "symmetry"
+        ]
+      },
+      {
+        "title": "1.1.2 比赛场地与主要机构",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察位置\n红方基地",
+        "topic": "intro-field",
+        "step": "1",
+        "finished": "false",
+        "seconds": "417",
+        "view": "detail",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "battlefield"
+        ]
+      },
+      {
+        "title": "1.1.2 比赛场地与主要机构",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察位置\n红方前哨站",
+        "topic": "intro-field",
+        "step": "2",
+        "finished": "false",
+        "seconds": "414",
+        "view": "detail",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "battlefield"
+        ]
+      },
+      {
+        "title": "1.1.2 比赛场地与主要机构",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察位置\n红方科技核心",
+        "topic": "intro-field",
+        "step": "3",
+        "finished": "false",
+        "seconds": "411",
+        "view": "detail",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "battlefield"
+        ]
+      },
+      {
+        "title": "1.1.2 比赛场地与主要机构",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察位置\n红方能量机关",
+        "topic": "intro-field",
+        "step": "4",
+        "finished": "false",
+        "seconds": "408",
+        "view": "detail",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "battlefield"
+        ]
+      },
+      {
+        "title": "1.1.2 比赛场地与主要机构",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "当前观察位置\n俯视全场",
+        "topic": "intro-field",
+        "step": "5",
+        "finished": "true",
+        "seconds": "405",
+        "view": "top",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "symmetry"
+        ]
+      }
+    ],
+    "end": {
+      "title": "1.1.2 比赛场地与主要机构",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "当前观察位置\n俯视全场",
+      "topic": "intro-field",
+      "step": "5",
+      "finished": "true",
+      "seconds": "405",
+      "view": "top",
+      "init": 1,
+      "same": true,
+      "activeRules": [
+        "symmetry"
+      ]
+    }
+  },
+  {
+    "id": "intro-flow",
+    "initial": {
+      "title": "1.2.1 准备、倒计时与正式比赛",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "比赛阶段\n准备阶段\n比赛剩余时间\n7:00",
+      "topic": "intro-flow",
+      "step": "-1",
+      "finished": "false",
+      "seconds": "420",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": []
+    },
+    "seen": [
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n虚拟倒计时 3 秒\n比赛剩余时间\n7:00",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "420",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "countdown"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n虚拟倒计时 2 秒\n比赛剩余时间\n7:00",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "420",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "countdown"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n虚拟倒计时 1 秒\n比赛剩余时间\n7:00",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "420",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "countdown"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n7:00",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "420",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "duration"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n6:59",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "419",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "duration"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n6:58",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "418",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "duration"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n6:57",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "417",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "duration"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n6:56",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "false",
+        "seconds": "416",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "duration"
+        ]
+      },
+      {
+        "title": "1.2.1 准备、倒计时与正式比赛",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n6:55",
+        "topic": "intro-flow",
+        "step": "0",
+        "finished": "true",
+        "seconds": "415",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "duration"
+        ]
+      }
+    ],
+    "end": {
+      "title": "1.2.1 准备、倒计时与正式比赛",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n6:55",
+      "topic": "intro-flow",
+      "step": "0",
+      "finished": "true",
+      "seconds": "415",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": [
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "intro-outcome",
+    "initial": {
+      "title": "1.2.2 胜负判定与结算优先级",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "比赛阶段\n准备阶段\n比赛剩余时间\n0:02\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n未结束",
+      "topic": "intro-outcome",
+      "step": "-1",
+      "finished": "false",
+      "seconds": "2",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": []
+    },
+    "seen": [
+      {
+        "title": "1.2.2 胜负判定与结算优先级",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n0:02\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n未结束",
+        "topic": "intro-outcome",
+        "step": "0",
+        "finished": "false",
+        "seconds": "2",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": []
+      },
+      {
+        "title": "1.2.2 胜负判定与结算优先级",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n正式比赛\n比赛剩余时间\n0:01\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n未结束",
+        "topic": "intro-outcome",
+        "step": "0",
+        "finished": "false",
+        "seconds": "1",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": []
+      },
+      {
+        "title": "1.2.2 胜负判定与结算优先级",
+        "sections": [
+          "官方规则原文",
+          "规则解读",
+          "触发条件",
+          "实际效果",
+          "容易误解的地方",
+          "观察重点",
+          "操作方法"
+        ],
+        "metrics": "比赛阶段\n比赛结束\n比赛剩余时间\n0:00\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n红方胜利",
+        "topic": "intro-outcome",
+        "step": "0",
+        "finished": "true",
+        "seconds": "0",
+        "view": "all",
+        "init": 1,
+        "same": true,
+        "activeRules": [
+          "victoryControl"
+        ]
+      }
+    ],
+    "end": {
+      "title": "1.2.2 胜负判定与结算优先级",
+      "sections": [
+        "官方规则原文",
+        "规则解读",
+        "触发条件",
+        "实际效果",
+        "容易误解的地方",
+        "观察重点",
+        "操作方法"
+      ],
+      "metrics": "比赛阶段\n比赛结束\n比赛剩余时间\n0:00\n红方 · 基地生命值 / 控制度\n5000 HP / 10\n蓝方 · 基地生命值 / 控制度\n10000 HP / 0\n裁判结算\n红方胜利",
+      "topic": "intro-outcome",
+      "step": "0",
+      "finished": "true",
+      "seconds": "0",
+      "view": "all",
+      "init": 1,
+      "same": true,
+      "activeRules": [
+        "victoryControl"
+      ]
+    }
+  }
+]

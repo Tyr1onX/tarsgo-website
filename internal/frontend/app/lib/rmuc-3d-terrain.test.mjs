@@ -320,3 +320,18 @@ test("R51 bounded displacement on the actual CAD support surface",async()=>{
  assert.notEqual(supportedHeight(terrain,b.position.x,b.position.z,b.radius,b.position.y,.23),null);
  assert.ok(Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)>=.5-1e-8);
 });
+
+test("teaching surfaces are clipped to the referee polygons and height bounds on the actual CAD",()=>{
+  for(const id of ["blue-central","blue-outpost"]){
+    const zone=ARENA_ZONES.find(z=>z.id===id),{fill,outline}=terrain.zoneSurface(zone);
+    assert.ok(fill.length>0&&fill.length%9===0,id+" fill");
+    assert.ok(outline.length>0&&outline.length%6===0,id+" outline");
+    for(let i=0;i<fill.length;i+=9){
+      const a=new THREE.Vector3(...fill.slice(i,i+3)),b=new THREE.Vector3(...fill.slice(i+3,i+6)),c=new THREE.Vector3(...fill.slice(i+6,i+9));
+      const centroid=a.clone().add(b).add(c).multiplyScalar(1/3);
+      assert.ok(zonesAtPosition(centroid).includes(id),id+" clipped centroid "+centroid.toArray());
+      for(const p of [a,b,c])assert.ok(p.y>=zone.height[0]-1e-8&&p.y<=zone.height[1]+1e-8);
+      assert.ok(terrain.heightAt(centroid.x,centroid.z)<=centroid.y+.1200001);
+    }
+  }
+});

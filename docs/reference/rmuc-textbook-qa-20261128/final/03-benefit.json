@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.1.3 增益效果与控制资格",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 认识前哨阵地",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "激活增益点、获得机器人增益以及拥有阵地控制权是不同的判定。前哨阵地完全控制方与前哨站建筑归属也不是同一个字段。"
+      },
+      {
+        "title": "触发条件",
+        "text": "有效激活中央高地的机器人获得 25% 防御增益；激活己方完全控制阵地对应前哨站增益点的己方机器人可回血、兑换允许发弹量及解除虚弱。具体回血另受后勤系数等条件影响。"
+      },
+      {
+        "title": "实际效果",
+        "text": "本演示蓝方步兵以受损血量开始，在己方完全控制的前哨站实际回血；红方步兵在中央高地获得防御增益。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "增益效果被禁用不代表区域无法有效激活或争夺。敌方踩上前哨站增益点，也不自动获得回血权限。"
+      },
+      {
+        "title": "观察重点",
+        "text": "观察蓝方生命值实际变化及红方中央高地防御状态，与双方有效激活、当前控制权进行对比。"
+      },
+      {
+        "title": "操作方法",
+        "text": "点击播放，等待双方到达各自目标点；对照实时状态。蓝方初始受损是演示预设，回血由裁判计算。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "3",
+      "worldContested": "true",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "417",
+      "worldOutpost": "1000",
+      "teachingTopic": "benefit",
+      "teachingFinished": "true",
+      "teachingStep": "2",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n红方、蓝方\n争夺暂停\n0.3 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP\n红方中央高地防御增益\n25%\n蓝方步兵生命值\n131/200 HP"
+  }
+}

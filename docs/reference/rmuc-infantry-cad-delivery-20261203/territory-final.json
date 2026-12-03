@@ -1,0 +1,117 @@
+{
+  "d": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "resourceCompleted": "false",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "true",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "407",
+    "worldOutpost": "1000",
+    "teachingTopic": "practice",
+    "teachingFinished": "true",
+    "teachingStep": "10",
+    "teachingDone": "true",
+    "teachingPaused": "true",
+    "teachingCaptured": "true"
+  },
+  "records": [
+    {
+      "goalName": "redGoal",
+      "from": [
+        -2.4877065082158563,
+        0.5188236302025855,
+        3.078207252018059
+      ],
+      "to": [
+        -2.6742646814938373,
+        0.5319165458258128,
+        2.6278159799188066
+      ],
+      "zone": []
+    },
+    {
+      "goalName": "redGoal",
+      "from": [
+        -2.6742646814938373,
+        0.5319165458258128,
+        2.6278159799188066
+      ],
+      "to": [
+        -2.8608228547718184,
+        0.5423909189808727,
+        2.1774247078195534
+      ],
+      "zone": [
+        "blue-central"
+      ]
+    },
+    {
+      "goalName": "redGoal",
+      "from": [
+        -2.8608228547718184,
+        0.5423909189808727,
+        2.1774247078195534
+      ],
+      "to": [
+        -2.9564937128630904,
+        0.550246694945453,
+        1.946454824691732
+      ],
+      "zone": [
+        "blue-central"
+      ]
+    },
+    {
+      "goalName": "redGoal",
+      "from": [
+        -2.9564937128630904,
+        0.550246694945453,
+        1.946454824691732
+      ],
+      "to": [
+        -2.9909352217759486,
+        0.550246694945453,
+        1.863305666765716
+      ],
+      "zone": [
+        "blue-central"
+      ]
+    },
+    {
+      "goalName": "redStart",
+      "from": [
+        -2.9909352217759486,
+        0.550246694945453,
+        1.863305666765716
+      ],
+      "to": [
+        -2.929705872597535,
+        0.5476281048023794,
+        2.0111263919675206
+      ],
+      "zone": [
+        "blue-central"
+      ]
+    },
+    {
+      "goalName": "redStart",
+      "from": [
+        -2.929705872597535,
+        0.5476281048023794,
+        2.0111263919675206
+      ],
+      "to": [
+        -2.7431476993195525,
+        0.5345351504553277,
+        2.4615176640667724
+      ],
+      "zone": []
+    }
+  ]
+}

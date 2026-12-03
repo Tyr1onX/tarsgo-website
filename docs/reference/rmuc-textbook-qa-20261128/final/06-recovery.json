@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "4.2.3 恢复完全控制",
+    "sub": "RMUC 2027 交互教材 / 第 4 章 · 阵地争夺 / 控制权的转换",
+    "sections": [
+      {
+        "title": "定义",
+        "text": "临时控制并不是永久占领。临时控制方放弃对阵地的有效激活后，另一方可恢复完全控制。"
+      },
+      {
+        "title": "触发条件",
+        "text": "临时控制方连续 5 秒不再激活该阵地内任一增益点。计时依据激活失效而非驶出视觉边界；恢复方不需要到场。"
+      },
+      {
+        "title": "实际效果",
+        "text": "本例红方先取得临时控制，然后撤离；蓝方恢复完全控制，未击毁的前哨站始终归蓝方。"
+      },
+      {
+        "title": "容易误解的地方",
+        "text": "不是必须由蓝方重新踩点才能恢复，也不是一离开就立即恢复。失效延迟与控制转换计时必须分开。"
+      },
+      {
+        "title": "观察重点",
+        "text": "观察红方临时控制、红方有效激活失效、恢复进度增长以及蓝方完全控制四种状态。"
+      },
+      {
+        "title": "操作方法",
+        "text": "播放完整恢复情境。蓝方不移动到增益点，验证不需要恢复方到场。"
+      }
+    ],
+    "init": 1,
+    "canvas": 1,
+    "same": true,
+    "old": false
+  },
+  "end": {
+    "status": {
+      "touchControls": "false",
+      "territoryCompleted": "false",
+      "worldView": "detail",
+      "worldMode": "teaching",
+      "worldDriving": "false",
+      "worldProgress": "0",
+      "worldContested": "false",
+      "worldController": "blue",
+      "worldFull": "true",
+      "worldSeconds": "406",
+      "worldOutpost": "1000",
+      "teachingTopic": "recovery",
+      "teachingFinished": "true",
+      "teachingStep": "3",
+      "teachingDone": "false",
+      "teachingCaptured": "false",
+      "teachingPaused": "true"
+    },
+    "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n无\n控制转换进度\n0.0 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP"
+  }
+}

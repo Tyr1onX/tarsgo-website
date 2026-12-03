@@ -1,0 +1,79 @@
+{
+  "main": {
+    "touchControls": "false",
+    "territoryCompleted": "false",
+    "basicCompleted": "false",
+    "worldView": "follow",
+    "worldMode": "teaching",
+    "worldDriving": "false",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "420",
+    "worldOutpost": "1000",
+    "teachingTopic": "basic-take",
+    "teachingFinished": "false",
+    "teachingStep": "1",
+    "teachingDone": "false",
+    "teachingPaused": "false"
+  },
+  "trace": {
+    "red": [
+      5,
+      0.21116679570368269,
+      4.5
+    ],
+    "blue": [
+      -5,
+      0.21116706657187412,
+      -4.5
+    ],
+    "start": [
+      5,
+      0.21116679570368269,
+      4.5
+    ],
+    "goal": [
+      5.5,
+      0.3560459564759569,
+      5.5
+    ],
+    "look": {
+      "yaw": 0,
+      "pitch": -0.19
+    },
+    "camera": [
+      10.420000000000002,
+      3.904865338997356,
+      1.8000000000000014
+    ],
+    "explorer": [
+      0,
+      0.09,
+      11.601565455
+    ],
+    "step": 1,
+    "manual": false,
+    "hit": 0,
+    "selected": "red-2027-sentry-07",
+    "keys": [],
+    "touchMove": {
+      "f": 0,
+      "r": 0
+    },
+    "pendingInput": [],
+    "speed": 0,
+    "elapsed": 0.2,
+    "view": "follow"
+  },
+  "metrics": "当前视角\n跟随\n当前机器人\n红方 07号 · 观察\n接管权限\n不可接管",
+  "status": "演示中",
+  "score": "红方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800\n比赛剩余时间\n07:00\n蓝方\n基地生命值\n10000\n前哨站生命值\n1000\n金币\n800",
+  "robot": "红方 07号 哨兵 · 观察\n生命值 400/400\n弹药 300\n热量 0/260\n缓冲能量 60/60 J",
+  "identity": true,
+  "count": 1,
+  "init": 1,
+  "docWidth": 1173,
+  "viewport": 1184
+}

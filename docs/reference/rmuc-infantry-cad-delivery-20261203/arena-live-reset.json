@@ -1,0 +1,24 @@
+{
+  "state": {
+    "trace": {
+      "elapsed": 51.975,
+      "phase": "running",
+      "winner": null,
+      "debt": 7,
+      "batches": 2077,
+      "frames": 2807,
+      "frameMs": 2.600000023841858,
+      "paused": false,
+      "hidden": false,
+      "queued": true,
+      "experiment": false
+    },
+    "ls": {
+      "red-2027-infantry-03": 0.65,
+      "red-2027-infantry-04": 0.65,
+      "blue-2027-infantry-03": 0.65,
+      "blue-2027-infantry-04": 0.65
+    }
+  },
+  "cad": "4"
+}

@@ -1,0 +1,44 @@
+{
+  "state": {
+    "touchControls": "false",
+    "territoryCompleted": "true",
+    "worldView": "first",
+    "worldMode": "teaching",
+    "worldDriving": "true",
+    "worldProgress": "0",
+    "worldContested": "false",
+    "worldController": "blue",
+    "worldFull": "true",
+    "worldSeconds": "407",
+    "worldOutpost": "1000",
+    "teachingTopic": "practice",
+    "teachingFinished": "true",
+    "teachingStep": "10",
+    "teachingDone": "true",
+    "teachingCaptured": "true",
+    "teachingPaused": "true"
+  },
+  "metrics": "蓝侧前哨阵地\n蓝方完全控制\n有效激活\n无\n控制转换进度\n0.0 / 5 秒\n前哨站建筑\n蓝方拥有 · 1000 HP",
+  "same": true,
+  "init": 1,
+  "events": [
+    {
+      "type": "territory",
+      "team": "red",
+      "location": "blue",
+      "structure": "outpost",
+      "full": false,
+      "at": 5.7,
+      "visibility": "all"
+    },
+    {
+      "type": "territory",
+      "team": "blue",
+      "location": "blue",
+      "structure": "outpost",
+      "full": true,
+      "at": 13.4,
+      "visibility": "all"
+    }
+  ]
+}
