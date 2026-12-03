@@ -411,7 +411,7 @@ export default function AccountManagement() {
         </details>
       </section>
 
-      <section className="admin-panel overflow-hidden" aria-label="账号列表">
+      <section className="admin-panel admin-panel--flush overflow-hidden" aria-label="账号列表">
         {items.length === 0 && !loading ? <div className="admin-table-empty">没有符合条件的账号。</div> : (
           <div className={`admin-users__table-wrap${loading && items.length === 0 ? " content-skeleton" : ""}`}
             role={loading && items.length === 0 ? "status" : undefined}
@@ -446,7 +446,7 @@ export default function AccountManagement() {
       </> : null}
       {requestedUserId && !editing && !error ? <BrandLoader label="正在读取成员详情" /> : null}
       {requestedUserId && editing?.id === Number(requestedUserId) ? <div className="mx-auto w-full max-w-4xl space-y-5">
-        <section className="admin-panel flex flex-wrap items-center gap-4 p-4 sm:p-5" aria-label="成员摘要">
+        <section className="admin-panel flex flex-wrap items-center gap-4" aria-label="成员摘要">
           <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--admin-surface)] text-lg font-semibold text-[var(--admin-text)]">
             {editing.avatarUrl ? <img src={editing.avatarUrl} alt="" className="size-full object-cover" /> : (editing.realName || editing.email).slice(0, 1).toUpperCase()}
           </div>
@@ -467,7 +467,7 @@ export default function AccountManagement() {
         </nav>
 
         {detailSection === "account" ? <div className="space-y-5">
-          <section className="admin-panel space-y-4 p-4 sm:p-5" aria-label="基本资料">
+          <section className="admin-panel space-y-4" aria-label="基本资料">
             <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--admin-text)]">基本资料</h3>
               {canEdit && activeEditor !== "profile" ? <button type="button" onClick={() => beginEdit("profile")} className="admin-button admin-button--quiet admin-button--small">修改</button> : null}
             </div>
@@ -485,7 +485,7 @@ export default function AccountManagement() {
             </dl>}
           </section>
 
-          <section className="admin-panel space-y-4 p-4 sm:p-5" aria-label="系统权限">
+          <section className="admin-panel space-y-4" aria-label="系统权限">
             <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--admin-text)]">系统角色与账号状态</h3>
               {canEdit && activeEditor !== "access" ? <button type="button" onClick={() => beginEdit("access")} className="admin-button admin-button--quiet admin-button--small">修改</button> : null}
             </div>
@@ -502,7 +502,7 @@ export default function AccountManagement() {
             </dl>}
           </section>
 
-          <section className="admin-panel space-y-3 p-4 sm:p-5" aria-label="密码管理">
+          <section className="admin-panel space-y-3" aria-label="密码管理">
             <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--admin-text)]">登录密码</h3>
               {canEdit && activeEditor !== "password" ? <button type="button" onClick={() => beginEdit("password")} className="admin-button admin-button--quiet admin-button--small">重置</button> : null}
             </div>
@@ -515,7 +515,7 @@ export default function AccountManagement() {
         </div> : null}
 
         {detailSection === "organization" ? <div className="space-y-5">
-          <section className="admin-panel space-y-3 p-4 sm:p-5" aria-label="战队成员身份">
+          <section className="admin-panel space-y-3" aria-label="战队成员身份">
             <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--admin-text)]">战队成员身份</h3>
               {canEdit && activeEditor !== "identity" ? <button type="button" onClick={() => beginEdit("identity")} className="admin-button admin-button--quiet admin-button--small">修改</button> : null}
             </div>
@@ -527,7 +527,7 @@ export default function AccountManagement() {
               <div className="flex gap-2"><button disabled={saving || teamIdentityDraft === editing.teamIdentityStatus} type="button" className="admin-button admin-button--primary admin-button--small" onClick={() => void saveTeamIdentity()}>保存</button><button disabled={saving} type="button" className="admin-button admin-button--secondary admin-button--small" onClick={() => setActiveEditor("")}>取消</button></div>
             </div> : <p className="text-sm text-[var(--admin-text)]">{teamIdentityLabel(editing.teamIdentityStatus)}</p>}
           </section>
-          <section className="admin-panel space-y-4 p-4 sm:p-5" aria-label="组别关系">
+          <section className="admin-panel space-y-4" aria-label="组别关系">
             <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--admin-text)]">组别与组内身份</h3>
               {canEdit && editing.groups.length <= 1 && activeEditor !== "group" ? <button type="button" className="admin-button admin-button--quiet admin-button--small" onClick={() => beginEdit("group")}>调整组别</button> : null}
             </div>
@@ -553,7 +553,7 @@ export default function AccountManagement() {
         </div> : null}
 
         {detailSection === "records" ? <div className="space-y-5">
-          <section className="admin-panel space-y-3 p-4 sm:p-5" aria-label="招新记录">
+          <section className="admin-panel space-y-3" aria-label="招新记录">
             <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--admin-text)]">招新历史</h3><button type="button" onClick={() => navigate("/dashboard/admin/registrations")} className="admin-button admin-button--quiet admin-button--small">前往招新管理</button></div>
             {editing.recruitmentHistory.length ? <ul className="divide-y divide-[var(--admin-border-subtle)]">{editing.recruitmentHistory.map((record) => <li key={record.id} className="flex flex-wrap justify-between gap-2 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0"><p className="text-sm font-medium text-[var(--admin-text)]">{record.formTitle || "报名表 #" + record.formId}</p>
@@ -561,13 +561,13 @@ export default function AccountManagement() {
               </div><time className="text-xs text-[var(--admin-dim)]">{formatDate(record.submittedAt)}</time>
             </li>)}</ul> : <p className="text-sm text-[var(--admin-muted)]">没有招新记录</p>}
           </section>
-          {currentUser.role.name === "super_admin" ? <section className="admin-panel p-4 sm:p-5" aria-label="吉甲共建者">
+          {currentUser.role.name === "super_admin" ? <section className="admin-panel" aria-label="吉甲共建者">
             <CoBuilderBadgeAdminPanel userId={editing.id} onUpdated={() => void loadAccounts()} />
           </section> : null}
         </div> : null}
       </div> : null}
 
-      {editingIsNew ? <ModalShell open title="新建账号" onClose={closeEditor} panelClassName="admin-panel" bodyClassName="p-4 sm:p-5" widthClass="max-w-md"
+      {editingIsNew ? <ModalShell open title="新建账号" onClose={closeEditor} panelClassName="admin-panel admin-panel--flush" bodyClassName="p-4 sm:p-5" widthClass="max-w-md"
         footer={<div className="flex justify-end gap-2"><button type="button" disabled={saving} onClick={closeEditor} className="admin-button admin-button--secondary">取消</button><button type="submit" form="account-editor-form" disabled={saving} className="admin-button admin-button--primary">创建账号</button></div>}>
         <form id="account-editor-form" className="space-y-4" onSubmit={(event) => void submit(event)}>
           <label className="block text-xs text-[var(--admin-muted)]">真实姓名<input required maxLength={100} value={draft.realName} onChange={(event) => setDraft((current) => ({ ...current, realName: event.target.value }))} className="admin-field mt-1" /></label>

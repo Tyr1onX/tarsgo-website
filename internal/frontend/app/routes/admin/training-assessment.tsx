@@ -378,7 +378,7 @@ export default function TrainingAssessmentRoute() {
         </section>
       ) : (
         <>
-          <section className="admin-panel p-4 sm:p-5" aria-label="考核概览">
+          <section className="admin-panel" aria-label="考核概览">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-baseline gap-3">
                 <h2 className="text-lg font-semibold">考核概览</h2>
@@ -417,7 +417,7 @@ export default function TrainingAssessmentRoute() {
               </dl>
             </> : <p className="text-sm text-[var(--admin-muted)]">暂无培训成绩</p>}
           </section>
-          <section className="admin-panel space-y-4 p-4 sm:p-5" aria-label="当前考核成绩排名">
+          <section className="admin-panel space-y-4" aria-label="当前考核成绩排名">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-baseline gap-3">
                 <h2 className="text-lg font-semibold">成绩排名</h2>

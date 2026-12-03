@@ -195,7 +195,7 @@ export function UserGroups() {
         </select>
       </section>
 
-      <section className="admin-panel overflow-hidden" aria-label="招新组别列表">
+      <section className="admin-panel admin-panel--flush overflow-hidden" aria-label="招新组别列表">
         {loading && filteredGroups.length === 0 ? <BrandLoader label="正在加载组别" /> : filteredGroups.length === 0 ? (
           <div className="admin-table-empty">{keyword.trim() ? "没有匹配的组别。" : "暂无招新组别。"}</div>
         ) : (
@@ -225,7 +225,7 @@ export function UserGroups() {
         open={modalOpen}
         title={editingGroup ? "编辑招新组别" : "新建招新组别"}
         onClose={() => setModalOpen(false)}
-        panelClassName="admin-design admin-panel"
+        panelClassName="admin-design admin-panel admin-panel--flush"
         bodyClassName="p-4 sm:p-5"
         widthClass="max-w-2xl"
         footer={(

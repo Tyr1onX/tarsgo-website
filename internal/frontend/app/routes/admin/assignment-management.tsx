@@ -4,6 +4,7 @@ import { Link, useOutletContext, useSearchParams } from "react-router";
 
 import { FileUploadField, type FileUploadStatus } from "~/components/file-upload-field";
 import { Notify } from "~/components/notify";
+import { ModalShell } from "~/components/modal-shell";
 import { AssignmentOverview } from "./assignment-overview";
 import type { DashboardLayoutOutletContext } from "~/routes/dashboard/layout";
 import { ApiError } from "~/lib/api-client";
@@ -60,19 +61,19 @@ function asDraft(item: Assignment): Draft {
   };
 }
 
-function RecipientPicker({ members, selected, onChange, disabled }: { members: AssignmentMemberOption[]; selected: number[]; onChange: (ids: number[]) => void; disabled: boolean }) {
+function RecipientPicker({ members, selected, onChange, disabled, drawer = false, loading = false }: { members: AssignmentMemberOption[] | null; selected: number[]; onChange: (ids: number[]) => void; disabled: boolean; drawer?: boolean; loading?: boolean }) {
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
-  const visible = members.filter((member) => !query || member.name.toLowerCase().includes(query) || String(member.userId).includes(query));
+  const visible = (members ?? []).filter((member) => !query || member.name.toLowerCase().includes(query) || String(member.userId).includes(query));
   return <fieldset className="grid gap-2" disabled={disabled}>
-    <legend className="admin-field-label">补充成员（已选 {selected.length} 人）</legend>
-    <input className={fieldClass} aria-label="搜索补充成员" placeholder="搜索姓名或编号" value={search} onChange={(event) => setSearch(event.target.value)} />
-    <div className="max-h-40 overflow-y-auto rounded-lg border border-[var(--admin-border-subtle)] px-3">
-      {visible.length ? visible.map((member) => <label key={member.userId} className="flex items-center gap-2 py-2 text-sm">
+    <legend className={drawer ? "sr-only" : "admin-field-label"}>补充成员{drawer ? "" : `（已选 ${selected.length} 人）`}</legend>
+    <input className={fieldClass} data-modal-initial-focus={drawer ? "" : undefined} aria-label="搜索补充成员" placeholder="搜索姓名或编号" value={search} onChange={(event) => setSearch(event.target.value)} />
+    {loading ? <BrandLoader label="正在加载成员" size="sm" /> : members !== null ? <div className={drawer ? "divide-y divide-[var(--admin-border-subtle)]" : "max-h-40 overflow-y-auto rounded-lg border border-[var(--admin-border-subtle)] px-3"}>
+      {visible.length ? visible.map((member) => <label key={member.userId} className={drawer ? "flex min-h-10 cursor-pointer items-center gap-3 px-2 py-2 text-sm hover:bg-[var(--admin-hover-overlay)] has-[:checked]:bg-[var(--admin-surface-subtle)]" : "flex items-center gap-2 py-2 text-sm"}>
         <input type="checkbox" checked={selected.includes(member.userId)} onChange={(event) => onChange(event.target.checked ? [...selected, member.userId] : selected.filter((id) => id !== member.userId))} />
         {member.name} <span className="text-xs text-[var(--admin-muted)]">#{member.userId}</span>
       </label>) : <p className="py-2 text-sm text-[var(--admin-muted)]">无匹配成员</p>}
-    </div>
+    </div> : null}
   </fieldset>;
 }
 
@@ -120,7 +121,6 @@ export default function AssignmentManagementRoute() {
   const composerOpener = useRef<HTMLButtonElement | null>(null);
   const publishButton = useRef<HTMLButtonElement>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
-  const recipientHeading = useRef<HTMLHeadingElement>(null);
   const currentAccountID = useRef(currentUser.id);
   currentAccountID.current = currentUser.id;
   const feishuBound = feishuBinding?.accountId === currentUser.id && feishuBinding.bound;
@@ -148,10 +148,6 @@ export default function AssignmentManagementRoute() {
       });
     return () => { active = false; };
   }, [groupId, currentUser.id, view, selectingNewRecipients, recipientAssignment]);
-
-  useLayoutEffect(() => {
-    if (recipientAssignment) recipientHeading.current?.focus();
-  }, [recipientAssignment]);
 
   useLayoutEffect(() => {
     if (view !== "list") {
@@ -550,7 +546,7 @@ export default function AssignmentManagementRoute() {
         {!composerOpen && view !== "overview" ? <button ref={publishButton} type="button" className="admin-button admin-button--primary" onClick={(event) => { composerOpener.current = event.currentTarget; resetDraft(); setComposerOpen(true); setSearchParams({ view: "list", groupId: String(groupId) }); }} disabled={!groupId || Boolean(groupError)}>发布作业</button> : null}
         </div>
       </header>
-      {view !== "overview" && feishuPanelAccount === currentUser.id && !feishuBound ? <section className="admin-panel space-y-3 p-4 sm:p-5" aria-label="飞书账号绑定">
+      {view !== "overview" && feishuPanelAccount === currentUser.id && !feishuBound ? <section className="admin-panel space-y-3" aria-label="飞书账号绑定">
         <div className="flex items-center justify-between gap-3">
           <strong className="text-[var(--admin-text)]">绑定飞书账号</strong>
           <button type="button" className="admin-button admin-button--quiet admin-button--small" onClick={() => setFeishuPanelAccount(0)}>收起</button>
@@ -570,7 +566,7 @@ export default function AssignmentManagementRoute() {
         {feishuError ? <p role="alert" className="text-sm text-[var(--admin-danger)]">{feishuError}</p> : null}
       </section> : null}
       {groupError ? <div role="alert" className="admin-notice admin-notice--error">{groupError}</div> : null}
-      {error ? <div role="alert" className="admin-notice admin-notice--error">{error}</div> : null}
+      {error && !recipientAssignment ? <div role="alert" className="admin-notice admin-notice--error">{error}</div> : null}
       {reconcileProgress ? <div role="status" aria-live="polite" className="admin-notice">{reconcileProgress}</div> : null}
       {notice ? <Notify tone="success" message={notice} onClose={() => setNotice("")} /> : null}
 
@@ -651,18 +647,21 @@ export default function AssignmentManagementRoute() {
         </form>
       </section> : null}
 
-      {recipientAssignment ? <section className="admin-panel">
-        <div className="admin-section-heading"><h2 ref={recipientHeading} tabIndex={-1}>补充成员 · {recipientAssignment.title}</h2><button type="button" className="admin-button admin-button--quiet" disabled={saving} onClick={() => { setRecipientAssignment(null); setAppendIds([]); }}>取消</button></div>
-        {extraMembers === null ? error ? null : <BrandLoader label="正在加载成员" size="sm" /> : <RecipientPicker members={extraMembers} selected={appendIds} onChange={setAppendIds} disabled={saving} />}
-        <div className="mt-3"><button type="button" className="admin-button admin-button--primary" disabled={saving || extraMembers === null || appendIds.length === 0} onClick={() => void appendRecipients()}>{saving ? "正在补充…" : "补充成员"}</button></div>
-      </section> : null}
+      {recipientAssignment ? <ModalShell placement="right" title="补充成员" description={recipientAssignment.title} closeDisabled={saving}
+        onClose={() => { setRecipientAssignment(null); setAppendIds([]); setError(""); }}
+        footer={<div className="flex flex-wrap items-center justify-between gap-3"><span role="status" className="text-sm text-[var(--admin-muted)]">已选 {appendIds.length} 人</span><button type="button" className="admin-button admin-button--primary" disabled={saving || extraMembers === null || appendIds.length === 0} onClick={() => void appendRecipients()}>{saving ? "正在补充…" : "确认补充"}</button></div>}>
+        <div className="space-y-3">
+          {error ? <div role="alert" className="admin-notice admin-notice--error">{error}</div> : null}
+          <RecipientPicker drawer loading={extraMembers === null && !error} members={extraMembers} selected={appendIds} onChange={setAppendIds} disabled={saving} />
+        </div>
+      </ModalShell> : null}
       <section className="admin-panel assignment-list" aria-labelledby="assignment-list-title">
         <div className="admin-section-heading"><h2 id="assignment-list-title">本组作业</h2></div>
         {loading && !items.length ? <BrandLoader label="正在加载作业" /> : null}
         {!groupsLoading && groupId > 0 && !loading && !error && !groupError && items.length === 0 ? <p className="py-4 text-sm text-[var(--admin-muted)]">本组尚未发布作业。</p> : null}
         <div className="assignment-list__items">{items.map((item) => <article key={item.id} className="assignment-list__item">
           <div className="assignment-list__summary"><div className="assignment-list__title"><h3>{item.title}</h3><span className={`rounded-full border px-2 py-0.5 text-xs ${item.publicationStatus === "withdrawn" ? "border-[var(--admin-border)] text-[var(--admin-muted)]" : "border-[var(--admin-success-border)] text-[var(--admin-success)]"}`}>{assignmentPublicationStatusLabel(item.publicationStatus)}</span></div><p>截止 {formatAssignmentDate(item.dueAt)} · {item.cohortFormIds?.length ? `纳新届次 ×${item.cohortFormIds.length}` : item.isGroupWide ? "历史全组（实时）" : "历史指定成员"} · 接收 {item.targetCount} 人 · 已提交 {item.submittedCount}/{item.targetCount} · 已通过 {item.passedCount}</p></div>
-          <div className="assignment-list__actions">{item.publicationStatus === "published" && !item.isGroupWide ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving || publishStage !== "idle"} onClick={() => { resetDraft(); setExtraMembers(null); setError(""); setNotice(""); setRecipientAssignment(item); }}>补充成员</button> : null}<Link to={`/dashboard/admin/training/assignments?view=review&groupId=${groupId}&assignmentId=${item.id}`} className="admin-button admin-button--secondary admin-button--small">查看批改</Link><button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={(event) => editAssignment(item, event.currentTarget)}>{item.submittedCount > 0 ? "延长截止" : "编辑"}</button>{item.publicationStatus === "withdrawn" ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "published")}>重新发布</button> : <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "withdrawn")}>撤回</button>}{item.canDelete ? <button type="button" className="admin-button admin-button--quiet admin-button--small text-[var(--admin-danger)]" disabled={saving} onClick={() => void deleteAssignment(item)}>删除</button> : item.publicationStatus === "withdrawn" ? <span className="assignment-list__retained">历史或技能关联已保留</span> : null}</div>
+          <div className="assignment-list__actions">{item.publicationStatus === "published" && !item.isGroupWide ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving || publishStage !== "idle"} onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); resetDraft(); setExtraMembers(null); setError(""); setNotice(""); setRecipientAssignment(item); }}>补充成员</button> : null}<Link to={`/dashboard/admin/training/assignments?view=review&groupId=${groupId}&assignmentId=${item.id}`} className="admin-button admin-button--secondary admin-button--small">查看批改</Link><button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={(event) => editAssignment(item, event.currentTarget)}>{item.submittedCount > 0 ? "延长截止" : "编辑"}</button>{item.publicationStatus === "withdrawn" ? <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "published")}>重新发布</button> : <button type="button" className="admin-button admin-button--quiet admin-button--small" disabled={saving} onClick={() => void changePublicationStatus(item, "withdrawn")}>撤回</button>}{item.canDelete ? <button type="button" className="admin-button admin-button--quiet admin-button--small text-[var(--admin-danger)]" disabled={saving} onClick={() => void deleteAssignment(item)}>删除</button> : item.publicationStatus === "withdrawn" ? <span className="assignment-list__retained">历史或技能关联已保留</span> : null}</div>
         </article>)}</div>
         <details className="mt-4 border-t border-[var(--admin-border-subtle)] pt-3 text-sm text-[var(--admin-muted)]">
           <summary className="w-fit cursor-pointer">维护操作</summary>

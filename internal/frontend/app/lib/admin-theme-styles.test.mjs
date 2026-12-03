@@ -13,6 +13,16 @@ test("both themes provide semantic foreground and status tokens", () => {
   }
 });
 
+test("content panel spacing is a layered default with an explicit flush variant", () => {
+  assert.match(adminCss, /@layer components\s*\{\s*\.admin-panel\s*\{\s*padding: var\(--admin-space-4\)/);
+  assert.match(adminCss, /@media \(min-width: 640px\)\s*\{\s*\.admin-panel\s*\{\s*padding: var\(--admin-space-5\)/);
+  assert.match(adminCss, /\.admin-panel--flush\s*\{\s*padding: 0;/);
+  for (const route of ["admin/users", "admin/user-groups", "admin/registrations"]) {
+    const page = readFileSync(new URL(`../routes/${route}.tsx`, import.meta.url), "utf8");
+    assert.match(page, /className="admin-panel admin-panel--flush overflow-hidden"/);
+  }
+});
+
 test("admin component colors resolve through the shared theme palette", () => {
   assert.match(adminCss, /--admin-surface:\s*var\(--theme-card\)/);
   assert.match(adminCss, /--admin-danger:\s*var\(--theme-danger\)/);

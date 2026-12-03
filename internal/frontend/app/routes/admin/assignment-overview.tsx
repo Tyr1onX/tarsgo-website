@@ -37,7 +37,7 @@ export function AssignmentOverview({ accountId, groups, selectedGroupId }: Props
   if (!snapshot || snapshot.accountId !== accountId) return <BrandLoader label="正在加载作业进度" />;
 
   const overview = buildAssignmentOverview(groups, snapshot.assignments, snapshot.pending, selectedGroupId);
-  return <section className="admin-panel space-y-4 p-4 sm:p-5" aria-label="跨组作业进度">
+  return <section className="admin-panel space-y-4" aria-label="跨组作业进度">
     <h2 className="text-lg font-semibold">作业进度</h2>
     <dl className="grid grid-cols-3 gap-3 border-b border-[var(--admin-border-subtle)] pb-4">
       <div><dt className="text-xs text-[var(--admin-muted)]">已发布作业</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{overview.totals.assignments}</dd></div>
