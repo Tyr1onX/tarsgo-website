@@ -9,6 +9,16 @@ import { testRMUCWorld } from "./test-rmuc-world-browser.mjs";
 import { testWorkbench } from "./test-workbench-browser.mjs";
 
 const origin = "http://127.0.0.1:8182";
+const rmuc = process.env.TARSGO_RMUC_BROWSER_ACCEPTANCE==="true";
+let phase="chromium-startup",phaseStart=performance.now();
+const cdpStats=new Map();
+function checkpoint(next) {
+  if(!rmuc)return;
+  console.log("RMUC timing",JSON.stringify({phase,ms:Math.round(performance.now()-phaseStart),cdp:[...cdpStats].map(([method,{count,ms,max}])=>({method,count,ms:Math.round(ms),max:Math.round(max)}))}));
+  phase=next;phaseStart=performance.now();cdpStats.clear();
+  console.log("RMUC phase",next);
+}
+
 const profile = await mkdtemp(join(tmpdir(), "tarsgo-world-browser-"));
 const chrome = spawn(process.env.CHROME_BIN || "google-chrome", [
   "--headless=new", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage", "--disable-background-timer-throttling",
@@ -39,13 +49,17 @@ try {
   socket.onmessage=({data})=>{
     const msg=JSON.parse(data);
     if(!pending.has(msg.id))return;
-    const {resolve,reject}=pending.get(msg.id);pending.delete(msg.id);
+    const {resolve,reject,method,started}=pending.get(msg.id);pending.delete(msg.id);
+    if(rmuc){
+      const elapsed=performance.now()-started,stats=cdpStats.get(method)??{count:0,ms:0,max:0};
+      stats.count++;stats.ms+=elapsed;stats.max=Math.max(stats.max,elapsed);cdpStats.set(method,stats);
+    }
     if(msg.error)reject(Error(msg.error.message));else resolve(msg.result);
   };
   function command(method,params={}) {
     const id=++seq;
     return new Promise((resolve,reject)=>{
-      pending.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}));
+      pending.set(id,{resolve,reject,method,started:performance.now()});socket.send(JSON.stringify({id,method,params}));
     });
   }
   async function evaluate(expression) {
@@ -79,7 +93,8 @@ try {
   await command("Page.enable");
   // RMUC uses the same real browser and server, before the fishing calendar fixture.
   if(process.env.TARSGO_RMUC_BROWSER_ACCEPTANCE==="true"){
-    await testRMUCWorld({origin,command,evaluate,until,screenshot:name=>screenshot(name,process.env.RMUC_QA_OUTPUT)});
+    checkpoint("rmuc-initialization");
+    await testRMUCWorld({origin,command,evaluate,until,screenshot:name=>screenshot(name,process.env.RMUC_QA_OUTPUT),checkpoint});
   }
   if(process.env.TARSGO_WORKBENCH_BROWSER_ACCEPTANCE==="true"){
     try{
@@ -531,6 +546,8 @@ try {
 
   }
 } finally {
+  checkpoint("browser-cleanup");
+  if(rmuc)chrome.once("exit",()=>checkpoint("browser-exited"));
   socket?.close();
   chrome.kill("SIGTERM");
 }
