@@ -40,10 +40,10 @@ func TestSendEmailAPIContractAndInlineImage(t *testing.T) {
 		if body.From != sender.cfg.From || len(body.To) != 1 || body.To[0] != "receiver@example.com" || body.Subject != "中文测试" {
 			t.Fatal("sender, recipient or Unicode subject lost")
 		}
-		if strings.Contains(body.HTML, "<script>") || !strings.Contains(body.HTML, "&lt;script&gt;") || !strings.Contains(body.HTML, "cid:admission-image") {
+		if strings.Contains(body.HTML, "<script>") || !strings.Contains(body.HTML, "&lt;script&gt;") || !strings.Contains(body.HTML, "cid:inline-image") {
 			t.Fatal("invalid inline HTML")
 		}
-		if len(body.Attachments) != 1 || body.Attachments[0].Content != "aW1hZ2U=" || body.Attachments[0].ContentID != "admission-image" {
+		if len(body.Attachments) != 1 || body.Attachments[0].Content != "aW1hZ2U=" || body.Attachments[0].ContentID != "inline-image" {
 			t.Fatal("invalid inline attachment")
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"id":"test-id"}`))}, nil
