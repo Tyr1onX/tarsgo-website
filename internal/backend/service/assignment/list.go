@@ -35,12 +35,12 @@ func (s *Service) NextPending(ctx context.Context, actor Actor, groupID uint64) 
  JOIN assignments a ON a.id=s.assignment_id
  WHERE a.group_id=? AND a.publication_status<>?
  AND (EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.user_id=s.user_id)
-      OR (a.is_group_wide=1 AND EXISTS (
+      OR (EXISTS (
         SELECT 1 FROM user_group_members gm
         JOIN user_groups g ON g.id=gm.group_id AND g.status=?
         JOIN users u ON u.id=gm.user_id AND u.status=?
         JOIN roles role ON role.id=u.role_id AND role.name=?
-        WHERE gm.group_id=a.group_id AND gm.user_id=s.user_id)))
+        WHERE gm.group_id=a.group_id AND gm.user_id=s.user_id AND (a.is_group_wide=1 OR `+cohortRecipientSQL("a", "gm.user_id")+`))))
  AND NOT EXISTS (SELECT 1 FROM assignment_submissions newer
    WHERE newer.assignment_id=s.assignment_id AND newer.user_id=s.user_id AND newer.attempt>s.attempt)
  AND NOT EXISTS (SELECT 1 FROM assignment_reviews r WHERE r.submission_id=s.id)
@@ -164,7 +164,7 @@ func (s *Service) adminListViews(ctx context.Context, items []model.Assignment) 
      JOIN user_groups g ON g.id = gm.group_id AND g.status = ?
      JOIN users u ON u.id = gm.user_id AND u.status = ?
      JOIN roles role ON role.id = u.role_id AND role.name = ?
-     WHERE a.id IN ? AND a.is_group_wide = 1
+     WHERE a.id IN ? AND (a.is_group_wide = 1 OR `+cohortRecipientSQL("a", "gm.user_id")+`)
    ) t
    LEFT JOIN assignment_submissions s ON s.assignment_id = t.assignment_id AND s.user_id = t.user_id
     AND NOT EXISTS (SELECT 1 FROM assignment_submissions newer WHERE newer.assignment_id = s.assignment_id AND newer.user_id = s.user_id AND newer.attempt > s.attempt)
@@ -288,12 +288,12 @@ func (s *Service) AdminTodos(ctx context.Context, actor Actor) (*AdminTodoSummar
  JOIN assignment_submissions s ON s.assignment_id=a.id
  WHERE a.group_id IN ? AND a.publication_status <> ?
  AND (EXISTS (SELECT 1 FROM assignment_targets t WHERE t.assignment_id=a.id AND t.user_id=s.user_id)
-      OR (a.is_group_wide = 1 AND EXISTS (
+      OR (EXISTS (
         SELECT 1 FROM user_group_members gm
         JOIN user_groups current_group ON current_group.id=gm.group_id AND current_group.status=?
         JOIN users u ON u.id=gm.user_id AND u.status=?
         JOIN roles role ON role.id=u.role_id AND role.name=?
-        WHERE gm.group_id=a.group_id AND gm.user_id=s.user_id)))
+        WHERE gm.group_id=a.group_id AND gm.user_id=s.user_id AND (a.is_group_wide=1 OR `+cohortRecipientSQL("a", "gm.user_id")+`))))
  AND NOT EXISTS (SELECT 1 FROM assignment_submissions ns WHERE ns.assignment_id=s.assignment_id AND ns.user_id=s.user_id AND ns.attempt>s.attempt)
  AND NOT EXISTS (SELECT 1 FROM assignment_reviews r WHERE r.submission_id=s.id)
  GROUP BY a.group_id, g.name ORDER BY g.name ASC`,

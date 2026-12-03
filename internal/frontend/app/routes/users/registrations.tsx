@@ -514,7 +514,7 @@ function FormStateView({
       <div className="space-y-6">
         <FormCoverCard form={form} />
 
-        <form ref={formRef} className="admin-panel candidate-form" onSubmit={onSubmit}>
+        <form ref={formRef} className="admin-panel admin-panel--flush candidate-form" onSubmit={onSubmit}>
           <div className="candidate-section-header">
             <div className="flex items-center gap-3">
               <div className="candidate-icon-box h-9 w-9">
@@ -652,7 +652,7 @@ function FormCoverCard({
 }) {
   if (form.coverImageUrl) {
     return (
-      <section className="admin-panel candidate-cover-card overflow-hidden">
+      <section className="admin-panel admin-panel--flush candidate-cover-card overflow-hidden">
         <div className="relative">
           <img
             src={form.coverImageUrl}
@@ -678,7 +678,7 @@ function FormCoverCard({
   }
 
   return (
-    <section className="admin-panel candidate-cover-card relative overflow-hidden">
+    <section className="admin-panel admin-panel--flush candidate-cover-card relative overflow-hidden">
       <div className="relative px-5 py-5 sm:px-7 sm:py-8">
         <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--admin-accent-text)] sm:text-[11px] sm:tracking-[0.28em]">
           当前报名
@@ -824,7 +824,7 @@ function CancelConfirmModal({
       }}
     >
       <div
-        className={`admin-panel candidate-modal-panel w-full max-w-md overflow-hidden transition-opacity duration-150 ${visible ? "opacity-100" : "opacity-0"}`}
+        className={`admin-panel admin-panel--flush candidate-modal-panel w-full max-w-md overflow-hidden transition-opacity duration-150 ${visible ? "opacity-100" : "opacity-0"}`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="relative flex items-start justify-between gap-4 border-b border-[var(--admin-border-subtle)] px-6 py-5">
@@ -1109,7 +1109,7 @@ function SubmittedStateCard({
   const progress = getRecruitmentProgress(summary, interviewAttendance, interviewLoading);
 
   return (
-    <section className="admin-panel candidate-status-card">
+    <section className="admin-panel admin-panel--flush candidate-status-card">
       <div className="candidate-status-heading">
         <div className="min-w-0">
           <p className="candidate-eyebrow">当前报名状态</p>
@@ -1185,7 +1185,7 @@ function RecruitmentProgressCard({
   }, [progress.activeStepIndex]);
 
   return (
-    <section className="admin-panel candidate-progress-card">
+    <section className="admin-panel admin-panel--flush candidate-progress-card">
       <div className="candidate-progress-section">
         <div className="candidate-section-heading">
           <h3>招新流程</h3>

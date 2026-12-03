@@ -103,7 +103,7 @@ test("Beijing deadlines default to seven days, support shortcuts, and validate b
   assert.match(assignmentManagement, /assignmentDeadlineShortcuts\.map/);
   assert.match(assignmentManagement, /onInput=\{\(event\) => updateDeadline\(event\.currentTarget\.value\)\}/);
   assert.match(assignmentManagement, /function updateDeadline\(value: string\)/);
-  assert.match(assignmentManagement, /requestInput\(\{ \.\.\.draft, groupId \}\)/);
+  assert.match(assignmentManagement, /requestInput\(\{ \.\.\.draft, groupId, targetUserIds:/);
   assert.match(deadline, /Date\.UTC\(/);
   assert.match(deadline, /wallClock - SHANGHAI_OFFSET_MS/);
 });
@@ -159,7 +159,7 @@ test("publish composer uses one or more recruitment cohorts and previews dedupli
   assert.match(assignmentClient, /listCohorts: \(groupId: number\)/);
 });
 
-test("new cohort assignments use fixed recipients and preserve legacy editing", () => {
+test("new cohort assignments allow explicit additions and preserve legacy editing", () => {
   assert.match(assignmentModel, /CohortFormIDs\s+\[\]uint64/);
   assert.match(migrations, /\{version: 74, apply:/);
   assert.match(assignmentManagement, /isGroupWide: false/);
@@ -299,6 +299,15 @@ test("migration 25 only adds nullable idempotency metadata to existing assignmen
   assert.match(migration25, /AddColumn\(&model\.Assignment\{\}, "PublishRequestHash"\)/);
   assert.match(migration25, /CreateIndex\(&model\.Assignment\{\}, "PublishRequestID"\)/);
   assert.doesNotMatch(migration25, /UPDATE\s+assignments|DELETE\s+FROM\s+assignments|DROP\s+TABLE/i);
+});
+
+test("supplementing assignment recipients uses the shared drawer without changing recipient scope", () => {
+  assert.match(assignmentManagement, /<ModalShell placement="right" title="补充成员" description=\{recipientAssignment\.title\} closeDisabled=\{saving\}/);
+  assert.match(assignmentManagement, /data-modal-initial-focus=\{drawer \? "" : undefined\}/);
+  assert.match(assignmentManagement, /disabled=\{saving \|\| extraMembers === null \|\| appendIds\.length === 0\}/);
+  assert.match(assignmentManagement, /!member\.formerMember && !assigned\.has\(member\.userId\)/);
+  assert.match(assignmentManagement, /await assignmentClient\.addRecipients\(recipientAssignment\.id, appendIds\)/);
+  assert.doesNotMatch(assignmentManagement, /recipientHeading/);
 });
 
 test("assignment management lists current work before opening the editor", () => {

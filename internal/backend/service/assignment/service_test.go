@@ -79,7 +79,7 @@ func TestListMineOnlyQueriesPublishedAssignments(t *testing.T) {
 	db, mock := newAssignmentMockGorm(t)
 	expectAssignmentGroupIDs(mock, 22, 41)
 	mock.ExpectQuery("(?s)SELECT .* FROM `assignments` WHERE assignments\\.group_id IN .*assignments\\.publication_status = .*assignments\\.is_group_wide = 1.*assignment_targets.*ORDER BY").
-		WithArgs(uint64(41), model.AssignmentPublicationPublished, true, uint64(22)).
+		WithArgs(uint64(41), model.AssignmentPublicationPublished, uint64(22), true, uint64(22)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "group_id", "creator_id", "title", "description", "due_at", "attachment_requirements", "is_group_wide", "publication_status", "created_at", "updated_at"}))
 	items, err := (&Service{db: db}).ListMine(context.Background(), Actor{ID: 22, RoleName: model.RoleNameUser})
 	if err != nil || len(items) != 0 {

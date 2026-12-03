@@ -14,6 +14,8 @@ type ModalShellProps = {
   open?: boolean;
   onClose: () => void;
   children: ReactNode;
+  placement?: "center" | "right";
+  closeDisabled?: boolean;
   widthClass?: string;
   roundedClassName?: string;
   panelClassName?: string;
@@ -59,7 +61,7 @@ export function useModalAccessibility(
 
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
-    container?.focus({ preventScroll: true });
+    (container?.querySelector<HTMLElement>("[data-modal-initial-focus]") ?? container)?.focus({ preventScroll: true });
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -75,7 +77,7 @@ export function useModalAccessibility(
 
       const focusableElements = Array.from(
         container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+      ).filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0);
 
       if (focusableElements.length === 0) {
         event.preventDefault();
@@ -119,10 +121,12 @@ export function ModalShell({
   open = true,
   onClose,
   children,
-  widthClass = "max-w-2xl",
-  roundedClassName = "rounded-2xl",
+  placement = "center",
+  closeDisabled = false,
+  widthClass = placement === "right" ? "max-w-none sm:max-w-md" : "max-w-2xl",
+  roundedClassName = placement === "right" ? "rounded-none" : "rounded-2xl",
   panelClassName = "admin-modal-panel",
-  bodyClassName = "px-6 py-5",
+  bodyClassName = placement === "right" ? "px-4 py-4 sm:px-6 sm:py-5" : "px-6 py-5",
   footer,
   footerClassName = "",
   backdropClassName = "bg-black/60",
@@ -132,11 +136,15 @@ export function ModalShell({
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useModalAccessibility(open, panelRef, onClose);
+  function requestClose() {
+    if (!closeDisabled) onClose();
+  }
+
+  useModalAccessibility(open, panelRef, requestClose);
 
   function handleOverlayPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) {
-      onClose();
+      requestClose();
     }
   }
 
@@ -146,7 +154,7 @@ export function ModalShell({
 
   return createPortal(
     <div
-      className={`admin-design motion-overlay fixed inset-0 ${zIndexClass} flex items-center justify-center overflow-y-auto overscroll-contain ${backdropClassName} p-3 sm:p-4`}
+      className={`admin-design motion-overlay fixed inset-0 ${zIndexClass} flex overflow-y-auto overscroll-contain ${backdropClassName} ${placement === "right" ? "items-stretch justify-end" : "items-center justify-center p-3 sm:p-4"}`}
       data-state={open ? "open" : "closed"}
       aria-hidden={!open}
       inert={!open}
@@ -160,6 +168,7 @@ export function ModalShell({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={`modal-shell-panel motion-dialog motion-dialog-surface w-full ${widthClass} ${roundedClassName} ${panelClassName}`}
+        data-placement={placement}
         data-state={open ? "open" : "closed"}
       >
         <div className="modal-shell-header flex items-start justify-between gap-4 border-b border-[var(--admin-border-subtle)] px-4 py-4 sm:px-6 sm:py-5">
@@ -174,7 +183,8 @@ export function ModalShell({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
+            disabled={closeDisabled}
             aria-label="关闭弹窗"
             className="admin-button admin-button--secondary admin-button--small"
           >

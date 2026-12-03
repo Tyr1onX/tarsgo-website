@@ -271,7 +271,7 @@ export default function MyAssignmentsRoute() {
           </div>
         </section>
 
-        {assignment && visibleItems.some((item) => item.id === selectedID) ? <section ref={detailPanelRef} className="admin-panel scroll-mt-20 space-y-4 p-4 sm:p-5" aria-labelledby="assignment-detail-title">
+        {assignment && visibleItems.some((item) => item.id === selectedID) ? <section ref={detailPanelRef} className="admin-panel scroll-mt-20 space-y-4" aria-labelledby="assignment-detail-title">
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div><p className="text-xs text-[var(--admin-muted)]">{assignment.groupName} · 截止 {formatAssignmentDate(assignment.dueAt)}</p><h2 id="assignment-detail-title" className="mt-1 text-xl font-semibold text-[var(--admin-text)]">{assignment.title}</h2></div>
             <span className="rounded-full border border-[var(--admin-border-subtle)] px-3 py-1 text-xs text-[var(--admin-muted)]">{assignment.publicationStatus === "withdrawn" ? assignmentPublicationStatusLabel(assignment.publicationStatus) : assignment.status === "submitted" ? "已提交，等待批改" : assignmentStatusLabel(assignment.status)}</span>

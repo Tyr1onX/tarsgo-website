@@ -505,3 +505,22 @@ func (h *AssignmentHandler) AdminTodos(c *gin.Context) {
 	}
 	writeAPI(c, http.StatusOK, "获取作业批改待办成功", result)
 }
+func (h *AssignmentHandler) AddRecipients(c *gin.Context) {
+	assignmentID, ok := parseAssignmentPathID(c)
+	if !ok {
+		return
+	}
+	var request struct {
+		UserIDs []uint64 `json:"userIds"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil {
+		writeAPIError(c, http.StatusBadRequest, "请选择补充成员")
+		return
+	}
+	item, err := h.service.AddRecipients(c.Request.Context(), currentAssignmentActor(c), assignmentID, request.UserIDs)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	writeAPI(c, http.StatusOK, "成员已补充", item)
+}

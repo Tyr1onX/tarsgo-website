@@ -808,6 +808,23 @@
   }
 }
 
+/* Content panels have safe defaults; utilities and route-specific layouts can override them. */
+@layer components {
+  .admin-panel {
+    padding: var(--admin-space-4);
+  }
+
+  @media (min-width: 640px) {
+    .admin-panel {
+      padding: var(--admin-space-5);
+    }
+  }
+
+  .admin-panel--flush {
+    padding: 0;
+  }
+}
+
 .admin-design .admin-panel {
   border: 1px solid var(--admin-border-subtle);
   border-radius: var(--admin-radius-lg);

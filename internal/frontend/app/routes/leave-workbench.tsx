@@ -176,20 +176,20 @@ export default function LeaveWorkbench() {
     {notice ? <Notify tone="success" message={notice} onClose={() => setNotice("")} /> : null}
     {loading && !profile && dailyEntries.length === 0 ? <BrandLoader label="正在加载请假数据" /> : null}
 
-    {!loading && !isSuperAdmin && accessState && !["granted", "pending", "approved"].includes(accessState.status) ? <section className="admin-panel p-4 sm:p-5">
+    {!loading && !isSuperAdmin && accessState && !["granted", "pending", "approved"].includes(accessState.status) ? <section className="admin-panel">
       <p role="status" className="text-sm text-[var(--admin-muted)]">{accessState.status === "used" ? "本次假条已生成，请假台使用资格已收回。" : "暂无请假台使用资格，请联系超级管理员。"}</p>
     </section> : null}
 
     {!loading && (isSuperAdmin || ["granted", "pending", "approved"].includes(accessState?.status ?? "")) ? <>
       {isSuperAdmin ? <div className="space-y-4">
-        <section className="admin-panel space-y-3 p-4 sm:p-5" aria-labelledby="leave-access-requests-title">
+        <section className="admin-panel space-y-3" aria-labelledby="leave-access-requests-title">
           <div className="admin-section-heading"><h2 id="leave-access-requests-title">待审批申请（{accessRequests.length}）</h2></div>
           <div className="divide-y divide-[var(--admin-border-subtle)]">{accessRequests.map((request) => <article key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div><strong className="text-sm">{request.userName || request.email}</strong><p className="mt-1 text-xs text-[var(--admin-muted)]">{request.email} · {dateText(request.startAt)} 至 {dateText(request.endAt)}</p></div>
             <div className="flex flex-wrap gap-2"><Link to={`/dashboard/admin/users?userId=${request.userId}`} className={`${button} admin-button--secondary`}>查看账号</Link><button type="button" className={`${button} admin-button--primary`} disabled={busy} onClick={() => void reviewLeaveAccess(request, "approved")}>批准</button><button type="button" className={`${button} admin-button--quiet`} disabled={busy} onClick={() => void reviewLeaveAccess(request, "rejected")}>拒绝</button></div>
           </article>)}{!accessRequests.length ? <p className="py-2 text-sm text-[var(--admin-muted)]">暂无待审批申请。</p> : null}</div>
         </section>
-        <section className="admin-panel space-y-3 p-4 sm:p-5" aria-labelledby="leave-delegate-title">
+        <section className="admin-panel space-y-3" aria-labelledby="leave-delegate-title">
           <div className="admin-section-heading"><h2 id="leave-delegate-title">代成员生成假条</h2></div>
           <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void findDelegates(); }}>
             <input className={`${inputClass} flex-1`} value={delegateKeyword} onChange={(event) => setDelegateKeyword(event.target.value)} placeholder="搜索姓名或邮箱" aria-label="搜索代生成成员" required />
@@ -217,7 +217,7 @@ export default function LeaveWorkbench() {
             </form>
           </div> : null}
         </section>
-        <details className="admin-panel p-4 sm:p-5">
+        <details className="admin-panel">
           <summary className="cursor-pointer text-sm font-semibold">授权管理（{permissions.length}）</summary>
           <div className="space-y-3 pt-4">
           <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void findAccounts(); }}>
@@ -243,7 +243,7 @@ export default function LeaveWorkbench() {
         </details>
       </div> : null}
       <div className="space-y-4">
-        {accessState?.status === "granted" ? <section className="admin-panel space-y-3 p-4 sm:p-5">
+        {accessState?.status === "granted" ? <section className="admin-panel space-y-3">
           <div className="admin-section-heading"><h2>一次性请假申请</h2></div>
           <form onSubmit={(event) => { event.preventDefault(); void runAction(() => leaveClient.requestLeaveAccess(dailyDraft), "请假申请已提交。"); }} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -253,8 +253,8 @@ export default function LeaveWorkbench() {
             <button className={`${button} admin-button--primary`} disabled={busy}>提交申请</button>
           </form>
         </section> : null}
-        {accessState?.status === "pending" ? <section className="admin-panel p-4 sm:p-5"><p role="status">请假申请待审批 · {dateText(accessState.startAt)} 至 {dateText(accessState.endAt)}</p></section> : null}
-        {accessState?.status === "approved" && !accessState.startAt && !accessState.endAt ? <section className="admin-panel space-y-3 p-4 sm:p-5">
+        {accessState?.status === "pending" ? <section className="admin-panel"><p role="status">请假申请待审批 · {dateText(accessState.startAt)} 至 {dateText(accessState.endAt)}</p></section> : null}
+        {accessState?.status === "approved" && !accessState.startAt && !accessState.endAt ? <section className="admin-panel space-y-3">
           <div className="admin-section-heading"><h2>自助生成假条</h2></div>
           <form onSubmit={(event) => { event.preventDefault(); void makeDaily(); }} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -265,13 +265,13 @@ export default function LeaveWorkbench() {
           </form>
           {!profileReady ? <button type="button" className={`${button} admin-button--secondary`} onClick={() => openMyProfile("settings")}>完善学籍资料</button> : null}
         </section> : null}
-        {accessState?.status === "approved" && accessState.startAt && accessState.endAt ? <section className="admin-panel space-y-3 p-4 sm:p-5">
+        {accessState?.status === "approved" && accessState.startAt && accessState.endAt ? <section className="admin-panel space-y-3">
           <div className="admin-section-heading"><h2>已批准 · 生成一次假条</h2></div>
           <p className="text-sm">{dateText(accessState.startAt)} 至 {dateText(accessState.endAt)}</p>
           <div className="flex flex-wrap gap-2"><button type="button" className={`${button} admin-button--primary`} disabled={busy || !profileReady} onClick={() => void makeDaily()}>生成并下载</button><button type="button" className={`${button} admin-button--secondary`} disabled={busy || !profileReady} onClick={() => void makeDaily(true)}>线下签章版</button></div>
           {!profileReady ? <button type="button" className={`${button} admin-button--secondary`} onClick={() => openMyProfile("settings")}>完善学籍资料</button> : null}
         </section> : null}
-        <section className="admin-panel p-4 sm:p-5"><div className="admin-section-heading"><h2>{isAdmin ? "请假条生成记录" : "我的请假记录"}</h2></div><div className="divide-y divide-[var(--admin-border-subtle)]">{dailyEntries.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{item.name} · {item.studentId}</span><span className="text-xs text-[var(--admin-muted)]">{item.startAt && item.endAt ? `${dateText(item.startAt)} 至 ${dateText(item.endAt)}` : "共享活动材料"} · {dateText(item.submittedAt)}</span></div>)}{!dailyEntries.length ? <p className="py-3 text-sm text-[var(--admin-muted)]">暂无生成记录。</p> : null}</div>{historyError ? <p role="alert">{historyError}</p> : null}{historyCursor ? <button type="button" className="admin-button admin-button--quiet" disabled={historyLoading} onClick={() => void loadOlderHistory()}>{historyLoading ? "读取中…" : historyError ? "重试加载历史" : "加载更早记录"}</button> : null}</section>
+        <section className="admin-panel"><div className="admin-section-heading"><h2>{isAdmin ? "请假条生成记录" : "我的请假记录"}</h2></div><div className="divide-y divide-[var(--admin-border-subtle)]">{dailyEntries.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{item.name} · {item.studentId}</span><span className="text-xs text-[var(--admin-muted)]">{item.startAt && item.endAt ? `${dateText(item.startAt)} 至 ${dateText(item.endAt)}` : "共享活动材料"} · {dateText(item.submittedAt)}</span></div>)}{!dailyEntries.length ? <p className="py-3 text-sm text-[var(--admin-muted)]">暂无生成记录。</p> : null}</div>{historyError ? <p role="alert">{historyError}</p> : null}{historyCursor ? <button type="button" className="admin-button admin-button--quiet" disabled={historyLoading} onClick={() => void loadOlderHistory()}>{historyLoading ? "读取中…" : historyError ? "重试加载历史" : "加载更早记录"}</button> : null}</section>
       </div>
 
     </> : null}
