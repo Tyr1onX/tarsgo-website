@@ -73,7 +73,7 @@ test("the arena provides exploration, driving and four calibration views without
 });
 
 import * as THREE from "three";
-import { aimWeapon, aimWeaponAt, previewWeaponAt, calibrateRobotPreview, chassisRadius } from "./rmuc-3d-robots.ts";
+import { aimWeapon, aimWeaponAt, previewWeaponAt, calibrateRobotPreview, chassisRadius, updateRobotWheels } from "./rmuc-3d-robots.ts";
 import { lookDirection } from "./rmuc-3d-camera.ts";
 test("each ground weapon's actual barrel axis, muzzle and virtual sight agree", () => {
   for(const kind of ["hero","infantry03","infantry04","sentry"]){
@@ -238,4 +238,17 @@ test("2027 identities derive from table 3-1 independently of legacy asset labels
   assert.equal(r.userData.assetId,assetId);
   if(kind!=="infantry")assert.ok(r.userData.conceptAppearance);
  }
+});
+
+test("hero and sentry concept steering follows local travel and scaled wheel radius", () => {
+  for (const kind of ["hero","sentry"]) {
+    const robot=createRobotPreview(kind);
+    const wheels=Array.from({length:4},(_,i)=>robot.getObjectByName("wheel-"+(i+1)));
+    assert.ok(wheels.every(w=>w.parent.name.startsWith("steer-")));
+    const radius=robot.userData.wheelRadius;
+    updateRobotWheels(wheels,radius,2,0,.2,0,0,1);
+    for(const w of wheels) assert.ok(Math.abs(w.rotation.x-.2/(radius*2))<1e-8);
+    updateRobotWheels(wheels,radius,2,.2,0,0,0,1);
+    for(const w of wheels) assert.ok(Math.abs(Math.cos(w.parent.rotation.y))<1e-8);
+  }
 });

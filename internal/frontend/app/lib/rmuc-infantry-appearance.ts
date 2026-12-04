@@ -58,14 +58,18 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
   const robot=new THREE.Group();
   const parts=new Map<string,THREE.Group>(candidates.map(id=>[id,new THREE.Group()]));
   const tintedMaterials=new Map<THREE.Material,THREE.Material>();
+  const lampMaterials=new Map<THREE.Material,THREE.Material>();
   const color=team==="blue"?0x236aff:0xff4147;
   asset.traverse(o=>{
     if(!(o instanceof THREE.Mesh))return;
     const part=sourcePart(o.name),group=part&&parts.get(part);
     if(!group||Array.isArray(o.material))return;
+    const isStatusLamp=/^(base|upper)-status-lamp-emitter$/.test(o.name);
+    const isLamp=isStatusLamp||/^base-armor-(neg|pos)-(x|z)-team$/.test(o.name);
     let material=o.material;
     if(material instanceof THREE.MeshStandardMaterial){
-      let tinted=tintedMaterials.get(material);
+      const finishes=isLamp?lampMaterials:tintedMaterials;
+      let tinted=finishes.get(material);
       if(!tinted){
         const finish=material.clone();
         switch(material.name){
@@ -73,9 +77,13 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
           case "light": finish.color.setHex(0x60646b);finish.metalness=.7;finish.roughness=.38;break;
           case "panel": finish.color.setHex(0x202328);finish.metalness=.3;finish.roughness=.67;break;
           case "wheel": finish.color.setHex(0x17191d);finish.metalness=.05;finish.roughness=.88;break;
-          case "team": finish.color.setHex(color);finish.emissive.setHex(color);finish.emissiveIntensity=.65;break;
+          case "status-lamp":
+          case "team":
+            finish.color.setHex(color);
+            finish.emissive.setHex(isLamp?color:0);
+            finish.emissiveIntensity=isLamp?.65:0;break;
         }
-        tinted=finish;tintedMaterials.set(material,tinted);
+        tinted=finish;finishes.set(material,tinted);
       }
       material=tinted;
     }
@@ -83,7 +91,7 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     node.name="cad-"+o.name;
     o.matrixWorld.decompose(node.position,node.quaternion,node.scale);node.updateMatrix();
     node.raycast=THREE.Object3D.prototype.raycast;
-    if(o.name.endsWith("-team"))node.userData={cadTeamLight:true,cadTeamColor:color};
+    if(isLamp)node.userData={cadTeamLight:true,cadTeamColor:color,cadStatusLight:isStatusLamp};
     group.add(node);
   });
   for(const part of requiredParts)if(!parts.get(part)!.children.length)throw new Error("CAD infantry exterior is missing "+part);
@@ -123,7 +131,7 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     if(mesh.name.includes("-exterior-"))continue;
     mesh.updateMatrix();
     const bounds=new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(mesh.matrix);
-    proxy(upper,bounds,mesh.name+"-proxy");
+    if(!mesh.userData.cadStatusLight)proxy(upper,bounds,mesh.name+"-proxy");
     if(mesh.name.startsWith("cad-upper-tilt-"))tiltBounds.union(bounds);
     const positions=mesh.geometry.attributes.position;
     for(let i=0;i<positions.count;i++){
@@ -180,6 +188,6 @@ export function setRobotAppearanceLight(robot:THREE.Object3D,active:boolean) {
     if(!cad&&!object.userData.armorLed)return;
     const color=cad?object.userData.cadTeamColor:(robot.userData.team==="blue"?0x236aff:0xff232a);
     object.material.emissiveIntensity=active?(cad?.65:.9):0;
-    object.material.color.setHex(active?color:0x242830);
+    object.material.color.setHex(active?color:object.userData.cadStatusLight?0xdcdfe0:0x242830);
   });
 }

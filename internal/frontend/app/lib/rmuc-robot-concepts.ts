@@ -86,24 +86,28 @@ function armor(chassis: THREE.Group, face: number, width: number, y: number, dis
   }
 }
 
-function wheels(root: THREE.Group, chassis: THREE.Group, steerable: boolean) {
-  const r = steerable ? .079 : .100;
-  const w = steerable ? .060 : .092;
+// Both photographed reference chassis use independently steered wheel modules.
+function wheels(root: THREE.Group, chassis: THREE.Group, heavy: boolean) {
+  const r = heavy ? .100 : .079;
+  const w = heavy ? .092 : .060;
   let slot = 0;
   for (const xSign of [-1, 1]) for (const zSign of [-1, 1]) {
     const i = ++slot;
-    const x = xSign * (steerable ? .196 : .235);
-    const z = zSign * (steerable ? .178 : .165);
+    const x = xSign * (heavy ? .235 : .196);
+    const z = zSign * (heavy ? .165 : .178);
     const wheel = new THREE.Group();
     wheel.name = "wheel-" + i;
-    if (steerable) {
-      const steering = new THREE.Group();
-      steering.name = "steer-" + i;
-      place(root, steering, x, r, z);
-      steering.add(wheel);
-      ring(chassis, .028, .030, x, r * 2 + .01, z);
-    } else {
-      place(root, wheel, x, r, z);
+    const steering = new THREE.Group();
+    steering.name = "steer-" + i;
+    place(root, steering, x, r, z);
+    steering.add(wheel);
+    // Visible circular carrier and separate upright supports, based on the
+    // team photos; these are conceptual housings, not reconstructed CAD.
+    ring(chassis, heavy ? .043 : .035, .030, x, r * 2 + .01, z);
+    if (heavy) {
+      ring(steering, .035, .018, 0, r + .007, 0, edge);
+      for (const side of [-1, 1])
+        block(steering, [.012, r * .81, .028], side*(w/2-.006), r*.48, 0, edge);
     }
     wheel.userData.rollRadius = r;
     wheel.rotation.order = "YXZ";
@@ -227,7 +231,7 @@ export function createRobotConcept(kind: "hero" | "sentry") {
   root.userData = {driveable: true, conceptAppearance: true};
   chassis.name="chassis";
   root.add(chassis);
-  root.userData.wheelRadius = wheels(root, chassis, kind === "sentry");
+  root.userData.wheelRadius = wheels(root, chassis, kind === "hero");
   if (kind === "hero") heavy(chassis, root);
   else sentry(chassis, root);
   return root;

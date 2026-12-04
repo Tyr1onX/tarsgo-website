@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RMUC 机器人模型审核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0e0e;color:#e5e7e7;font:14px system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}header,footer{padding:12px 16px;background:#161b1c}header{display:flex;gap:10px;flex-wrap:wrap;align-items:center}h1{font-size:16px;margin:0 12px 0 0}select,button{font:inherit;color:inherit;background:#252d2b;border:1px solid #46504c;border-radius:5px;padding:6px 9px}button{cursor:pointer}label{display:flex;align-items:center;gap:5px}#stage{position:relative;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}#labels{position:absolute;inset:0;pointer-events:none}#labels span{position:absolute;transform:translate(-50%,-50%);background:#161b1cdd;padding:4px 7px;border-radius:4px;white-space:nowrap}footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-variant-numeric:tabular-nums}#part{flex:1;min-width:180px;overflow-wrap:anywhere}#error{color:#ff9999}#status{color:#b8c6bd}
+</style>
+</head>
+<body>
+<header>
+<h1>模型审核</h1>
+<label>车型<select id="model"><option value="all">四型同尺度</option><option>01</option><option>03</option><option>04</option><option>07</option></select></label>
+<label>阵营<select id="team"><option value="red">红方</option><option value="blue">蓝方</option></select></label>
+<label>视角<select id="view"><option value="iso">斜视</option><option value="front">正面</option><option value="rear">背面</option><option value="left">左侧</option><option value="right">右侧</option><option value="top">俯视</option></select></label>
+<label>材质<select id="mode"><option value="normal">正常</option><option value="noemission">关闭自发光</option><option value="wire">线框</option></select></label>
+<label><input type="checkbox" id="lamp" checked>装甲灯</label>
+<label>运动<select id="motion"><option value="stop">静止</option><option value="forward">前进</option><option value="back">后退</option><option value="side">横移</option><option value="diagonal">斜移</option><option value="turn">旋转</option><option value="gimbal">云台</option></select></label>
+<button id="reset">重置视角</button>
+</header>
+<main id="stage"><div id="labels"></div></main>
+<footer><span id="status">加载真实游戏资产…</span><span id="part">点击模型检查可见网格</span><span id="error"></span></footer>
+<script type="module" src="./rmuc-model-review.mjs"></script>
+</body>
+</html>

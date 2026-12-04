@@ -56,8 +56,14 @@ test("active CAD instances share display geometry and use only CAD-derived game 
   assert.ok(eye.distanceTo(blue.getObjectByName("driver-eye").getWorldPosition(new T.Vector3()))<1e-9);
   assert.ok(eye.distanceTo(effect)>.02&&eye.distanceTo(effect)<.04);
   assert.equal(blue.getObjectByName("gimbal").children.some(n=>n.name.startsWith("cad-upper-")),true);
-  const name=item.number==="03"?"cad-upper-team":"cad-base-team";
-  const bi=blue.getObjectByName(name),ri=red.getObjectByName(name);
+  const name=item.number==="03"?"cad-upper-status-lamp":"cad-base-status-lamp";
+  const bi=blue.getObjectByName(name+"-housing"),ri=red.getObjectByName(name+"-housing");
+  const be=blue.getObjectByName(name+"-emitter"),re=red.getObjectByName(name+"-emitter");
+  assert.equal(bi.material.name,"lamp-housing");
+  assert.equal(be.material.name,"status-lamp");
+  assert.equal(be.geometry,re.geometry);assert.notEqual(be.material,re.material);
+  assert.equal(bi.geometry.index.count+be.geometry.index.count,item.number==="03"?60237:62028);
+  assert.ok(new T.Box3().setFromObject(bi,true).containsBox(new T.Box3().setFromObject(be,true)));
   assert.equal(bi.geometry,ri.geometry);assert.notEqual(bi.material,ri.material);
   const armor=(robot,side,suffix)=>robot.getObjectByName("cad-base-armor-"+side+"-"+suffix);
   for(const side of armorSides){
@@ -131,10 +137,18 @@ test("active CAD instances share display geometry and use only CAD-derived game 
   aimWeapon(blue,0,0);
   assert.equal(tilt.rotation.x,0);
   assert.ok(position(camera).distanceTo(eyeHome)<1e-9);
-  for(const [robot,signal,color,other] of [[red,ri,0xff4147,blue],[blue,bi,0x236aff,red]]){
+  for(const [robot,housing,emitter,color,other] of [[red,ri,re,0xff4147,blue],[blue,bi,be,0x236aff,red]]){
+   const housingColor=housing.material.color.getHex();
    for(const active of [true,false,true]){
     setRobotAppearanceLight(robot,active);
-    for(const light of [signal,...armorSides.map(side=>armor(robot,side,"team"))]){
+    assert.equal(housing.material.emissive.getHex(),0);
+    assert.equal(housing.material.color.getHex(),housingColor);
+    assert.notEqual(housing.material,armor(robot,"pos-x","team").material);
+    assert.equal(housing.userData.cadTeamLight,undefined);
+    assert.equal(emitter.userData.cadStatusLight,true);
+    assert.equal(emitter.material.emissiveIntensity,active?.65:0);
+    assert.equal(emitter.material.color.getHex(),active?color:0xdcdfe0);
+    for(const light of armorSides.map(side=>armor(robot,side,"team"))){
      assert.equal(light.material.emissiveIntensity,active?.65:0);
      assert.equal(light.material.color.getHex(),active?color:0x242830);
     }

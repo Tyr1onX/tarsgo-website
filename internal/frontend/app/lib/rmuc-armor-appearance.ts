@@ -89,30 +89,3 @@ export function applyArmorNumber(robot: THREE.Object3D, number: string, material
     object.add(decal);
   });
 }
-
-type Team = "red" | "blue";
-export function setArmorFinish(material: THREE.MeshStandardMaterial, team: Team) {
-  const color = team === "red" ? 0xff4147 : 0x236aff;
-  material.color.setHex(color);
-  material.emissive.setHex(color);
-  material.emissiveIntensity = .65;
-  return material;
-}
-
-export function setRobotAppearanceLight(robot: THREE.Object3D, active: boolean) {
-  const team = robot.userData.team as Team;
-  robot.traverse(object => {
-    if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.MeshStandardMaterial)) return;
-    if (!object.userData.armorLed && !object.userData.cadTeamLight) return;
-    const material = object.material;
-    if (object.userData.cadTeamLight || robot.userData.visualConcept) setArmorFinish(material, team);
-    else {
-      material.color.setHex(team === "blue" ? 0x236aff : 0xff232a);
-      material.emissiveIntensity = .9;
-    }
-    if (!active) {
-      material.emissiveIntensity = 0;
-      material.color.setHex(0x242830);
-    }
-  });
-}
