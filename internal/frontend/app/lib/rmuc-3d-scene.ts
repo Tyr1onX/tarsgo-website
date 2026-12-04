@@ -372,7 +372,10 @@ export function mountArena(
   const nearby = () => ready && !driving && isPlaying(mode) ? nearestDriveable(explorer, robots) : null;
   const eventFeed=createEventFeed(),director=createDirector(),audio=createMatchAudio(camera);
   audio.setVolume(settings.volume);audio.setEnabled(!settings.muted);
-  function applySettings(value:ArenaSettings){const changed=value.quality!==settings.quality;settings=value;if(changed){qualityCalibration.reset();renderer.setPixelRatio(nativeRatio=pixelRatio());}audio.setVolume(value.volume);audio.setEnabled(!value.muted);publish();invalidate();}
+  function applySettings(value:ArenaSettings){
+    if(value.quality===settings.quality&&value.muted===settings.muted&&value.volume===settings.volume&&value.sensitivity===settings.sensitivity&&value.invertY===settings.invertY)return;
+    const changed=value.quality!==settings.quality;settings=value;if(changed){qualityCalibration.reset();renderer.setPixelRatio(nativeRatio=pixelRatio());}audio.setVolume(value.volume);audio.setEnabled(!value.muted);publish();invalidate();
+  }
   const turnWithSettings=(dx:number,dy:number)=>turnView(look,dx*settings.sensitivity,dy*settings.sensitivity*(settings.invertY?-1:1));
   let countdownCue=0;
   const audioPerspective=() => activeRobot()?.team??(mode==="ai-first"?groundIdentity(observed?.object.name??"")?.team:undefined)??radarPerspective;
@@ -2537,7 +2540,7 @@ export function mountArena(
   });
 
   const controller:ArenaController = {
-    explore:exploreWorld,teach:enterTeaching,command(id){const command=currentCommands.find(c=>c.id===id);if(command)runWorldCommand(command);},territoryCompleted(value){territoryCompleted=value;invalidate();},
+    explore:exploreWorld,teach:enterTeaching,command(id){const command=currentCommands.find(c=>c.id===id);if(command)runWorldCommand(command);},territoryCompleted(value){if(territoryCompleted===value)return;territoryCompleted=value;invalidate();},
     radarView(value){if(!activeRobot()&&mode!=="ai-first"){if(radarPerspective!==value)audio.stop();radarPerspective=value;if(value!=="all"){stopDirector();if(mode==="third"||mode==="detail")setView("all");}if(observed&&!allowedObservation(observed)){observed=null;if(mode==="follow")setView("all");}publish();invalidate();}},
     airStop(team){if(!experiment?.running&&match?.phase==="running"&&!activeRobot()&&radarPerspective==="all"){air?.stop(team);publish();invalidate();}},
     radarDouble(){const r=activeRobot();if(match?.phase==="running"&&r)activateRadarDouble(match.radar,r.team,match.elapsed);publish();},
