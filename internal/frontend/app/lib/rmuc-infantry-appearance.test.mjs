@@ -30,6 +30,10 @@ test("01 and 07 share approved CAD meshes without changing their collision footp
  assert.notEqual(emitter.material,sentry.getObjectByName("cad-LI01-emitter").material);
  assert.equal(panel.raycast,T.Object3D.prototype.raycast);
  assert.equal(heavy.getObjectByName("armor-panel-0").visible,false);
+ const lens=heavy.getObjectByName("cad-AM02-lens-0");
+ heavy.updateMatrixWorld(true);
+ const normal=new T.Vector3().fromBufferAttribute(lens.geometry.getAttribute("normal"),0).transformDirection(lens.matrixWorld);
+ assert.ok(normal.distanceTo(new T.Vector3(0,0,1))<1e-6,"tilted donor fits the upright armor mount");
  setRobotAppearanceLight(heavy,false);
  assert.equal(emitter.material.emissiveIntensity,0);
  assert.equal(heavy.getObjectByName("cad-LI01-housing").material.emissive.getHex(),0);

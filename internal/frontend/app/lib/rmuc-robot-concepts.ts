@@ -100,12 +100,14 @@ function armor(chassis: THREE.Group, face: number, width: number, y: number, dis
   led.userData.hitPlate=true;
   if(cad.armor&&cad.armorLens&&cad.lensMaterial){
     plate.visible=led.visible=false;
+    const normal=new THREE.Vector3().fromBufferAttribute(cad.armorLens.geometry.getAttribute("normal"),0);
     const mount=new THREE.Group();
-    mount.position.set(0,-.1342,-.235);
+    // Level the complete plate and support pair around its mounting point.
+    // Keeping the donor's tilt tucks the top of the stencil behind the deck.
+    mount.quaternion.setFromUnitVectors(normal,new THREE.Vector3(0,0,1));
+    mount.position.set(0,.1342,.235).applyQuaternion(mount.quaternion).negate();
     socket.add(mount);
     const visible=addCad(mount,cad.armor,"cad-AM02-"+face,frame);
-    // The stored slant comes from the same 04 occurrence as its lens.
-    const normal=new THREE.Vector3().fromBufferAttribute(cad.armorLens.geometry.getAttribute("normal"),0);
     registerArmorFace(visible,normal);
     visible.userData.armorSurface=true;
     const lens=addCad(mount,cad.armorLens,"cad-AM02-lens-"+face,cad.lensMaterial);
