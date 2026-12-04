@@ -14,7 +14,8 @@ import { createRobotConcept } from "./rmuc-robot-concepts.ts";
 export const ROBOT_PREVIEWS = [
   { id: "2026-hero-01", kind: "hero", area: "field", x: -9, z: -4.5 },
   { id: "2026-engineering-02", kind: "engineer", area: "pit", x: -19, z: 0 },
-  { id: "2026-infantry-03", kind: "infantry03", area: "field", x: -5, z: -4.5 },
+  // Use the adjacent deck, clear of the diagonal change in floor height.
+  { id: "2026-infantry-03", kind: "infantry03", area: "field", x: -5.25, z: -5.5 },
   { id: "2026-infantry-04", kind: "infantry04", area: "field", x: -9, z: -2.3 },
   { id: "2026-sentinel-07", kind: "sentry", area: "field", x: -6, z: -1.8 },
   { id: "2026-hero-01-backup", kind: "heroBackup", area: "pit", x: -19, z: -5 },

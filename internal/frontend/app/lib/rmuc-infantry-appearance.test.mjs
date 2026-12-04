@@ -39,6 +39,10 @@ test("active CAD instances share display geometry and use only CAD-derived game 
   applyArmorNumber(blue,item.number,ink);
   const exterior=blue.getObjectByName(item.number==="03"?"cad-base-exterior-panel":"cad-upper-exterior-panel");
   assert.ok(exterior&&exterior.parent.name===(item.number==="03"?"chassis":"gimbal"));
+  const cover=blue.getObjectByName("cad-base-exterior-cover");
+  assert.equal(cover?.parent.name,"chassis");
+  assert.equal(cover.raycast,T.Object3D.prototype.raycast);
+  assert.ok(!blue.getObjectByName("cad-base-exterior-cover-proxy"));
   const source=new T.Box3().setFromObject(asset,true),size=source.getSize(new T.Vector3());
   const bounds=new T.Box3();
   blue.updateMatrixWorld(true);

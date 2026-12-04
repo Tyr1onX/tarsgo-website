@@ -22,16 +22,20 @@ export function armorNumberMaterial(number: string) {
   if (!ink) return null;
   ink.textAlign = "center";
   ink.textBaseline = "middle";
-  ink.font = "900 109px system-ui, sans-serif";
-  ink.fillStyle = "#e6eced";
-  ink.fillText(number, 128, 68, 174);
+  ink.font = "900 120px system-ui, sans-serif";
+  ink.lineJoin = "round";
+  ink.lineWidth = 6;
+  ink.strokeStyle = "#10151b";
+  ink.strokeText(number, 128, 66, 216);
+  ink.fillStyle = "#f6f8f9";
+  ink.fillText(number, 128, 66, 216);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return new THREE.MeshStandardMaterial({
-    map, roughness: .72, alphaTest: .35, depthWrite: false,
+  // Painted identifiers retain contrast across direct light and shadow.
+  return new THREE.MeshBasicMaterial({
+    map, alphaTest: .35, depthWrite: false, toneMapped: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    emissiveIntensity: 0,
   });
 }
 
@@ -53,7 +57,7 @@ export function applyArmorNumber(robot: THREE.Object3D, number: string, material
     }
     const extent = projected.getSize(new THREE.Vector2());
     const center = projected.getCenter(new THREE.Vector2());
-    const labelHeight = Math.min(extent.y * .84, extent.x * .44);
+    const labelHeight = Math.min(extent.y * .92, extent.x * .49);
     const labelWidth = labelHeight * 2;
     const uv = new Float32Array(positions.count * 2);
     for (let i = 0; i < positions.count; i++) {

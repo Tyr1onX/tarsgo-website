@@ -221,7 +221,7 @@ test("2027 identities derive from table 3-1 independently of legacy asset labels
  }
  const {addRobotPreviews}=await import("./rmuc-3d-robots.ts");
  const scene=new THREE.Scene(),field=new THREE.Group(),labels=[];
- globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(value){labels.push(value);}})})};
+ globalThis.document={createElement:()=>({getContext:()=>({strokeText(){},fillText(value){labels.push(value);}})})};
  let exhibit;try{exhibit=addRobotPreviews(field,scene,{heightAt:()=>0});}finally{delete globalThis.document;}
  assert.deepEqual(exhibit.children.filter(r=>r.userData.identity).map(r=>r.name),GROUND_ROSTER.map(r=>r.id));
  assert.deepEqual(labels,["01","03","04","07"],"opposing robots share one texture per number");

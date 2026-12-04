@@ -291,15 +291,23 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       await click('button[data-world-command="take"]');
       await wait(basicExpression+'.step===2',"actual basic takeover");
       const deadline=Date.now()+30000;
+      let arrived=await basicTrace();
       for(let i=0;i<20&&Date.now()<deadline;i++){
-        const before=await basicTrace(),remaining=before.red[0]-before.goal[0];
-        if(Math.abs(remaining)<.2)break;
-        const k=remaining>0?"w":"s",serial=before.lastKey?.serial??0;
-        const down=key(k);await delay(Math.min(240,Math.max(65,Math.abs(remaining)/2.6*1000)));await Promise.all([down,key(k,"keyUp")]);
-        await wait(`(()=>{const q=${basicExpression};return q.lastKey?.serial>${serial}&&!q.lastKey.pressed&&!q.pendingInput.length&&q.speed===0})()`,"released basic drive input");
+        if(arrived.step===3&&Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55)break;
+        const {red,goal,look,lastKey}=arrived;
+        const remaining=(goal[0]-red[0])*(-Math.sin(look.yaw))+(goal[2]-red[2])*(-Math.cos(look.yaw));
+        const k=remaining>=0?"w":"s",serial=lastKey?.serial??0;
+        // From rest the chassis spends ~160 ms of a full-speed hold on
+        // acceleration. Use the clear approach instead of repeatedly stopping
+        // after 240 ms and paying for another CDP round trip and acceleration.
+        const down=key(k);
+        await delay(Math.min(850,Math.max(100,Math.abs(remaining)/2.6*1000+160)));
+        await Promise.all([down,key(k,"keyUp")]);
+        arrived=await wait(`(()=>{const q=${basicExpression};return q.lastKey?.serial>${serial}&&!q.lastKey.pressed&&!q.pendingInput.length&&q.speed===0?q:null})()`,"released basic drive input",Math.max(1,deadline-Date.now()));
+        console.log("RMUC basic drive",JSON.stringify({before:red,after:arrived.red,goal,step:arrived.step}));
       }
       await wait(basicExpression+'.step===3',"actual target area");
-      const arrived=await basicTrace();
+      arrived=await basicTrace();
       assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
       const releaseOffset=()=>evaluate('(()=>{const button=document.querySelector(\'button[data-world-command="interact"]\'),stage=document.querySelector(".rmul3d-stage"),hud=document.querySelector(".rmuc-basic-hud");return {offset:button.getBoundingClientRect().top-stage.getBoundingClientRect().top,beforeHud:!!(button.compareDocumentPosition(hud)&Node.DOCUMENT_POSITION_FOLLOWING)}})()');
       const releaseBefore=await releaseOffset();
