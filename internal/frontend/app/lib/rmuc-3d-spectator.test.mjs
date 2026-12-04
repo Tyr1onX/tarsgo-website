@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import * as T from "three";
 import {readRobotSight,followOffset,translatedOrbit} from "./rmuc-3d-spectator.ts";
-import {createRobotPreview,aimWeapon} from "./rmuc-3d-robots.ts";
+import {createRobotPreview,aimWeapon,calibrateRobotPreview} from "./rmuc-3d-robots.ts";
 
 test("read-only virtual sight matches actual current bore without changing robot or joints",()=>{
  for(const kind of ["hero","infantry03","infantry04","sentry"]){
@@ -25,7 +25,7 @@ test("world-space follow offset remains independent of subsequent chassis rotati
 });
 test("follow framing uses the actual scaled vehicle height, not a single distance for all robots",()=>{
  const heavy=createRobotPreview("hero"),infantry=createRobotPreview("infantry03"),sentry=createRobotPreview("sentry");
- heavy.scale.setScalar(.5);heavy.userData.eyeHeight*=.5;
+ heavy.scale.setScalar(.5);
  const distances=[heavy,infantry,sentry].map(robot=>followOffset(robot).length());
  assert.ok(distances[0]<distances[1]&&distances[1]<distances[2]);
  assert.ok(distances[0]>2&&distances[2]<6);

@@ -161,9 +161,14 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       const dx=Math.round(Math.atan2(Math.sin(before.look.yaw-aim.yaw),Math.cos(before.look.yaw-aim.yaw))/.0035),dy=Math.round((before.look.pitch-aim.pitch)/.0035);
       await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
       await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",clickCount:1,buttons:1});
+      // A slow unlocked drag must not expend the initial practice ammunition.
+      // Wait on real simulation time, not a guessed wall-clock delay.
+      await wait(expression+".elapsed>="+(before.elapsed+1.5),"unlocked aim hold");
+      assert.equal((await sample()).resources.robot.ammo,before.resources.robot.ammo,"unlocked mouse hold never fires");
       await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
       await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
       await wait(`Math.abs(${expression}.look.pitch-(${aim.pitch}))<.01&&Math.abs(Math.atan2(Math.sin(${expression}.look.yaw-(${aim.yaw})),Math.cos(${expression}.look.yaw-(${aim.yaw}))))<.01&&document.querySelector("canvas").__qaBasicAim?.settled===true`,"resource aim");
+      assert.equal((await sample()).resources.robot.ammo,before.resources.robot.ammo,"unlocked drag never fires");
       for(let i=0;i<5&&(await sample()).hit===0;i++){
         await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});await delay(180);
         await command("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});await delay(500);
@@ -296,6 +301,9 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       await wait(basicExpression+'.step===3',"actual target area");
       const arrived=await basicTrace();
       assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
+      const releaseOffset=()=>evaluate('(()=>{const button=document.querySelector(\'button[data-world-command="interact"]\'),stage=document.querySelector(".rmul3d-stage"),hud=document.querySelector(".rmuc-basic-hud");return {offset:button.getBoundingClientRect().top-stage.getBoundingClientRect().top,beforeHud:!!(button.compareDocumentPosition(hud)&Node.DOCUMENT_POSITION_FOLLOWING)}})()');
+      const releaseBefore=await releaseOffset();
+      assert.equal(releaseBefore.beforeHud,true,"live HUD follows textbook controls");
       await screenshot("basic-practice-arrived");
       const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
       await wait(`document.elementFromPoint(${rect.x},${rect.y})===document.querySelector("canvas")`,"visible aim canvas");
@@ -318,6 +326,8 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       assert.ok((await basicTrace()).hit>0);
       assert.ok(await evaluate('document.querySelector(".rmuc-telemetry")?.innerText.includes("热量")'));
       await screenshot("basic-practice-hit");
+      const releaseAfter=await releaseOffset();
+      assert.ok(Math.abs(releaseAfter.offset-releaseBefore.offset)<1,"live damage and heat do not shift the control row");
       await click('button[data-world-command="interact"]');
       await wait(basicExpression+'.step===5',"actual basic release");
       assert.deepEqual(await rows(),[],"cannot finish before returning");
@@ -418,7 +428,17 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     await wait(`!!document.querySelector('[data-world-mode="match"]')`,"normal match start");
     await wait('Number(document.querySelector("main[data-world-mode]").dataset.worldSeconds)<420',"normal referee running",60000);
     await sameWorld();assert.ok(!(await evaluate(`!!${targets}.settings||!!${targets}.territory||!!${targets}.robots`)),"field menus absent during match");await screenshot("05-world-match");
-    assert.ok(await evaluate('document.querySelector(".rmuc-score")?.innerText.includes("基地生命值")&&document.querySelector(".rmuc-score")?.innerText.includes("金币")'));
+    const hud=await evaluate(`(()=>{const h=document.querySelector(".rmuc-match-hud");if(!h)return null;const seconds=Number(document.querySelector("main[data-world-mode]").dataset.worldSeconds),time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");return {phase:h.dataset.phase,time:h.querySelector('[aria-label="比赛剩余时间"]')?.textContent,expectedTime:time,sides:["red","blue"].map(team=>{const s=h.querySelector('[data-team="'+team+'"]');if(!s)return null;const meter=el=>el&&{value:el.value,max:el.max,label:el.getAttribute("aria-label")};return {team,base:meter(s.querySelector(".rmuc-hud-base meter")),outpost:meter(s.querySelector(".rmuc-hud-structure:not(.rmuc-hud-base) meter")),coins:[...s.querySelectorAll(".rmuc-hud-resource")].find(e=>e.firstElementChild?.textContent==="金币")?.lastElementChild?.textContent,robots:[...s.querySelectorAll(".rmuc-hud-robot")].map(r=>({number:r.querySelector(".rmuc-hud-robot-id strong")?.textContent,hp:meter(r.querySelector("meter"))}))}})}})()`);
+    assert.ok(hud,"referee HUD visible during normal match");
+    assert.equal(hud.phase,"running");assert.equal(hud.time,hud.expectedTime);
+    for(const side of hud.sides){
+      assert.ok(side&&side.base?.label.includes("基地生命值")&&side.outpost?.label.includes("前哨站生命值"));
+      assert.equal(side.base.max,10000);assert.equal(side.outpost.max,1000);
+      assert.ok(side.base.value>=0&&side.base.value<=side.base.max&&side.outpost.value>=0&&side.outpost.value<=side.outpost.max);
+      assert.match(side.coins,/^\d+$/,"spectator sees the referee coin balance");
+      assert.deepEqual(side.robots.map(r=>r.number),["01","03","04","07"]);
+      assert.ok(side.robots.every(r=>r.hp?.max>0&&r.hp.value>=0&&r.hp.value<=r.hp.max));
+    }
     await hit("pause");await wait(`!!${targets}.resume&&JSON.parse(document.querySelector("canvas").dataset.simTrace).paused`,"match paused");
     const pausedMatch=await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed');await delay(1000);
     assert.equal(await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed'),pausedMatch,"paused match does not advance");

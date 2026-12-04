@@ -2,7 +2,7 @@ import {isIntroTopic,isBasicTopic,isResourceTopic,type TextbookTopic} from "./rm
 import {createMatchAudio,eventCue,audioVisible} from "./rmuc-3d-audio";
 import {createDirector,type Shot} from "./rmuc-3d-director";
 import {createEventFeed} from "./rmuc-3d-events";
-import {readRobotSight,followOffset,translatedOrbit} from "./rmuc-3d-spectator";
+import {readRobotSight, readRobotView,followOffset,translatedOrbit} from "./rmuc-3d-spectator";
 import {createRobotFeedback} from "./rmuc-3d-robot-feedback";
 import { GROUND_ROSTER, groundIdentity } from "./rmuc-3d-identity";
 import {airPadCenters,createAirSystem,type AirVehicle} from "./rmuc-3d-air";
@@ -18,15 +18,14 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { frameArena, lookDirection, turnView, flightBounds, flightStep } from "./rmuc-3d-camera";
 import { CAD_MODELS } from "./rmul-3d-cad-assets";
 import { CORE_ASSET, DART_ASSET, MECHANISM_ASSET, installCoreGeometry, installMechanisms, type Team } from "./rmuc-3d-mechanisms";
-import { createMatch, startMatch, updateMatch, damageTarget, robotDefense, activeZone, purchaseAmmo, canPurchaseAmmo, purchaseHealth, canPurchaseHealth, remoteHealthCost, canFire, territoryStatus, ammoOffer, revivalStatus, reviveRobot, launcherStatus, installLauncher, removeLauncher, activateRune, runeStatus, runeLights, controlsOutpost, robotLevel, reserveAmmo, driveSpeed, canSpinChassis, chassisStatus, sentryStatus, switchSentry, type SentryMode, type SentryControl, selectSentryControl, sentryCommandCost, markSentry, type InfantryPerformance, selectInfantryPerformance, energyStatus, pickupEnergy, dropEnergy, assemblyStatus, beginAssembly, assemblyAction, cancelAssembly, technologyLevel, infantryCap, logistics, terrainStatus, canDriveRobot, armorStatus,fortifyArmor,recommendedArmorCenter,dartStatus,selectDart,openDart,launchDart,type DartMode, type Difficulty, type Match, type DamageEvent,type MatchEvent } from "./rmuc-3d-match";
+import { BASE_MAX_HP, OUTPOST_MAX_HP, createMatch, startMatch, updateMatch, damageTarget, robotDefense, activeZone, purchaseAmmo, canPurchaseAmmo, purchaseHealth, canPurchaseHealth, remoteHealthCost, canFire, territoryStatus, ammoOffer, revivalStatus, reviveRobot, launcherStatus, installLauncher, removeLauncher, activateRune, runeStatus, runeLights, controlsOutpost, robotLevel, reserveAmmo, driveSpeed, canSpinChassis, chassisStatus, sentryStatus, switchSentry, type SentryMode, type SentryControl, selectSentryControl, sentryCommandCost, markSentry, type InfantryPerformance, selectInfantryPerformance, energyStatus, pickupEnergy, dropEnergy, assemblyStatus, beginAssembly, assemblyAction, cancelAssembly, technologyLevel, infantryCap, logistics, terrainStatus, canDriveRobot, armorStatus,fortifyArmor,recommendedArmorCenter,dartStatus,selectDart,openDart,launchDart,type DartMode, type Difficulty, type Match, type DamageEvent,type MatchEvent } from "./rmuc-3d-match";
 import { traceArenaShot, createArenaShotPreparer, SHOT_RANGE, type ShotIndex, arenaHitTarget, bindArmorFrame, aliasArmorFrames } from "./rmuc-3d-shot";
 import { applyArenaSurfaceDetail,createArmorGlow } from "./rmuc-3d-lighting";
 import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
-import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight } from "./rmuc-3d-robots";
-import { installInfantryAppearance, updateInfantryAppearance } from "./rmuc-infantry-appearance";
+import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight, updateRobotWheels } from "./rmuc-3d-robots";
 import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
-import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
+import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_X, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
 import { createStadium, STADIUM_WIDTH, STADIUM_DEPTH } from "./rmuc-3d-stadium";
@@ -41,7 +40,7 @@ type MapTrack={id:string;number:string;team:Team;x:number;z:number;progress:numb
 type RadarSummary={opportunities:number;doubleUntil:number;encryptionLevel:number};
 type RadarMap={image:string;perspective:"all"|Team;tracks:MapTrack[];summary:Partial<Record<Team,RadarSummary>>};
 type RobotStatus={id:string;number:string;kind:"heavy"|"infantry"|"sentry";hp:number;maxHp:number;detail?:{level:number;powerOff:boolean;launcherLocked:boolean;revival:number|null;weak:boolean;immune:boolean;damage:number}};
-type SideStatus = { base:number; outpost:number; baseDamage:number;outpostDamage:number;coins:number|null;technology:number|null;robots:RobotStatus[];outpostOwner:Team; control:number; outpostArea:ReturnType<typeof territoryStatus>; baseArea:ReturnType<typeof territoryStatus> };
+type SideStatus = { base:number; baseMaxHp:number; outpost:number; outpostMaxHp:number; baseDamage:number;outpostDamage:number;coins:number|null;technology:number|null;robots:RobotStatus[];outpostOwner:Team; control:number; outpostArea:ReturnType<typeof territoryStatus>; baseArea:ReturnType<typeof territoryStatus> };
 type HeatSample={at:number;heat:number;limit:number};
 type ResourceObservation={cooling:number;cap:number;logistics:number;supply:boolean;contact:boolean;received:number;healed:number;credited:number;shotDamage:number;history:readonly HeatSample[];profiles?:{id:string;hp:number;power:number;heat:number;cooling:number;performance:InfantryPerformance|null}[]};
 export type TeachingStatus = {topic:TextbookTopic;step:number;done:boolean;finished?:boolean;error?:string;paused?:boolean;captured?:boolean;contact?:boolean;centralDefense?:boolean;blueHp?:number;blueMaxHp?:number;basic?:{manual:boolean;hit:number;targetHp:number;targetMaxHp:number;distance:number;bodyYaw:number;weaponYaw:number;weaponPitch:number;cameraYaw:number;input:string[]};resources?:ResourceObservation};
@@ -95,7 +94,7 @@ export interface ArenaController {
   dispose: () => void;
 }
 
-type Robot = { object: THREE.Group; position: THREE.Vector3; radius: number; driveable: boolean; name: string; eyeHeight: number; wheelRadius: number };
+type Robot = { object: THREE.Group; position: THREE.Vector3; radius: number; driveable: boolean; name: string; height: number; wheelRadius: number };
 const isPlaying = (view: ArenaView) => view === "first";
 
 export function mountArena(
@@ -314,7 +313,7 @@ export function mountArena(
       const state=match?.robots.find(r=>r.id===robot.object.name);
       group.visible=!guided&&!!state&&state.hp>0&&robot!==driving&&(mode!=="ai-first"||robot!==observed);
       if(!group.visible||!state)continue;
-      group.position.copy(robot.position);group.position.y+=robot.eyeHeight+.35;group.quaternion.copy(camera.quaternion);
+      group.position.copy(robot.position);group.position.y+=robot.height+.12;group.quaternion.copy(camera.quaternion);
       const ratio=state.hp/state.maxHp;fill.scale.x=ratio;fill.position.x=-.42*(1-ratio);
     }
   }
@@ -509,7 +508,7 @@ export function mountArena(
     const perspective=activeRobot()?.team??(mode==="ai-first"?vehicle?.team:undefined)??radarPerspective;
     const teamStatus=(team:Team):SideStatus=>{
       const side=match!.sides[team],detailed=perspective==="all"||perspective===team;
-      return {base:side.base,outpost:side.outpost,baseDamage:damageFor(team+"-base"),outpostDamage:damageFor(team+"-outpost"),coins:detailed?side.coins:null,technology:detailed?technologyLevel(match!,team):null,
+      return {base:side.base,baseMaxHp:BASE_MAX_HP,outpost:side.outpost,outpostMaxHp:OUTPOST_MAX_HP,baseDamage:damageFor(team+"-base"),outpostDamage:damageFor(team+"-outpost"),coins:detailed?side.coins:null,technology:detailed?technologyLevel(match!,team):null,
         robots:match!.robots.filter(r=>r.team===team).map(r=>{
           const publicHealth={id:r.id,number:groundIdentity(r.id)!.number,kind:groundIdentity(r.id)!.kind,hp:r.hp,maxHp:r.maxHp};
           if(!detailed)return publicHealth;
@@ -571,9 +570,9 @@ export function mountArena(
     if (!ready || !terrain || !isPlaying(mode)) return;
     const target = driving?.position ?? explorer;
     lookDirection(look, forward);
-    eye.copy(target).y += driving?.eyeHeight ?? 1.6;
+    eye.copy(target).y += 1.6;
     camera.up.set(0, 1, 0);
-    if (driving) readRobotSight(driving.object,eye,forward);
+    if (driving) readRobotView(driving.object,eye,forward);
     camera.position.copy(eye);
     camera.lookAt(clock.copy(eye).add(forward));
   }
@@ -582,7 +581,7 @@ export function mountArena(
     const perspective=mode==="ai-first"?groundIdentity(observed?.object.name??"")?.team??radarPerspective:radarPerspective;
     return !driving&&(perspective==="all"||robot.object.userData.team===perspective);
   }
-  function focusPoint(robot:Robot){return robot.position.clone().add(new THREE.Vector3(0,robot.eyeHeight*.7,0));}
+  function focusPoint(robot:Robot){return robot.position.clone().add(new THREE.Vector3(0,robot.height*.7,0));}
   function observe(id:string){
     if(!ready||driving||experiment?.running||guided&&!basicInput())return;
     const robot=fieldRobots.find(r=>r.object.name===id);
@@ -607,7 +606,7 @@ export function mountArena(
   function syncObserver(time:number){
     const robot=following();if(!robot)return;
     if(mode==="ai-first"){
-      readRobotSight(robot.object,eye,forward);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(clock.copy(eye).add(forward));camera.updateMatrixWorld(true);
+      readRobotView(robot.object,eye,forward);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(clock.copy(eye).add(forward));camera.updateMatrixWorld(true);
       return;
     }
     const dt=followTime===null?0:Math.min(.1,(time-followTime)/1000);followTime=time;
@@ -757,7 +756,6 @@ export function mountArena(
     publish();
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
     if(hidden)hidden.object.visible=false;
-    for(const robot of fieldRobots)updateInfantryAppearance(robot.object);
     armorGlow?.update();updateHealthBars();
     if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic)&&!isBasicTopic(lesson.topic)&&!isResourceTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
     if(basic&&basicVisuals){
@@ -857,7 +855,15 @@ export function mountArena(
     countdownEnd=0;countdownPausedAt=0;countdownCue=0;audio.stop();stopDirector();match=createMatch(roster(),undefined,undefined,coreGeometry?.energySpawns,coreGeometry?.coreSockets,seed);
     eventFeed.clear();robotFeedback?.clear();taskLog.length=0;match.onDamage=recordDamage;match.onEvent=recordEvent;
     defeatedPush.clear();nextBotTurn=0;botCursor=combatCursor=0;simClock.reset();botPaths.clear();botObserved.clear();motions.clear();shotIntents.clear();combatCadence.clear();syncLaunchers();
-    for(const [robot,pose] of initial){robot.position.copy(pose.position);robot.object.rotation.y=pose.yaw;robot.object.getObjectByName("gimbal")?.rotation.set(0,0,0);robot.object.getObjectByName("weapon-pitch")?.rotation.set(0,0,0);for(const w of wheels.get(robot)??[])w.rotation.x=0;}
+    for(const [robot,pose] of initial){
+      robot.position.copy(pose.position);robot.object.rotation.y=pose.yaw;
+      robot.object.getObjectByName("gimbal")?.rotation.set(0,0,0);
+      aimWeapon(robot.object,pose.yaw,0);
+      for(const wheel of wheels.get(robot)??[]){
+        wheel.rotation.x=0;
+        if(wheel.parent?.name.startsWith("steer-"))wheel.parent.rotation.y=0;
+      }
+    }
     for(const bot of fieldRobots)bot.object.updateMatrixWorld(true);
     projectiles.clear();dartVisual?.clear();air?.reset();
     driving=null;observed=null;observerPointer=null;followTime=null;radarPerspective="all";clearInput();look={yaw:-.7,pitch:-.08};spawnExplorer();
@@ -1630,7 +1636,7 @@ export function mountArena(
   function visibleRobot(from:THREE.Vector3,robot:Robot,roots:THREE.Object3D[],index:ShotIndex,exclude?:THREE.Object3D){
     // Two silhouette points are sufficient for this virtual line-of-sight
     // sensor. It does not require an exposed armor detector or aim solution.
-    for(const height of [robot.eyeHeight*.8,robot.eyeHeight*.45]){
+    for(const height of [robot.height*.8,robot.height*.45]){
       const delta=robot.position.clone().add(new THREE.Vector3(0,height,0)).sub(from),distance=delta.length();
       if(distance<.001||distance>SHOT_RANGE)continue;
       const hit=traceArenaShot(radarRay,roots,from,delta.divideScalar(distance),distance+.04,index,exclude);
@@ -1680,7 +1686,7 @@ export function mountArena(
     }
     const active=field.filter(r=>r.object.userData.team===state.team&&currentMatch!.robots.some(m=>m.id===r.object.name&&m.hp>0));
     const roots=shotRoots(),index=shotIndex();
-    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.eyeHeight,0));
+    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.height,0));
     // Sensor output consists of copied world points, never enemy object references.
     const sightings=field.filter(r=>r.object.userData.team!==state.team).flatMap(r=>{
       if(r.position.distanceToSquared(bot.position)>144||!visibleRobot(eye,r,roots,index,bot.object))return [];
@@ -1719,7 +1725,7 @@ export function mountArena(
     const armed=!state.heavy||state.launcher==="ready"||state.launcher==="test";
     if(armed&&state.ammo+reserveAmmo(currentMatch,state)<(state.heavy?3:state.sentry?80:20))purchaseAmmo(currentMatch,state.id);
     if(state.heavy&&state.launcher==="test"&&canFire(currentMatch,state)){
-      shotIntents.set(bot,{point:bot.position.clone().add(new THREE.Vector3(-Math.sin(bot.object.rotation.y)*10,bot.eyeHeight,-Math.cos(bot.object.rotation.y)*10))});
+      shotIntents.set(bot,{point:bot.position.clone().add(new THREE.Vector3(-Math.sin(bot.object.rotation.y)*10,bot.height,-Math.cos(bot.object.rotation.y)*10))});
     }
     const needAmmo=armed&&state.ammo+reserveAmmo(currentMatch,state)===0&&state.pendingAmmoAt===null;
     const fortressReady=currentMatch.elapsed>=180&&controlsOutpost(currentMatch,enemyTeam,state.team)&&!currentMatch.sides[enemyTeam].cover;
@@ -1904,7 +1910,7 @@ export function mountArena(
           fallback??=candidate;
           // A real CAD ray can establish a sheltered destination; it never
           // grants cover damage modifiers or alters the chassis collision.
-          const from=candidate.clone().add(new THREE.Vector3(0,bot.eyeHeight*.7,0)),delta=threat.position.clone().add(new THREE.Vector3(0,.35,0)).sub(from),distance=delta.length();
+          const from=candidate.clone().add(new THREE.Vector3(0,bot.height*.7,0)),delta=threat.position.clone().add(new THREE.Vector3(0,.35,0)).sub(from),distance=delta.length();
           const hit=traceArenaShot(radarRay,roots,from,delta.divideScalar(distance),distance,index,bot.object);
           if(hit&&hit.distance<distance-.45&&!arenaHitTarget(hit,delta)){
             let staticCover=false;
@@ -1979,12 +1985,8 @@ export function mountArena(
       // Preserve gun world yaw while the chassis turns underneath it.
       if(gimbal)gimbal.rotation.y+=previousYaw-motion.yaw;
       const yawChange=angleDelta(previousYaw,motion.yaw);
-      if(traveled>0||yawChange!==0){
-        const dx=bot.position.x-oldX,dz=bot.position.z-oldZ;
-        const forward=-Math.sin(motion.yaw)*dx-Math.cos(motion.yaw)*dz;
-        const lateral=Math.cos(motion.yaw)*dx-Math.sin(motion.yaw)*dz;
-        for(const wheel of wheels.get(bot)??[])wheel.rotation.x+=(forward+Math.sign(wheel.position.x*wheel.position.z)*lateral+wheel.position.x*bot.object.scale.x*yawChange)/bot.wheelRadius;
-      }
+      if(traveled>0||yawChange!==0)
+        updateRobotWheels(wheels.get(bot)!,bot.wheelRadius,bot.object.scale.x,bot.position.x-oldX,bot.position.z-oldZ,motion.yaw,yawChange,dt);
       if(!manual&&route&&target&&speed>0&&traveled<.00001&&motion.speed===0&&(spin||Math.abs(angleDelta(motion.yaw,Math.atan2(bot.position.x-target.x,bot.position.z-target.z)))<.2)&&match.elapsed>=route.retryAt){
         route.points=[];route.retryAt=match.elapsed+4;
         route.search=findArenaPath(terrain,bot.position.clone(),route.goal.clone(),bot.radius,.4,botObserved.get(bot)??[]);
@@ -2004,7 +2006,7 @@ export function mountArena(
     // Never substitute ordinary engagement for a calibration/rune action.
     if(old&&!old.combat)return;
     if(!canFire(match,state)&&state.cooldown<=0){shotIntents.delete(bot);return;}
-    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.eyeHeight,0));
+    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.height,0));
     const roots=shotRoots(),index=shotIndex(),at=match.elapsed;
     const inSight=(point:THREE.Vector3)=>point.distanceToSquared(bot.position)<=144&&
       Math.abs(angleDelta(bot.object.rotation.y+(bot.object.getObjectByName("gimbal")?.rotation.y??0),Math.atan2(eye.x-point.x,eye.z-point.z)))<Math.PI*2/3;
@@ -2225,8 +2227,12 @@ export function mountArena(
     if(!isPlaying(mode)&&mode!=="third"||isPlaying(mode)&&!driving&&robotAtPointer(event)){observerPointer={id:event.pointerId,x:event.clientX,y:event.clientY};return;}
     if(event.pointerType==="touch"&&event.clientX<canvas.getBoundingClientRect().left+canvas.clientWidth/2)return;
     if(drag&&drag.id!==event.pointerId)return;
-    if(event.pointerType==="mouse")trigger("mouse:"+event.pointerId,true);
-    if(document.pointerLockElement===canvas)return;
+    // An unlocked mouse gesture is for looking or acquiring pointer lock,
+    // never firing before the player's intent is known.
+    if(locked){
+      if(event.pointerType==="mouse")trigger("mouse:"+event.pointerId,true);
+      return;
+    }
     canvas.focus({ preventScroll: true });
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
     canvas.setPointerCapture(event.pointerId);
@@ -2437,7 +2443,7 @@ export function mountArena(
     const ctx=mini.getContext("2d")!;
     const heights=new Float32Array(280*150);
     for(let j=0;j<150;j++)for(let i=0;i<280;i++)
-      heights[j*280+i]=terrain.heightAt(14-(i+.5)/10,7.5-(j+.5)/10);
+      heights[j*280+i]=terrain.heightAt(FIELD_HALF_X-(i+.5)/10,FIELD_HALF_Z-(j+.5)/10);
     const pixels=ctx.createImageData(560,300);
     // Preserve CAD support-grid precision; delineate measured elevation breaks.
     for(let j=0;j<300;j++)for(let i=0;i<560;i++){
@@ -2456,23 +2462,16 @@ export function mountArena(
     mechanism=installMechanisms(field,parts,dartParts,{scene,texture:softGlowTexture()});
     dartVisual=createDartVisual(scene,mechanism);
     matchTerritoryVisuals=createTerritoryMatchVisuals(scene,terrain);
-    exhibit = addRobotPreviews(map, scene, terrain);
-    let installedCadAppearances=0;
-    for(const item of infantryAppearances){
-      if(!item)continue;
-      for(const robot of exhibit.children){
-        const identity=groundIdentity(robot.name);
-        if(identity?.number!==item.number||!(robot instanceof THREE.Group))continue;
-        installInfantryAppearance(robot,item.asset,identity.team);
-        installedCadAppearances++;
-      }
-    }
+    const cadAssets=new Map<string,THREE.Group>();
+    for(const item of infantryAppearances)if(item)cadAssets.set(item.number,item.asset);
+    exhibit = addRobotPreviews(map, scene, terrain,cadAssets);
+    const installedCadAppearances=exhibit.children.filter(robot=>robot.userData.cadAppearance).length;
     renderer.domElement.dataset.cadInfantryInstances=String(installedCadAppearances);
     robots = exhibit.children.map(object => {
       const group = object as THREE.Group;
       return { object: group, position: group.position, radius: group.userData.radius,
         driveable: group.userData.driveable === true, name: group.userData.name,
-        eyeHeight: group.userData.eyeHeight ?? 1, wheelRadius: group.userData.wheelRadius ?? .12 };
+        height: group.userData.height ?? 1, wheelRadius: group.userData.wheelRadius ?? .12 };
     });
     for(const team of ["red","blue"] as const){
       const radar=new THREE.Group();radar.name=team+"-radar";

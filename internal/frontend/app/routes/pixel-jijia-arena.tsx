@@ -11,6 +11,7 @@ import {DEFAULT_ARENA_SETTINGS,loadArenaSettings,saveArenaSettings,type ArenaSet
 import {defaultStrategy,STRATEGY_PRESETS,WEIGHT_KEYS,type Strategy} from "~/lib/rmuc-3d-strategy";
 import {pairedSummary,type ExperimentProgress} from "~/lib/rmuc-3d-experiment";
 import {TEXTBOOK_CHAPTERS,TEXTBOOK_POINTS,TEXTBOOK_RULES,TEXTBOOK_FIGURES,RULEBOOK_VERSION,rulePage,faqUrl,isIntroTopic,isBasicTopic,isResourceTopic,type TextbookRule,type TextbookTopic} from "~/lib/rmuc-textbook";
+import { ArenaMatchHud, teamName, robotNames } from "./rmuc-match-hud";
 import "./pixel-jijia-arena.css";
 
 export function meta({}: Route.MetaArgs) {
@@ -51,21 +52,6 @@ function ExperimentResults({progress,onExport}:{progress:ExperimentProgress;onEx
   </div>;
 }
 
-const teamName=(team:"red"|"blue")=>team==="red"?"红方":"蓝方";
-const robotNames={heavy:"重装",infantry:"步兵",sentry:"哨兵"};
-function ArenaScore({status}:{status:ArenaStatus}){
-  const m=status.match;if(!m)return null;
-  const clock=String(Math.floor(Math.max(0,m.seconds)/60)).padStart(2,"0")+":"+String(Math.max(0,m.seconds)%60).padStart(2,"0");
-  function side(team:"red"|"blue"){
-    const value=m!.sides[team];
-    return <div className={"rmuc-score-side "+team}><strong>{teamName(team)}</strong>
-      <span>基地生命值 <b>{value.base}</b></span>
-      <span title={teamName(team)+"侧前哨站；"+(value.outpost>0?teamName(value.outpostOwner)+"拥有":"已击毁")}>前哨站生命值 <b>{value.outpost}</b>{value.outpost>0&&value.outpostOwner!==team&&<small>{teamName(value.outpostOwner)}拥有</small>}</span>
-      <span>金币 <b title={value.coins===null?"当前视角不可见":undefined}>{value.coins??"—"}</b></span>
-    </div>;
-  }
-  return <section className="rmuc-score" aria-label="比赛信息">{side("red")}<div className="rmuc-score-time"><small>{status.countdown?"比赛倒计时":m.phase==="finished"?"比赛结束":"比赛剩余时间"}</small><strong>{status.countdown??clock}</strong>{status.paused&&m.phase!=="finished"&&<small>已暂停</small>}{m.phase==="finished"&&<b>{m.winner==="draw"?"平局":m.winner?teamName(m.winner)+"胜利":""}</b>}</div>{side("blue")}</section>;
-}
 function RobotTelemetry({status}:{status:ArenaStatus}){
   const m=status.match,f=status.focus;if(!m||!f)return null;
   return <section className={"rmuc-telemetry "+f.team} aria-label="当前机器人状态">
@@ -162,6 +148,10 @@ function TextbookDemo({status,onCommand}:{status:ArenaStatus;onCommand:(id:strin
     const controls=status.panel?[]:status.controls??[];
     return <section className="rmuc-textbook-demo-controls" aria-label="实时演示控制">
       <div className="rmuc-textbook-playback rmuc-basic-controls">{controls.map(c=><button key={c.id} data-world-command={c.id} disabled={c.disabled} onClick={()=>onCommand(c.id)}>{labels[c.id]??c.label}</button>)}</div>
+      {status.match&&(status.match.phase!=="ready"||status.focus)&&<div className="rmuc-basic-hud">
+        <ArenaMatchHud status={status}/>
+        {status.focus&&<RobotTelemetry status={status}/>}
+      </div>}
       <div className="rmuc-textbook-metrics">
         <div><span>当前视角</span><strong>{views[status.view]}</strong></div>
         <div><span>当前机器人</span><strong>{status.focus?teamName(status.focus.team)+" "+status.focus.number+"号 · "+(status.focus.manual?"人工接管":"观察"):"无"}</strong></div>
@@ -417,9 +407,13 @@ export default function PixelJijiaArenaPage() {
         {error && <div className="rmul3d-error"><span role="alert">{error}</span><button onClick={retry}>重试</button><button onClick={()=>controller.current?.explore()}>返回探索</button></div>}
         {saveError&&<div className="rmul3d-save-error" role="alert">进度未保存 <button onClick={()=>void saveCourse(saveError)}>重试</button></div>}
         {!disabled&&<>
-        {!guided&&!experimentRunning&&!status.atControl&&status.match&&(status.match.phase!=="ready"||focus||status.countdown)&&<ArenaScore status={status}/>}
-        {!guided&&!experimentRunning&&focus&&!status.panel&&<RobotTelemetry status={status}/>}
-        {status.radarVisible&&!guided&&!status.panel&&!experimentRunning&&<ArenaRadar status={status}/>}
+        {!guided&&!experimentRunning&&<div className="rmuc-match-overlay">
+          {!status.atControl&&status.match&&(status.match.phase!=="ready"||focus||status.countdown)&&<ArenaMatchHud status={status}/>}
+          {!status.panel&&(focus||status.radarVisible)&&<div className="rmuc-match-details">
+            {focus&&<RobotTelemetry status={status}/>}
+            {status.radarVisible&&<ArenaRadar status={status}/>}
+          </div>}
+        </div>}
         {!experimentRunning&&!experimentOpen&&status.panel==="teaching"&&<section className="rmuc-command-panel rmuc-catalog" aria-label="教学目录"><header><h2>RMUC 2027 教学目录</h2><button data-world-command="close" onClick={()=>controller.current?.command("close")}>返回</button></header><ol>{TEXTBOOK_CHAPTERS.map((chapter,i)=><li key={chapter.title}><div><strong>{chapter.title}</strong><span>{chapter.summary}</span></div>{chapter.sections?<button data-chapter={i+1} onClick={()=>selectTopic(chapter.sections![0].points[0].id)}>{(i===3&&territoryCompleted||i===1&&basicCompleted||i===2&&resourceCompleted)?"重新练习":"开始学习"}</button>:<small>待开放</small>}</li>)}</ol></section>}
         {!experimentRunning&&!experimentOpen&&status.panel&&status.panel!=="teaching"&&<section className="rmuc-command-panel" aria-label={status.panel==="robots"?"机器人选择":status.panel==="settings"?"比赛设置":"比赛操作"}><header><h2>{status.panel==="robots"?"机器人选择":status.panel==="settings"?"比赛设置":"比赛操作"}</h2><button data-world-command="close" onClick={()=>controller.current?.command("close")}>返回</button></header><div className="rmuc-command-grid">{status.controls?.filter(c=>c.id!=="close").map(c=><button key={c.id} data-world-command={c.id} aria-pressed={c.selected} title={c.label} disabled={c.disabled} onClick={()=>controller.current?.command(c.id)}>{c.label}{c.detail&&<small>{c.detail}</small>}</button>)}</div></section>}
         {!guided&&!experimentRunning&&!experimentOpen&&!status.panel&&!!status.controls?.length&&<nav className="rmuc-command-bar" aria-label="战场操作">{status.controls.map(c=>{const label=c.label;return <button key={c.id} data-world-command={c.id} title={label} disabled={c.disabled} onClick={()=>controller.current?.command(c.id)}>{label}</button>;})}</nav>}
@@ -460,10 +454,6 @@ export default function PixelJijiaArenaPage() {
         {analysis&&<button className="rmul3d-analysis-exit" onClick={exitToMenu}>退出</button>}
         </>}
       </section>
-      {basic&&status.match&&(status.match.phase!=="ready"||focus)&&<div className="rmuc-basic-hud">
-        <ArenaScore status={status}/>
-        {focus&&<RobotTelemetry status={status}/>}
-      </div>}
       {teaching&&<TextbookDemo status={status} onCommand={id=>controller.current?.command(id)}/>}
 
       </div>

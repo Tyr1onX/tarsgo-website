@@ -5,6 +5,7 @@ import type { ArenaTerrain } from "./rmuc-3d-terrain";
 import { robotSeasons } from "../data/robot-seasons.ts";
 import { GROUND_ROSTER, type GroundIdentity } from "./rmuc-3d-identity.ts";
 import { ballisticAim } from "./rmuc-3d-projectiles.ts";
+import { createCadInfantry } from "./rmuc-infantry-appearance.ts";
 
 // The 2026 photographs are appearance references, not 2027 robot CAD.
 // These are exhibition placements, NOT official competition spawn points.
@@ -120,6 +121,10 @@ export function aimWeapon(robot: THREE.Object3D, yaw: number, pitch: number) {
   if (!gimbal || !weapon || !muzzle) return null;
   gimbal.rotation.y = yaw - robot.rotation.y;
   weapon.rotation.x = pitch;
+  const tilt=weapon.userData.visualTilt as THREE.Group|undefined;
+  // The display housing has bounded illustrative travel. The existing
+  // controller and its virtual launch effect retain their own full angle.
+  if(tilt)tilt.rotation.x=THREE.MathUtils.clamp(pitch,-.35,.35);
   const origin = muzzle.getWorldPosition(new THREE.Vector3());
   const direction = new THREE.Vector3(0,0,-1).applyQuaternion(muzzle.getWorldQuaternion(new THREE.Quaternion())).normalize();
   return { origin, direction, yaw, pitch };
@@ -265,7 +270,6 @@ function camera(group: THREE.Group, x: number, y: number, z: number) {
 
 function hero(group: THREE.Group, backup = false) {
   chassis(group, 1.06, .86, .145);
-  group.userData.eyeHeight = 1.32;
   group = gimbal(group, .49);
   box(group, .58, .10, .58, 0, .49, 0, materials.metal);
   box(group, .65, .3, .55, 0, .68, -.07, materials.frame).rotation.x = -.12;
@@ -287,7 +291,6 @@ function hero(group: THREE.Group, backup = false) {
 
 function engineer(group: THREE.Group) {
   chassis(group, .78, .74, .13);
-  group.userData.eyeHeight = 1.98;
   group = gimbal(group, .45);
   box(group, .34, .36, .35, 0, .55, 0, materials.frame);
   rod(group, new THREE.Vector3(-.22, .5, .14), new THREE.Vector3(-.22, 1.95, .14), .017, materials.metal);
@@ -308,7 +311,6 @@ function engineer(group: THREE.Group) {
 
 function infantry(group: THREE.Group, variant: "03" | "04") {
   chassis(group, variant === "03" ? .76 : .92, variant === "03" ? .74 : .8, variant === "03" ? .12 : .105);
-  group.userData.eyeHeight = variant === "03" ? .97 : 1.08;
   group = gimbal(group, .48);
   box(group, .48, .12, .48, 0, .48, -.03, materials.metal);
   box(group, .28, variant === "03" ? .28 : .36, .3, 0, .66, -.05, materials.frame);
@@ -349,7 +351,6 @@ function infantryBackup(group: THREE.Group) {
 
 function sentry(group: THREE.Group) {
   chassis(group, .74, .66, .115);
-  group.userData.eyeHeight = 1.49;
   group = gimbal(group, .48);
   box(group, .4, .5, .42, 0, .67, 0, materials.frame);
   box(group, .34, .14, .28, 0, .97, 0, materials.white);
@@ -497,7 +498,69 @@ function numberPlates(robot: THREE.Group, number: string) {
   }
 }
 
-export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain: ArenaTerrain) {
+// S68/S72 stowed body envelope, S74 extended sentry envelope (2027
+// construction specification V1.0.0). These are procedural model references.
+export function calibrateRobotPreview(robot:THREE.Group,kind:GroundIdentity["kind"]) {
+  const bounds=new THREE.Box3(),point=new THREE.Vector3();
+  const excluded=kind==="heavy"?robot.getObjectByName("weapon-pitch"):undefined;
+  robot.updateMatrixWorld(true);
+  robot.traverse(object=>{
+    if(!(object instanceof THREE.Mesh)||object.parent===excluded)return;
+    const positions=object.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++)bounds.expandByPoint(point.fromBufferAttribute(positions,i).applyMatrix4(object.matrixWorld));
+  });
+  const size=bounds.getSize(point),limit=kind==="sentry"?.8:.6;
+  robot.scale.setScalar(Math.min(1,limit/Math.max(size.x,size.y,size.z)));
+}
+
+export function chassisRadius(robot:THREE.Group) {
+  robot.updateMatrixWorld(true);
+  const chassis=robot.getObjectByName("chassis"),point=new THREE.Vector3();
+  const center=robot.getWorldPosition(new THREE.Vector3());
+  let radiusSquared=0;
+  const measure=(object:THREE.Object3D)=>{
+    if(!(object instanceof THREE.Mesh)||!object.visible)return;
+    const positions=object.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      point.fromBufferAttribute(positions,i).applyMatrix4(object.matrixWorld).sub(center);
+      radiusSquared=Math.max(radiusSquared,point.x*point.x+point.z*point.z);
+    }
+  };
+  chassis?.traverse(measure);
+  for(const joint of robot.children)if(/^(wheel|steer)-/.test(joint.name))joint.traverse(measure);
+  return Math.sqrt(radiusSquared);
+}
+
+export function updateRobotWheels(wheels:readonly THREE.Object3D[],radius:number,scale:number,
+  dx:number,dz:number,yaw:number,yawChange:number,dt:number){
+  const sin=Math.sin(yaw-yawChange/2),cos=Math.cos(yaw-yawChange/2);
+  const x=cos*dx-sin*dz,z=sin*dx+cos*dz;
+  for(const wheel of wheels){
+    const rollRadius=wheel.userData.rollRadius as number|undefined;
+    if(!rollRadius){
+      // Keep the procedural exhibit's fixed-wheel animation.
+      const forward=-Math.sin(yaw)*dx-Math.cos(yaw)*dz;
+      const lateral=Math.cos(yaw)*dx-Math.sin(yaw)*dz;
+      wheel.rotation.x+=(forward+Math.sign(wheel.position.x*wheel.position.z)*lateral+wheel.position.x*scale*yawChange)/radius;
+      continue;
+    }
+    const steer=wheel.parent?.name.startsWith("steer-")?wheel.parent:null;
+    const anchor=steer??wheel;
+    const localX=x+anchor.position.z*yawChange,localZ=z-anchor.position.x*yawChange;
+    if(steer&&Math.hypot(localX,localZ)>1e-6){
+      const turn=Math.atan2(-localX,-localZ)-wheel.rotation.y-steer.rotation.y;
+      // Orient the wheel line via the shortest turn. Reverse rolling takes
+      // up the opposite direction without flipping the steering carrier.
+      const shortest=Math.atan2(Math.sin(2*turn),Math.cos(2*turn))/2;
+      const travel=8*dt; // display response, in radians per simulation second
+      steer.rotation.y+=THREE.MathUtils.clamp(shortest,-travel,travel);
+    }
+    const heading=wheel.rotation.y+(steer?.rotation.y??0);
+    wheel.rotation.x+=(Math.sin(heading)*localX+Math.cos(heading)*localZ)/rollRadius;
+  }
+}
+
+export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain: ArenaTerrain, cadAssets:ReadonlyMap<string,THREE.Group>=new Map()) {
   const exhibit = new THREE.Group();
   exhibit.name = "tarsgo-2026-appearance-previews";
   const official = new Map(robotSeasons.find((season) => season.season === 2026)?.robots.map((robot) => [robot.id, robot]));
@@ -508,30 +571,40 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
   for (const entry of ROBOT_PLACEMENTS) {
     const photo = official.get(entry.id);
     if (!photo) throw new Error(`Missing TARS-Go 2026 reference photo: ${entry.id}`);
-    const robot = createRobotPreview(entry.kind);
+    const cad=entry.identity&&cadAssets.get(entry.identity.number);
+    const robot = cad ? createCadInfantry(cad,entry.team) : createRobotPreview(entry.kind);
     robot.name = entry.instanceId;
-    // The 2026 hero is only a visual proxy. 2027 S68 requires a
-    // 600mm stowed envelope (excluding launcher); use a ~600mm horizontal
-    // preview rather than the oversized 2026 footprint that cannot climb
-    // the real assembly ramps. Preserve the original model and terrain.
-    const scale=entry.kind==="hero"&&entry.area==="field"?.5:1;
-    robot.scale.setScalar(scale);
+    if(!cad&&entry.identity)calibrateRobotPreview(robot,entry.identity.kind);
     let led:THREE.MeshStandardMaterial|undefined;
+    const liveFinishes=new Map<THREE.Material,THREE.Material>();
     robot.traverse(object=>{
-      if(object instanceof THREE.Mesh&&object.userData.armorLed)object.material=led??=(entry.team==="blue"?blueLed:materials.led).clone();
+      if(!(object instanceof THREE.Mesh))return;
+      if(object.userData.armorLed){object.material=led??=(entry.team==="blue"?blueLed:materials.led).clone();return;}
+      if(!entry.identity||cad||Array.isArray(object.material))return;
+      const source=object.material;
+      if(!(source instanceof THREE.MeshStandardMaterial))return;
+      let finish=liveFinishes.get(source);
+      if(!finish){
+        const dark=source.clone();
+        if(source===materials.metal){dark.color.setHex(0x60646b);dark.roughness=.38;}
+        else if(source===materials.white||source===materials.yellow||source===materials.orange){dark.color.setHex(0x35383e);dark.roughness=.55;}
+        else return;
+        finish=dark;liveFinishes.set(source,finish);
+      }
+      object.material=finish;
     });
     const bounds = new THREE.Box3().setFromObject(robot);
     const size = bounds.getSize(new THREE.Vector3());
-    const radius = Math.hypot(size.x, size.z) / 2;
+    const radius = entry.identity ? chassisRadius(robot) : Math.hypot(size.x, size.z) / 2;
     robot.userData = { ...robot.userData, sourcePhoto: photo.image.medium,
       name: entry.identity?entry.identity.number+"号"+({heavy:"重装机器人",infantry:"步兵机器人",sentry:"哨兵机器人"}[entry.identity.kind]):photo.name, assetId:entry.id, identity:entry.identity, prototype: true, radius, team: entry.team, area: entry.area,
-      eyeHeight:(robot.userData.eyeHeight??1)*scale,wheelRadius:(robot.userData.wheelRadius??.12)*scale,
+      height:size.y,wheelRadius:(robot.userData.wheelRadius??.12)*robot.scale.x,
       driveable: entry.area === "field" && robot.userData.driveable === true };
     const ground = entry.area === "field" ? terrain.heightAt(entry.x, entry.z) : .1;
     if (!Number.isFinite(ground)) throw new Error("Robot placement outside CAD ground");
     robot.position.set(entry.x, ground - Math.min(0, bounds.min.y), entry.z);
     robot.rotation.y = entry.team === "red" ? Math.PI / 2 : -Math.PI / 2;
-    numberPlates(robot, entry.identity?.number??photo.number);
+    if(!robot.userData.cadAppearance)numberPlates(robot, entry.identity?.number??photo.number);
     exhibit.add(robot);
   }
   blueLed.dispose();
