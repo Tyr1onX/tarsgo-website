@@ -25,9 +25,10 @@ test("world-space follow offset remains independent of subsequent chassis rotati
 });
 test("follow framing uses the actual scaled vehicle height, not a single distance for all robots",()=>{
  const heavy=createRobotPreview("hero"),infantry=createRobotPreview("infantry03"),sentry=createRobotPreview("sentry");
- heavy.scale.setScalar(.5);
+ calibrateRobotPreview(infantry);
+ infantry.scale.multiplyScalar(.55);
  const distances=[heavy,infantry,sentry].map(robot=>followOffset(robot).length());
- assert.ok(distances[0]<distances[1]&&distances[1]<distances[2]);
- assert.ok(distances[0]>2&&distances[2]<6);
+ assert.ok(distances[1]<distances[0]&&distances[0]<distances[2]);
+ assert.ok(distances[1]>1&&distances[2]<6);
  for(const robot of [heavy,infantry,sentry]){const offset=followOffset(robot);assert.ok(offset.y>0);assert.ok(Math.abs(offset.y/Math.hypot(offset.x,offset.z)-2/3.4)<1e-9);}
 });

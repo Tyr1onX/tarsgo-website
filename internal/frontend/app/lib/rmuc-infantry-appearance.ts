@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { registerArmorFace } from "./rmuc-armor-appearance.ts";
 
 const wheelParts=["wheel-1","wheel-2","wheel-3","wheel-4"] as const;
 const requiredParts=["base","upper",...wheelParts];
@@ -39,6 +40,8 @@ function armorProxy(group:THREE.Group,panel:THREE.Mesh,light:THREE.Mesh) {
   detector.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,normal));
   detector.visible=false;detector.userData={hitPlate:true,armorSurface:true,armorVisual:panel};
   panel.userData.armorSurface=true;
+  const inverse=panel.matrix.clone().invert();
+  registerArmorFace(panel,normal.clone().transformDirection(inverse),new THREE.Vector3(0,1,0).transformDirection(inverse));
   group.add(detector);
   return normal;
 }
@@ -117,6 +120,7 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
   const localUpper=upperBounds.clone().translate(pivot.clone().negate());
   const front=new THREE.Box3(),tiltBounds=new THREE.Box3(),point=new THREE.Vector3();
   for(const mesh of [...upper.children] as THREE.Mesh[]){
+    if(mesh.name.includes("-exterior-"))continue;
     mesh.updateMatrix();
     const bounds=new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(mesh.matrix);
     proxy(upper,bounds,mesh.name+"-proxy");

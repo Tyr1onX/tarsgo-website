@@ -6,6 +6,8 @@ import { robotSeasons } from "../data/robot-seasons.ts";
 import { GROUND_ROSTER, type GroundIdentity } from "./rmuc-3d-identity.ts";
 import { ballisticAim } from "./rmuc-3d-projectiles.ts";
 import { createCadInfantry } from "./rmuc-infantry-appearance.ts";
+import { applyArmorNumber, armorNumberMaterial, registerArmorFace } from "./rmuc-armor-appearance.ts";
+import { createRobotConcept } from "./rmuc-robot-concepts.ts";
 
 // The 2026 photographs are appearance references, not 2027 robot CAD.
 // These are exhibition placements, NOT official competition spawn points.
@@ -25,7 +27,7 @@ export const ROBOT_PREVIEWS = [
 export type RobotPreviewKind = (typeof ROBOT_PREVIEWS)[number]["kind"];
 
 // RMUC 2027 table 3-1: 1 heavy, 2 infantry, 1 sentry per side.
-// The 2026 hero appearance is a visual stand-in for the 2027 heavy robot.
+// The 2026 catalogue IDs are reference photographs for the active roster.
 // Engineering / air / dart / radar reference models are parked, not a
 // representation of the full 2027 combined-system competition lineup.
 type RobotPlacement={id:string;kind:RobotPreviewKind;area:"field"|"pit";x:number;z:number;team:"red"|"blue";instanceId:string;identity:GroundIdentity|null};
@@ -124,7 +126,7 @@ export function aimWeapon(robot: THREE.Object3D, yaw: number, pitch: number) {
   const tilt=weapon.userData.visualTilt as THREE.Group|undefined;
   // The display housing has bounded illustrative travel. The existing
   // controller and its virtual launch effect retain their own full angle.
-  if(tilt)tilt.rotation.x=THREE.MathUtils.clamp(pitch,-.35,.35);
+  if(tilt)tilt.rotation.x=THREE.MathUtils.clamp(pitch,-.35,.35)-(tilt.parent===weapon?pitch:0);
   const origin = muzzle.getWorldPosition(new THREE.Vector3());
   const direction = new THREE.Vector3(0,0,-1).applyQuaternion(muzzle.getWorldQuaternion(new THREE.Quaternion())).normalize();
   return { origin, direction, yaw, pitch };
@@ -179,7 +181,7 @@ function chassis(root: THREE.Group, width: number, depth: number, wheelSize = .1
   for (const side of [-1, 1]) {
     box(group, .075, .075, depth, side * width * .46, .24, 0, materials.metal);
     box(group, width, .06, .065, 0, .25, side * depth * .47, materials.metal);
-    box(group, width * .53, .13, .025, 0, .36, side * depth * .49, hitPlateMaterial);
+    registerArmorFace(box(group, width * .53, .13, .025, 0, .36, side * depth * .49, hitPlateMaterial),new THREE.Vector3(0,0,side));
     box(group, width * .4, .018, .012, 0, .42, side * (depth * .49 + .017), materials.led);
   }
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
@@ -218,6 +220,7 @@ function chassis(root: THREE.Group, width: number, depth: number, wheelSize = .1
   for (const x of [-1, 1]) {
     const plate = box(group, .035, .22, depth * .53, x * width * .51, .39, 0, hitPlateMaterial);
     plate.rotation.z = x * -.12;
+    registerArmorFace(plate,new THREE.Vector3(x,0,0));
     box(group, .024, .036, depth * .42, x * width * .54, .42, 0, materials.led);
     for (const z of [-.19, .19]) box(group, .013, .02, .02, x * width * .54, .31, z, materials.metal);
     for (let i = 0; i < 7; i++) box(group, .028, .02, .025, x * width * .36, .45, (i-3)*.045, materials.metal);
@@ -268,7 +271,7 @@ function camera(group: THREE.Group, x: number, y: number, z: number) {
   }
 }
 
-function hero(group: THREE.Group, backup = false) {
+function heroBackup(group: THREE.Group) {
   chassis(group, 1.06, .86, .145);
   group = gimbal(group, .49);
   box(group, .58, .10, .58, 0, .49, 0, materials.metal);
@@ -282,11 +285,9 @@ function hero(group: THREE.Group, backup = false) {
     box(group, .035, .14, .24, x * 1.1, .76, -.08, materials.armour);
   }
   box(group, .38, .055, .27, 0, .83, .22, materials.metal);
-  if (backup) {
-    box(group, .34, .1, .14, -.16, 1.07, -.47, materials.yellow);
-    box(group, .36, .09, .15, .02, 1.14, -.13, materials.yellow);
-    for (const x of [-.39, .39]) box(group, .4, .07, .16, x, .45, .1, materials.white);
-  }
+  box(group, .34, .1, .14, -.16, 1.07, -.47, materials.yellow);
+  box(group, .36, .09, .15, .02, 1.14, -.13, materials.yellow);
+  for (const x of [-.39, .39]) box(group, .4, .07, .16, x, .45, .1, materials.white);
 }
 
 function engineer(group: THREE.Group) {
@@ -349,22 +350,6 @@ function infantryBackup(group: THREE.Group) {
   rod(group, new THREE.Vector3(.18, .41, .17), new THREE.Vector3(.18, 1.15, .17), .025, materials.metal);
 }
 
-function sentry(group: THREE.Group) {
-  chassis(group, .74, .66, .115);
-  group = gimbal(group, .48);
-  box(group, .4, .5, .42, 0, .67, 0, materials.frame);
-  box(group, .34, .14, .28, 0, .97, 0, materials.white);
-  rod(group, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1.24, 0), .055, materials.metal);
-  box(group, .55, .13, .37, 0, 1.33, -.03, materials.armour);
-  barrel(group, -.18, 1.3, -.27, .38, .055);
-  camera(group, .22, 1.37, -.15);
-  camera(group, .02, 1.02, -.29);
-  for (const side of [-1,1]) {
-    rod(group,new THREE.Vector3(side*.17,.93,.12),new THREE.Vector3(side*.17,1.26,.12),.021,materials.metal);
-    box(group,.05,.09,.24,side*.24,1.32,0,materials.metal);
-  }
-}
-
 function drone(group: THREE.Group) {
   const w = 1.5, d = 1.2;
   for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2])
@@ -422,23 +407,22 @@ function radar(group: THREE.Group) {
 }
 
 export function createRobotPreview(kind: RobotPreviewKind): THREE.Group {
-  const group = new THREE.Group();
-  if (kind === "hero" || kind === "heroBackup") hero(group, kind === "heroBackup");
+  const group = kind === "hero" || kind === "sentry" ? createRobotConcept(kind) : new THREE.Group();
+  if (kind === "heroBackup") heroBackup(group);
   else if (kind === "engineer") engineer(group);
   else if (kind === "infantryBackup") infantryBackup(group);
   else if (kind === "infantry03" || kind === "infantry04") infantry(group, kind === "infantry03" ? "03" : "04");
-  else if (kind === "sentry") sentry(group);
   else if (kind === "air") drone(group);
   else if (kind === "dart") dart(group);
-  else radar(group);
-  const fieldArmor=["hero","infantry03","infantry04","sentry"].includes(kind);
+  else if (kind === "radar") radar(group);
+  const fieldArmor=kind==="infantry03"||kind==="infantry04";
   // Only the active field types need distinct physical armor frames; keep
   // the non-competing exhibition models batched.
   // Combine fixed parts of each joint by material; wheels and gimbal remain independently animated.
   group.traverse(object => {
     const sets = new Map<THREE.Material, THREE.Mesh[]>();
     for (const child of [...object.children]) {
-      if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)||fieldArmor&&child.material===hitPlateMaterial) continue;
+      if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)||child.userData.hitPlate||fieldArmor&&child.material===hitPlateMaterial) continue;
       const meshes = sets.get(child.material) ?? [];
       meshes.push(child);
       sets.set(child.material, meshes);
@@ -470,46 +454,17 @@ export function createRobotPreview(kind: RobotPreviewKind): THREE.Group {
   return group;
 }
 
-function numberPlates(robot: THREE.Group, number: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 64;
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  context.fillStyle = "#191b1f";
-  context.fillRect(0, 0, 128, 64);
-  context.fillStyle = "#f3f2ec";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = "bold 52px sans-serif";
-  context.fillText(number, 64, 34);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshStandardMaterial({ map: texture, roughness: .65 });
-  const width = robot.userData.width as number | undefined;
-  const depth = robot.userData.depth as number | undefined;
-  if (!width || !depth) { texture.dispose(); material.dispose(); return; }
-  for (const side of [-1, 1]) {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(width * .36, .14), material);
-    plate.position.set(0, .35, side * (depth * .49 + .02));
-    plate.rotation.y = side === 1 ? 0 : Math.PI;
-    plate.userData.hitPlate=true;
-    robot.add(plate);
-  }
-}
-
-// S68/S72 stowed body envelope, S74 extended sentry envelope (2027
-// construction specification V1.0.0). These are procedural model references.
-export function calibrateRobotPreview(robot:THREE.Group,kind:GroundIdentity["kind"]) {
+// S72 stowed body envelope (2027 V1.0.0), used only by the infantry CAD fallback.
+export function calibrateRobotPreview(robot:THREE.Group) {
+  if(robot.userData.conceptAppearance)return;
   const bounds=new THREE.Box3(),point=new THREE.Vector3();
-  const excluded=kind==="heavy"?robot.getObjectByName("weapon-pitch"):undefined;
   robot.updateMatrixWorld(true);
   robot.traverse(object=>{
-    if(!(object instanceof THREE.Mesh)||object.parent===excluded)return;
+    if(!(object instanceof THREE.Mesh))return;
     const positions=object.geometry.attributes.position;
     for(let i=0;i<positions.count;i++)bounds.expandByPoint(point.fromBufferAttribute(positions,i).applyMatrix4(object.matrixWorld));
   });
-  const size=bounds.getSize(point),limit=kind==="sentry"?.8:.6;
+  const size=bounds.getSize(point),limit=.6;
   robot.scale.setScalar(Math.min(1,limit/Math.max(size.x,size.y,size.z)));
 }
 
@@ -565,6 +520,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
   exhibit.name = "tarsgo-2026-appearance-previews";
   const official = new Map(robotSeasons.find((season) => season.season === 2026)?.robots.map((robot) => [robot.id, robot]));
   field.updateMatrixWorld(true);
+  const numbers = new Map<string, THREE.Material | null>();
   const blueLed = materials.led.clone();
   blueLed.color.setHex(0x236aff);
   blueLed.emissive.setHex(0x1655ff);
@@ -574,13 +530,17 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     const cad=entry.identity&&cadAssets.get(entry.identity.number);
     const robot = cad ? createCadInfantry(cad,entry.team) : createRobotPreview(entry.kind);
     robot.name = entry.instanceId;
-    if(!cad&&entry.identity)calibrateRobotPreview(robot,entry.identity.kind);
+    const fallback=!!entry.identity&&!cad&&!robot.userData.conceptAppearance;
+    if(fallback)calibrateRobotPreview(robot);
     let led:THREE.MeshStandardMaterial|undefined;
     const liveFinishes=new Map<THREE.Material,THREE.Material>();
     robot.traverse(object=>{
       if(!(object instanceof THREE.Mesh))return;
-      if(object.userData.armorLed){object.material=led??=(entry.team==="blue"?blueLed:materials.led).clone();return;}
-      if(!entry.identity||cad||Array.isArray(object.material))return;
+      if(object.userData.armorLed){
+        object.material=led??=(entry.team==="blue"?blueLed:materials.led).clone();
+        return;
+      }
+      if(!fallback||Array.isArray(object.material))return;
       const source=object.material;
       if(!(source instanceof THREE.MeshStandardMaterial))return;
       let finish=liveFinishes.get(source);
@@ -604,7 +564,12 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     if (!Number.isFinite(ground)) throw new Error("Robot placement outside CAD ground");
     robot.position.set(entry.x, ground - Math.min(0, bounds.min.y), entry.z);
     robot.rotation.y = entry.team === "red" ? Math.PI / 2 : -Math.PI / 2;
-    if(!robot.userData.cadAppearance)numberPlates(robot, entry.identity?.number??photo.number);
+    if(entry.identity){
+      const {number}=entry.identity;
+      if(!numbers.has(number))numbers.set(number,armorNumberMaterial(number));
+      const numberMaterial=numbers.get(number);
+      if(numberMaterial)applyArmorNumber(robot,number,numberMaterial);
+    }
     exhibit.add(robot);
   }
   blueLed.dispose();
@@ -625,7 +590,9 @@ export function bindLauncherModule(robot:THREE.Object3D,bench:THREE.Object3D,pad
       mount.add(weapon);weapon.position.copy(position);weapon.quaternion.copy(quaternion);weapon.scale.copy(scale);
       weapon.updateWorldMatrix(true,true);
     }else if(!installed&&weapon.parent!==bench){
-      bench.add(weapon);weapon.position.set(pad.x,pad.y,pad.z);weapon.rotation.set(0,pad.x>0?Math.PI/2:-Math.PI/2,0);weapon.scale.copy(benchScale);
+      bench.add(weapon);weapon.position.set(pad.x,pad.y,pad.z);weapon.rotation.set(0,pad.x>0?Math.PI/2:-Math.PI/2,0);
+      const visual=weapon.userData.visualTilt as THREE.Group|undefined;
+      if(visual?.parent===weapon)visual.rotation.x=0;weapon.scale.copy(benchScale);
       weapon.updateWorldMatrix(true,true);
       const bounds=new THREE.Box3().setFromObject(weapon,true),center=bounds.getCenter(new THREE.Vector3());
       weapon.position.x+=pad.x-center.x;weapon.position.y+=pad.y-bounds.min.y;weapon.position.z+=pad.z-center.z;
