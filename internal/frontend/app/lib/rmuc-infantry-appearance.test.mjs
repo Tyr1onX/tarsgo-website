@@ -5,7 +5,7 @@ import {gunzipSync} from "node:zlib";
 import {createHash} from "node:crypto";
 import * as T from "three";
 import {createCadInfantry,setRobotAppearanceLight} from "./rmuc-infantry-appearance.ts";
-import {chassisRadius} from "./rmuc-3d-robots.ts";
+import {aimWeapon,updateRobotWheels,chassisRadius} from "./rmuc-3d-robots.ts";
 import {armorHit,bindArmorFrame,traceArenaShot} from "./rmuc-3d-shot.ts";
 import {readRobotSight,readRobotView} from "./rmuc-3d-spectator.ts";
 import {INFANTRY_APPEARANCE_ASSETS} from "./rmuc-infantry-appearance-assets.ts";
@@ -85,8 +85,42 @@ test("active CAD instances share display geometry and use only CAD-derived game 
    assert.equal(light.geometry,armor(red,side,"team").geometry);
    assert.notEqual(light.material,armor(red,side,"team").material);
   }
-  const wheel=blue.getObjectByName("wheel-1"),before=wheel.quaternion.clone();
-  wheel.rotation.x=.33;assert.ok(before.angleTo(wheel.quaternion)>.3);
+  const wheels=[1,2,3,4].map(n=>blue.getObjectByName("wheel-"+n));
+  const steers=wheels.map(w=>w.parent).filter(p=>p.name.startsWith("steer-"));
+  assert.equal(steers.length,item.number==="04"?4:0);
+  const fixedAxles=wheels.map(w=>w.rotation.y);
+  const move=(dx,dz,yawChange=0)=>updateRobotWheels(wheels,.12,1,dx,dz,0,yawChange,.025);
+  for(let i=0;i<10;i++)move(.04,0);
+  assert.ok(wheels.every(w=>Math.abs(w.rotation.x)>.8));
+  assert.deepEqual(wheels.map(w=>w.rotation.y),fixedAxles);
+  if(steers.length){
+   assert.ok(steers.every(s=>s.children.some(m=>m.name.includes("cad-steer"))));
+   assert.ok(steers.some(s=>Math.abs(s.rotation.y)>1));
+   assert.ok(steers.some(s=>Math.abs(s.rotation.y)<.001));
+   const heading=steers.map(s=>s.rotation.y),roll=wheels.map(w=>w.rotation.x);
+   move(-.04,0);
+   assert.ok(steers.every((s,i)=>Math.abs(s.rotation.y-heading[i])<1e-9));
+   for(const [i,w] of wheels.entries())assert.ok(Math.abs(w.rotation.x)<Math.abs(roll[i]));
+   move(0,0,.08);
+   assert.ok(steers.some((s,i)=>Math.abs(s.rotation.y-heading[i])>.01));
+  }
+  const tilt=blue.getObjectByName("cad-upper-tilt"),yaw=blue.getObjectByName("gimbal");
+  const panel=armor(blue,"pos-x","panel"),lamp=armor(blue,"pos-x","team");
+  const camera=blue.getObjectByName("driver-eye"),effectNode=blue.getObjectByName("weapon-muzzle");
+  const position=o=>o.getWorldPosition(new T.Vector3());
+  assert.equal(camera.parent,tilt);
+  assert.equal(effectNode.parent.name,"weapon-pitch");
+  const panelHome=position(panel),lampHome=position(lamp),eyeHome=position(camera),effectHome=position(effectNode);
+  aimWeapon(blue,.7,.24);
+  assert.equal(yaw.rotation.y,.7);
+  assert.equal(tilt.rotation.x,.24);
+  assert.ok(position(camera).distanceTo(eyeHome)>.015);
+  assert.ok(position(effectNode).distanceTo(effectHome)>.015);
+  assert.deepEqual(position(panel),panelHome);
+  assert.deepEqual(position(lamp),lampHome);
+  aimWeapon(blue,0,0);
+  assert.equal(tilt.rotation.x,0);
+  assert.ok(position(camera).distanceTo(eyeHome)<1e-9);
   for(const [robot,signal,color,other] of [[red,ri,0xff4147,blue],[blue,bi,0x236aff,red]]){
    for(const active of [true,false,true]){
     setRobotAppearanceLight(robot,active);

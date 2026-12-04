@@ -23,7 +23,7 @@ import { traceArenaShot, createArenaShotPreparer, SHOT_RANGE, type ShotIndex, ar
 import { applyArenaSurfaceDetail,createArmorGlow } from "./rmuc-3d-lighting";
 import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
-import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight } from "./rmuc-3d-robots";
+import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight, updateRobotWheels } from "./rmuc-3d-robots";
 import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
 import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_X, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
@@ -855,7 +855,15 @@ export function mountArena(
     countdownEnd=0;countdownPausedAt=0;countdownCue=0;audio.stop();stopDirector();match=createMatch(roster(),undefined,undefined,coreGeometry?.energySpawns,coreGeometry?.coreSockets,seed);
     eventFeed.clear();robotFeedback?.clear();taskLog.length=0;match.onDamage=recordDamage;match.onEvent=recordEvent;
     defeatedPush.clear();nextBotTurn=0;botCursor=combatCursor=0;simClock.reset();botPaths.clear();botObserved.clear();motions.clear();shotIntents.clear();combatCadence.clear();syncLaunchers();
-    for(const [robot,pose] of initial){robot.position.copy(pose.position);robot.object.rotation.y=pose.yaw;robot.object.getObjectByName("gimbal")?.rotation.set(0,0,0);robot.object.getObjectByName("weapon-pitch")?.rotation.set(0,0,0);for(const w of wheels.get(robot)??[])w.rotation.x=0;}
+    for(const [robot,pose] of initial){
+      robot.position.copy(pose.position);robot.object.rotation.y=pose.yaw;
+      robot.object.getObjectByName("gimbal")?.rotation.set(0,0,0);
+      aimWeapon(robot.object,pose.yaw,0);
+      for(const wheel of wheels.get(robot)??[]){
+        wheel.rotation.x=0;
+        if(wheel.parent?.name.startsWith("steer-"))wheel.parent.rotation.y=0;
+      }
+    }
     for(const bot of fieldRobots)bot.object.updateMatrixWorld(true);
     projectiles.clear();dartVisual?.clear();air?.reset();
     driving=null;observed=null;observerPointer=null;followTime=null;radarPerspective="all";clearInput();look={yaw:-.7,pitch:-.08};spawnExplorer();
@@ -1977,12 +1985,8 @@ export function mountArena(
       // Preserve gun world yaw while the chassis turns underneath it.
       if(gimbal)gimbal.rotation.y+=previousYaw-motion.yaw;
       const yawChange=angleDelta(previousYaw,motion.yaw);
-      if(traveled>0||yawChange!==0){
-        const dx=bot.position.x-oldX,dz=bot.position.z-oldZ;
-        const forward=-Math.sin(motion.yaw)*dx-Math.cos(motion.yaw)*dz;
-        const lateral=Math.cos(motion.yaw)*dx-Math.sin(motion.yaw)*dz;
-        for(const wheel of wheels.get(bot)??[])wheel.rotation.x+=(forward+Math.sign(wheel.position.x*wheel.position.z)*lateral+wheel.position.x*bot.object.scale.x*yawChange)/bot.wheelRadius;
-      }
+      if(traveled>0||yawChange!==0)
+        updateRobotWheels(wheels.get(bot)!,bot.wheelRadius,bot.object.scale.x,bot.position.x-oldX,bot.position.z-oldZ,motion.yaw,yawChange,dt);
       if(!manual&&route&&target&&speed>0&&traveled<.00001&&motion.speed===0&&(spin||Math.abs(angleDelta(motion.yaw,Math.atan2(bot.position.x-target.x,bot.position.z-target.z)))<.2)&&match.elapsed>=route.retryAt){
         route.points=[];route.retryAt=match.elapsed+4;
         route.search=findArenaPath(terrain,bot.position.clone(),route.goal.clone(),bot.radius,.4,botObserved.get(bot)??[]);

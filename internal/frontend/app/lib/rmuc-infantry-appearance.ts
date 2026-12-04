@@ -1,6 +1,9 @@
 import * as THREE from "three";
 
-const candidates=["base","upper","wheel-1","wheel-2","wheel-3","wheel-4"] as const;
+const wheelParts=["wheel-1","wheel-2","wheel-3","wheel-4"] as const;
+const requiredParts=["base","upper",...wheelParts];
+const candidates=[...requiredParts,"steer-1","steer-2","steer-3","steer-4"];
+type WheelRig={axleYaw:number;steeringCenter?:[number,number,number]};
 const proxyMaterial=new THREE.MeshBasicMaterial();
 
 function sourcePart(name:string) {
@@ -80,12 +83,17 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     if(o.name.endsWith("-team"))node.userData={cadTeamLight:true,cadTeamColor:color};
     group.add(node);
   });
-  for(const part of candidates)if(!parts.get(part)!.children.length)throw new Error("CAD infantry exterior is missing "+part);
+  for(const part of requiredParts)if(!parts.get(part)!.children.length)throw new Error("CAD infantry exterior is missing "+part);
   const base=parts.get("base")!,upper=parts.get("upper")!;
   const baseBounds=new THREE.Box3().setFromObject(base);
   const chassisBounds=baseBounds.clone();
   const upperBounds=new THREE.Box3().setFromObject(upper);
-  for(const part of candidates.slice(2))chassisBounds.union(new THREE.Box3().setFromObject(parts.get(part)!));
+  for(const [index,part] of wheelParts.entries()){
+    const steer=parts.get("steer-"+(index+1))!;
+    if(steer.children.length)baseBounds.union(new THREE.Box3().setFromObject(steer));
+    chassisBounds.union(new THREE.Box3().setFromObject(parts.get(part)!));
+  }
+  chassisBounds.union(baseBounds);
   const origin=chassisBounds.getCenter(new THREE.Vector3());origin.y=chassisBounds.min.y;
   robot.userData={driveable:true,cadAppearance:true};
   base.name="chassis";
@@ -107,11 +115,12 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
   const pivot=new THREE.Vector3(origin.x,upperBounds.min.y,origin.z);
   upper.name="gimbal";placePart(upper,pivot,origin);robot.add(upper);
   const localUpper=upperBounds.clone().translate(pivot.clone().negate());
-  const front=new THREE.Box3(),point=new THREE.Vector3();
+  const front=new THREE.Box3(),tiltBounds=new THREE.Box3(),point=new THREE.Vector3();
   for(const mesh of [...upper.children] as THREE.Mesh[]){
     mesh.updateMatrix();
     const bounds=new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(mesh.matrix);
     proxy(upper,bounds,mesh.name+"-proxy");
+    if(mesh.name.startsWith("cad-upper-tilt-"))tiltBounds.union(bounds);
     const positions=mesh.geometry.attributes.position;
     for(let i=0;i<positions.count;i++){
       point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrix);
@@ -119,33 +128,43 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     }
   }
 
+  const tilt=new THREE.Group();tilt.name="cad-upper-tilt";
+  tilt.position.copy(tiltBounds.getCenter(new THREE.Vector3()));
+  for(const mesh of [...upper.children])if(mesh.name.startsWith("cad-upper-tilt-")){
+    mesh.position.sub(tilt.position);tilt.add(mesh);
+  }
+  upper.add(tilt);
+
   // Virtual observer and effect positions follow the visible exterior in the
   // game's existing forward frame. They are presentation anchors.
   const eye=new THREE.Object3D();eye.name="driver-eye";
   const face=front.getCenter(new THREE.Vector3());
   eye.position.set(face.x,face.y+.028,localUpper.min.z-.018);
-  upper.add(eye);
+  eye.position.sub(tilt.position);tilt.add(eye);
   const pitch=new THREE.Group();pitch.name="weapon-pitch";
-  pitch.position.set(face.x,face.y,0);upper.add(pitch);
+  pitch.position.set(face.x,face.y,0);pitch.userData.visualTilt=tilt;upper.add(pitch);
   const effect=new THREE.Object3D();effect.name="weapon-muzzle";
   effect.position.z=localUpper.min.z-.006;pitch.add(effect);
-  for(const part of candidates.slice(2)){
+  const rig=asset.userData.wheelRig as WheelRig[];
+  for(const [index,part] of wheelParts.entries()){
     const wheel=parts.get(part)!;
     const bounds=new THREE.Box3().setFromObject(wheel),center=bounds.getCenter(new THREE.Vector3());
-    const size=bounds.getSize(new THREE.Vector3());
-    // Keep the previous cosmetic roll convention until source joint axes
-    // are independently verified; this is not calibrated mechanical motion.
-    const axis=size.x<size.z*.82?new THREE.Vector3(1,0,0):size.z<size.x*.82?new THREE.Vector3(0,0,1):new THREE.Vector3(Math.sign(center.x-origin.x)||1,0,Math.sign(center.z-origin.z)||1).normalize();
-    const yaw=Math.atan2(-axis.z,axis.x);
-    placePart(wheel,center,origin);
-    const display=new THREE.Group();display.rotation.y=-yaw;
+    const size=bounds.getSize(new THREE.Vector3()),{axleYaw,steeringCenter}=rig[index];
+    const steer=parts.get("steer-"+(index+1))!;
+    const mount=steeringCenter?new THREE.Vector3(...steeringCenter):origin;
+    placePart(wheel,center,mount);
+    const display=new THREE.Group();display.rotation.y=-axleYaw;
     for(const child of [...wheel.children])display.add(child);
-    wheel.add(display);wheel.name=part;wheel.rotation.order="YXZ";wheel.rotation.y=yaw;
-    robot.userData.wheelRadius??=size.y/2;
-    robot.add(wheel);
-    const localWheel=bounds.clone().translate(center.clone().negate());
-    const guard=new THREE.Group();guard.name="cad-wheel-contact";guard.position.copy(wheel.position);robot.add(guard);
-    proxy(guard,localWheel,"cad-"+part+"-proxy");
+    wheel.add(display);wheel.name=part;wheel.rotation.order="YXZ";wheel.rotation.y=axleYaw;
+    wheel.userData.rollRadius=size.y/2;
+    if(steeringCenter){
+      steer.name="steer-"+(index+1);placePart(steer,mount,origin);steer.add(wheel);robot.add(steer);
+    }else robot.add(wheel);
+
+    // The training contact box remains in the original chassis footprint.
+    const guard=new THREE.Group();guard.name="cad-wheel-contact";
+    guard.position.copy(center).sub(origin);robot.add(guard);
+    proxy(guard,bounds.clone().translate(center.negate()),"cad-"+part+"-proxy");
   }
   return robot;
 }
