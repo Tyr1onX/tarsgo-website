@@ -407,8 +407,8 @@ function radar(group: THREE.Group) {
   }
 }
 
-export function createRobotPreview(kind: RobotPreviewKind): THREE.Group {
-  const group = kind === "hero" || kind === "sentry" ? createRobotConcept(kind) : new THREE.Group();
+export function createRobotPreview(kind: RobotPreviewKind, cadAssets?:ReadonlyMap<string,THREE.Group>, team:"red"|"blue"="red"): THREE.Group {
+  const group = kind === "hero" || kind === "sentry" ? createRobotConcept(kind, cadAssets, team) : new THREE.Group();
   if (kind === "heroBackup") heroBackup(group);
   else if (kind === "engineer") engineer(group);
   else if (kind === "infantryBackup") infantryBackup(group);
@@ -423,7 +423,7 @@ export function createRobotPreview(kind: RobotPreviewKind): THREE.Group {
   group.traverse(object => {
     const sets = new Map<THREE.Material, THREE.Mesh[]>();
     for (const child of [...object.children]) {
-      if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)||child.userData.hitPlate||fieldArmor&&child.material===hitPlateMaterial) continue;
+      if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)||child.userData.hitPlate||child.userData.cadPart||fieldArmor&&child.material===hitPlateMaterial) continue;
       const meshes = sets.get(child.material) ?? [];
       meshes.push(child);
       sets.set(child.material, meshes);
@@ -522,6 +522,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
   const official = new Map(robotSeasons.find((season) => season.season === 2026)?.robots.map((robot) => [robot.id, robot]));
   field.updateMatrixWorld(true);
   const numbers = new Map<string, THREE.Material | null>();
+  const sharedDecals=new WeakMap<THREE.BufferGeometry,THREE.BufferGeometry>();
   const blueLed = materials.led.clone();
   blueLed.color.setHex(0x236aff);
   blueLed.emissive.setHex(0x1655ff);
@@ -529,7 +530,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     const photo = official.get(entry.id);
     if (!photo) throw new Error(`Missing TARS-Go 2026 reference photo: ${entry.id}`);
     const cad=entry.identity&&cadAssets.get(entry.identity.number);
-    const robot = cad ? createCadInfantry(cad,entry.team) : createRobotPreview(entry.kind);
+    const robot = cad ? createCadInfantry(cad,entry.team) : createRobotPreview(entry.kind,cadAssets,entry.team);
     robot.name = entry.instanceId;
     const fallback=!!entry.identity&&!cad&&!robot.userData.conceptAppearance;
     if(fallback)calibrateRobotPreview(robot);
@@ -569,7 +570,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
       const {number}=entry.identity;
       if(!numbers.has(number))numbers.set(number,armorNumberMaterial(number));
       const numberMaterial=numbers.get(number);
-      if(numberMaterial)applyArmorNumber(robot,number,numberMaterial);
+      if(numberMaterial)applyArmorNumber(robot,number,numberMaterial,sharedDecals);
     }
     exhibit.add(robot);
   }

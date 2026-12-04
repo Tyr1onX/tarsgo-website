@@ -1,6 +1,7 @@
 // Real login UI, persistent WebGL world, real referee and MariaDB.
 import assert from "node:assert/strict";
 import {setTimeout as delay} from "node:timers/promises";
+import {ROBOT_APPEARANCE_ASSETS} from "../../internal/frontend/app/lib/rmuc-infantry-appearance-assets.ts";
 export async function testRMUCWorld({origin,command,evaluate,until,screenshot,checkpoint}){
   const arena="/pixel-jijia/arena",endpoint="/api/rmuc-academy/progress";
   const expected={courseId:"guided-territory",version:1,completed:true,position:1};
@@ -67,8 +68,8 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     const sample=await evaluate('(()=>{const canvas=document.querySelector("canvas"),measures=performance.getEntriesByType("measure"),trace=JSON.parse(canvas.dataset.simTrace||"{}");return {same:!!(window.__qaRenderer&&window.__qaRenderer===canvas.__qaRenderer&&window.__qaCanvas===canvas&&window.__qaGL===canvas.getContext("webgl2")&&document.querySelectorAll("canvas").length===1),initializations:performance.getEntriesByName("arena:initialize").length,parses:measures.filter(e=>e.name.startsWith("arena:parse:")).length,requests:performance.getEntriesByType("resource").filter(e=>e.name.includes(".glb.gz")).length,instances:canvas.dataset.cadInfantryInstances,infantry:["03","04"].map(id=>measures.filter(e=>e.name.startsWith("arena:parse:infantry-"+id+"-")).length),rendering:{frames:trace.frames,frameMs:trace.frameMs,drawCalls:canvas.dataset.drawCalls}}})()');
     assert.equal(sample.same,true);
     assert.equal(sample.initializations,1);
-    assert.equal(sample.parses,6);
-    assert.equal(sample.requests,6);
+    assert.equal(sample.parses,4+ROBOT_APPEARANCE_ASSETS.length);
+    assert.equal(sample.requests,4+ROBOT_APPEARANCE_ASSETS.length);
     assert.equal(sample.instances,"4");
     for(const parses of sample.infantry)assert.equal(parses,1);
     console.log("RMUC rendering",JSON.stringify(sample.rendering));

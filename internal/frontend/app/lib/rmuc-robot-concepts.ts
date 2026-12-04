@@ -10,6 +10,34 @@ const rubber = new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: .84 
 const glass = new THREE.MeshStandardMaterial({ color: 0x344d56, metalness: .5, roughness: .19 });
 const lamp = new THREE.MeshStandardMaterial({ roughness: .27, toneMapped: false });
 
+function cadMesh(asset:THREE.Group|undefined, name:string) {
+  const object=asset?.getObjectByName(name);
+  return object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial
+    ? object as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial> : undefined;
+}
+
+function addCad(parent:THREE.Group, source:THREE.Mesh, name:string, material=source.material) {
+  const mesh=source.clone(false);
+  mesh.name=name;
+  mesh.material=material;
+  mesh.userData.cadPart=true;
+  mesh.raycast=THREE.Object3D.prototype.raycast;
+  parent.add(mesh);
+  return mesh;
+}
+
+type ConceptCad = {
+  armor:ReturnType<typeof cadMesh>;
+  armorLens:ReturnType<typeof cadMesh>;
+  brackets:ReturnType<typeof cadMesh>;
+  housing:ReturnType<typeof cadMesh>;
+  diffuser:ReturnType<typeof cadMesh>;
+  hub:ReturnType<typeof cadMesh>;
+  steeringPlate:ReturnType<typeof cadMesh>;
+  lensMaterial:THREE.MeshStandardMaterial|undefined;
+  color:number;
+};
+
 function place(parent: THREE.Object3D, mesh: THREE.Object3D, x: number, y: number, z: number) {
   mesh.position.set(x, y, z);
   parent.add(mesh);
@@ -58,36 +86,53 @@ function brace(parent: THREE.Group, from: [number,number,number], to: [number,nu
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
 }
 
-function armor(chassis: THREE.Group, face: number, width: number, y: number, distance: number) {
+function armor(chassis: THREE.Group, face: number, width: number, y: number, distance: number, cad:ConceptCad) {
   const socket = new THREE.Group();
   socket.name = "armor-mount-" + face;
   socket.rotation.y = face * Math.PI / 2;
   socket.position.set(Math.sin(socket.rotation.y) * distance, y, Math.cos(socket.rotation.y) * distance);
-  faceted(socket, width + .020, .131, .026, 0, 0, -.021, edge, .014);
   const plate = faceted(socket, width, .112, .019, 0, 0, 0, frame, .011);
   plate.name = "armor-panel-" + face;
   plate.userData = {hitPlate: true, armorSurface: true};
-  registerArmorFace(plate, new THREE.Vector3(0, 0, 1));
-  // A recessed emitter runs above the stencil. The aperture and mount
-  // remain dark when the existing referee state turns the emitter off.
-  faceted(socket, width * .88, .019, .012, 0, .037, .009, shell, .004);
+  // Keep the training detector at its original plane and dimensions.
   const led = block(socket, [width * .75, .008, .006], 0, .037, .017, lamp);
   led.name = "armor-light-" + face;
-  led.userData = {armorLed: true, hitPlate: true};
-  led.geometry.computeBoundingBox();
-  led.userData.armorLedBounds = [led.geometry.boundingBox!.clone()];
-  for (const x of [-width * .43, width * .43])
-    block(socket, [.009, .009, .004], x, -.032, .011, edge);
-  socket.updateMatrix();
-  for (const part of [...socket.children]) {
-    part.updateMatrix();
-    part.applyMatrix4(socket.matrix);
-    chassis.add(part);
+  led.userData.hitPlate=true;
+  if(cad.armor&&cad.armorLens&&cad.lensMaterial){
+    plate.visible=led.visible=false;
+    const mount=new THREE.Group();
+    mount.position.set(0,-.1342,-.235);
+    socket.add(mount);
+    const visible=addCad(mount,cad.armor,"cad-AM02-"+face,frame);
+    // The stored slant comes from the same 04 occurrence as its lens.
+    const normal=new THREE.Vector3().fromBufferAttribute(cad.armorLens.geometry.getAttribute("normal"),0);
+    registerArmorFace(visible,normal);
+    visible.userData.armorSurface=true;
+    const lens=addCad(mount,cad.armorLens,"cad-AM02-lens-"+face,cad.lensMaterial);
+    Object.assign(lens.userData,{cadTeamLight:true,cadTeamColor:cad.color});
+    if(cad.brackets)addCad(mount,cad.brackets,"cad-AH02-"+face);
+  }else{
+    registerArmorFace(plate, new THREE.Vector3(0, 0, 1));
+    led.userData.armorLed=true;
+    led.geometry.computeBoundingBox();
+    led.userData.armorLedBounds=[led.geometry.boundingBox!];
   }
+  chassis.add(socket);
+}
+
+function statusLamp(chassis:THREE.Group, cad:ConceptCad, y:number,z:number) {
+  if(!cad.housing||!cad.diffuser)return;
+  const mount=new THREE.Group();
+  place(chassis,mount,0,y-.2095,z-.168);
+  addCad(mount,cad.housing,"cad-LI01-housing");
+  const material=cad.diffuser.material.clone();
+  material.color.setHex(cad.color);material.emissive.setHex(cad.color);material.emissiveIntensity=.65;
+  const diffuser=addCad(mount,cad.diffuser,"cad-LI01-emitter",material);
+  Object.assign(diffuser.userData,{cadTeamLight:true,cadTeamColor:cad.color,cadStatusLight:true});
 }
 
 // Both photographed reference chassis use independently steered wheel modules.
-function wheels(root: THREE.Group, chassis: THREE.Group, heavy: boolean) {
+function wheels(root: THREE.Group, chassis: THREE.Group, heavy: boolean, cad:ConceptCad) {
   const r = heavy ? .100 : .079;
   const w = heavy ? .092 : .060;
   let slot = 0;
@@ -103,7 +148,10 @@ function wheels(root: THREE.Group, chassis: THREE.Group, heavy: boolean) {
     steering.add(wheel);
     // Visible circular carrier and separate upright supports, based on the
     // team photos; these are conceptual housings, not reconstructed CAD.
-    ring(chassis, heavy ? .043 : .035, .030, x, r * 2 + .01, z);
+    if(!heavy&&cad.steeringPlate){
+      const plate=addCad(steering,cad.steeringPlate,"cad-steering-plate");
+      plate.position.y=r+.008;
+    }else ring(chassis, heavy ? .043 : .035, .030, x, r * 2 + .01, z);
     if (heavy) {
       ring(steering, .035, .018, 0, r + .007, 0, edge);
       for (const side of [-1, 1])
@@ -113,6 +161,12 @@ function wheels(root: THREE.Group, chassis: THREE.Group, heavy: boolean) {
     wheel.rotation.order = "YXZ";
     ring(wheel, r - .004, w, 0, 0, 0, rubber).rotation.z = Math.PI / 2;
     for (const direction of [-1, 1]) {
+      if(!heavy&&cad.hub&&direction===xSign){
+        const hub=addCad(wheel,cad.hub,"cad-wheel-hub");
+        hub.position.x=direction*(w/2-.0115);
+        hub.rotation.y=direction===1?Math.PI:0;
+        continue;
+      }
       const hub = ring(wheel, r * .64, .010, direction * (w / 2 + .001), 0, 0);
       hub.rotation.z = Math.PI / 2;
       ring(wheel, r * .35, .013, direction * (w / 2 + .009), 0, 0, edge).rotation.z = Math.PI / 2;
@@ -153,7 +207,7 @@ function anchors(top: THREE.Group, pitch: THREE.Group, x: number, y: number, z: 
   place(pitch, effect, 0, 0, -length);
 }
 
-function heavy(chassis: THREE.Group, root: THREE.Group) {
+function heavy(chassis: THREE.Group, root: THREE.Group, cad:ConceptCad) {
   faceted(chassis, .475, .122, .507, 0, .143, 0, frame, .054);
   faceted(chassis, .517, .078, .515, 0, .224, 0, edge, .028);
   faceted(chassis, .456, .088, .473, 0, .271, .018, shell, .034);
@@ -166,7 +220,8 @@ function heavy(chassis: THREE.Group, root: THREE.Group) {
       block(chassis, [.064,.014,.009],x*.145,.317,.061+n*.022,frame);
   }
   for (let i = 0; i < 4; i++)
-    armor(chassis, i, i % 2 ? .188 : .232, .174, i % 2 ? .273 : .270);
+    armor(chassis, i, i % 2 ? .188 : .232, .174, i % 2 ? .273 : .270, cad);
+  statusLamp(chassis,cad,.286,.212);
   ring(chassis, .123, .033, 0, .329, 0);
   const gimbal = new THREE.Group();
   gimbal.name = "gimbal";
@@ -190,7 +245,7 @@ function heavy(chassis: THREE.Group, root: THREE.Group) {
   anchors(gimbal, pitch, .104, .125, -.119, .190);
 }
 
-function sentry(chassis: THREE.Group, root: THREE.Group) {
+function sentry(chassis: THREE.Group, root: THREE.Group, cad:ConceptCad) {
   faceted(chassis, .413, .085, .414, 0, .103, 0, frame, .029);
   faceted(chassis, .434, .083, .407, 0, .176, .007, shell, .025);
   for (const x of [-1, 1]) {
@@ -201,7 +256,8 @@ function sentry(chassis: THREE.Group, root: THREE.Group) {
     brace(chassis, [x*.127,.211,.098], [x*.049,.450,.052], .034);
     brace(chassis, [x*.122,.213,-.095], [x*.062,.392,-.042], .022, shell);
   }
-  for (let i=0;i<4;i++)armor(chassis,i,i%2?.151:.205,.120,i%2?.220:.222);
+  for (let i=0;i<4;i++)armor(chassis,i,i%2?.151:.205,.120,i%2?.220:.222,cad);
+  statusLamp(chassis,cad,.229,.153);
   faceted(chassis,.151,.229,.170,0,.313,.013,frame,.017);
   for(let i=0;i<8;i++)block(chassis,[.097,.008,.006],0,.245+i*.016,-.074,shell);
   faceted(chassis,.165,.062,.134,0,.463,.011,shell,.014);
@@ -226,13 +282,26 @@ function sentry(chassis: THREE.Group, root: THREE.Group) {
   anchors(gimbal,pitch,0,.217,-.094,.121);
 }
 
-export function createRobotConcept(kind: "hero" | "sentry") {
+export function createRobotConcept(kind: "hero" | "sentry", assets?:ReadonlyMap<string,THREE.Group>, team:"red"|"blue"="red") {
+  const infantry=assets?.get("04"), shared=assets?.get("common");
+  const armorLens=cadMesh(infantry,"base-armor-pos-z-team");
+  const color=team==="red"?0xff4147:0x236aff;
+  const lensMaterial=armorLens?.material.clone();
+  if(lensMaterial){
+    lensMaterial.color.setHex(color);lensMaterial.emissive.setHex(color);lensMaterial.emissiveIntensity=.65;
+  }
+  const cad:ConceptCad={
+    armor:cadMesh(infantry,"base-armor-pos-z-panel"),armorLens,lensMaterial,color,
+    brackets:cadMesh(shared,"armor-brackets"),
+    housing:cadMesh(infantry,"base-status-lamp-housing"),diffuser:cadMesh(infantry,"base-status-lamp-emitter"),
+    hub:cadMesh(shared,"sentry-wheel-hub"),steeringPlate:cadMesh(shared,"sentry-steering-plate"),
+  };
   const root = new THREE.Group(), chassis = new THREE.Group();
   root.userData = {driveable: true, conceptAppearance: true};
   chassis.name="chassis";
   root.add(chassis);
-  root.userData.wheelRadius = wheels(root, chassis, kind === "hero");
-  if (kind === "hero") heavy(chassis, root);
-  else sentry(chassis, root);
+  root.userData.wheelRadius = wheels(root, chassis, kind === "hero",cad);
+  if (kind === "hero") heavy(chassis, root,cad);
+  else sentry(chassis, root,cad);
   return root;
 }

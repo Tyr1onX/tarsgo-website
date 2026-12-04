@@ -13,3 +13,13 @@ export const INFANTRY_APPEARANCE_ASSETS=[
     "bytes": 2452538
   }
 ] as const;
+
+export const ROBOT_APPEARANCE_ASSETS=[
+  ...INFANTRY_APPEARANCE_ASSETS,
+  {
+    number:"common",
+    url:"/rmuc-robots/common-faaca41b.glb.gz",
+    sha256:"faaca41b0dd4b6f9b0879c73ff6531d81598a4e2144e8f1c63b13e49fe8f718a",
+    bytes:47411,
+  },
+] as const;

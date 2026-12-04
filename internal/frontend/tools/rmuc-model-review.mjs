@@ -4,7 +4,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { addRobotPreviews, aimWeapon, updateRobotWheels, setArmorLight } from "../app/lib/rmuc-3d-robots.ts";
-import { INFANTRY_APPEARANCE_ASSETS } from "../app/lib/rmuc-infantry-appearance-assets.ts";
+import { ROBOT_APPEARANCE_ASSETS } from "../app/lib/rmuc-infantry-appearance-assets.ts";
 
 const $ = id => document.getElementById(id);
 const started = performance.now();
@@ -159,7 +159,7 @@ $("view").addEventListener("change",setView);$("reset").addEventListener("click"
 for(const id of ["lamp","mode"])$(id).addEventListener("change",finish);
 $("motion").addEventListener("change",()=>{elapsed=0;});
 try{
-  await Promise.all(INFANTRY_APPEARANCE_ASSETS.map(async item=>{
+  await Promise.all(ROBOT_APPEARANCE_ASSETS.map(async item=>{
     const response=await fetch(item.url);if(!response.ok)throw Error(item.url+" "+response.status);
     const payload=await response.arrayBuffer();
     const bytes=new Uint8Array(payload)[0]===0x1f?await new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer():payload;
