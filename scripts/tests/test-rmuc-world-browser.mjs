@@ -428,7 +428,17 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     await wait(`!!document.querySelector('[data-world-mode="match"]')`,"normal match start");
     await wait('Number(document.querySelector("main[data-world-mode]").dataset.worldSeconds)<420',"normal referee running",60000);
     await sameWorld();assert.ok(!(await evaluate(`!!${targets}.settings||!!${targets}.territory||!!${targets}.robots`)),"field menus absent during match");await screenshot("05-world-match");
-    assert.ok(await evaluate('document.querySelector(".rmuc-score")?.innerText.includes("基地生命值")&&document.querySelector(".rmuc-score")?.innerText.includes("金币")'));
+    const hud=await evaluate(`(()=>{const h=document.querySelector(".rmuc-match-hud");if(!h)return null;const seconds=Number(document.querySelector("main[data-world-mode]").dataset.worldSeconds),time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");return {phase:h.dataset.phase,time:h.querySelector('[aria-label="比赛剩余时间"]')?.textContent,expectedTime:time,sides:["red","blue"].map(team=>{const s=h.querySelector('[data-team="'+team+'"]');if(!s)return null;const meter=el=>el&&{value:el.value,max:el.max,label:el.getAttribute("aria-label")};return {team,base:meter(s.querySelector(".rmuc-hud-base meter")),outpost:meter(s.querySelector(".rmuc-hud-structure:not(.rmuc-hud-base) meter")),coins:[...s.querySelectorAll(".rmuc-hud-resource")].find(e=>e.firstElementChild?.textContent==="金币")?.lastElementChild?.textContent,robots:[...s.querySelectorAll(".rmuc-hud-robot")].map(r=>({number:r.querySelector(".rmuc-hud-robot-id strong")?.textContent,hp:meter(r.querySelector("meter"))}))}})}})()`);
+    assert.ok(hud,"referee HUD visible during normal match");
+    assert.equal(hud.phase,"running");assert.equal(hud.time,hud.expectedTime);
+    for(const side of hud.sides){
+      assert.ok(side&&side.base?.label.includes("基地生命值")&&side.outpost?.label.includes("前哨站生命值"));
+      assert.equal(side.base.max,10000);assert.equal(side.outpost.max,1000);
+      assert.ok(side.base.value>=0&&side.base.value<=side.base.max&&side.outpost.value>=0&&side.outpost.value<=side.outpost.max);
+      assert.match(side.coins,/^\d+$/,"spectator sees the referee coin balance");
+      assert.deepEqual(side.robots.map(r=>r.number),["01","03","04","07"]);
+      assert.ok(side.robots.every(r=>r.hp?.max>0&&r.hp.value>=0&&r.hp.value<=r.hp.max));
+    }
     await hit("pause");await wait(`!!${targets}.resume&&JSON.parse(document.querySelector("canvas").dataset.simTrace).paused`,"match paused");
     const pausedMatch=await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed');await delay(1000);
     assert.equal(await evaluate('JSON.parse(document.querySelector("canvas").dataset.simTrace).elapsed'),pausedMatch,"paused match does not advance");
