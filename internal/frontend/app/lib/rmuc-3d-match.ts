@@ -3,6 +3,7 @@ import type { Team, MechanismPose } from "./rmuc-3d-mechanisms.ts";
 import { ARENA_ZONES, zonesAtPosition, withinLauncherBench, crossingContacts, type CrossingContact, type ArenaPosition, type ZoneId } from "./rmuc-3d-zones.ts";
 export type { Team };
 export const MATCH_DURATION = 420;
+export const BASE_MAX_HP = 10_000, OUTPOST_MAX_HP = 1_000;
 const teams = ["red", "blue"] as const;
 const opponent = (t: Team): Team => t === "red" ? "blue" : "red";
 const OUTPOST_SPEED=.8*Math.PI, TURN=2*Math.PI;
@@ -93,7 +94,7 @@ export function createMatch(robots: readonly RobotSpec[], direction?:number, out
   seed=seed>>>0;const rng=randomState(seed);
   direction??=random(rng,"direction")<.5?-1:1;outpostDirection??=random(rng,"direction")<.5?-1:1;
   const area=(team:Team):Territory=>({controller:team,full:true,progress:0});
-  const side = (team:Team): Side => ({armor:armor(),dart:dart(),blindUntil:0,runeDisabledUntil:0,baseZoneUntil:0,outpostZoneUntil:0,tech:technology(),coins:800,purchased:0,purchased42:0,baseGap:0,controlGap:0,baseLow:10000,fortressHolder:null,fortressSpent:0,base:10000,outpost:1000,outpostOwner:team,outpostArea:area(team),baseArea:area(team),controlTicks:0,damage:0,cover:false,stopped:false,rune:{usedSmall:0,usedLarge:0,largeWins:0,attempt:null,attack:1,defense:0,cooling:1,activatedUntil:0,xpBonusRemaining:0}});
+  const side = (team:Team): Side => ({armor:armor(),dart:dart(),blindUntil:0,runeDisabledUntil:0,baseZoneUntil:0,outpostZoneUntil:0,tech:technology(),coins:800,purchased:0,purchased42:0,baseGap:0,controlGap:0,baseLow:BASE_MAX_HP,fortressHolder:null,fortressSpent:0,base:BASE_MAX_HP,outpost:OUTPOST_MAX_HP,outpostOwner:team,outpostArea:area(team),baseArea:area(team),controlTicks:0,damage:0,cover:false,stopped:false,rune:{usedSmall:0,usedLarge:0,largeWins:0,attempt:null,attack:1,defense:0,cooling:1,activatedUntil:0,xpBonusRemaining:0}});
   return {radar:createRadar(robots.map(r=>({...r,hp:r.maxHp}))),seed,randomState:rng,coreSockets,energyUnits:energySpawns.map(u=>({id:u.id,team:u.team,location:{kind:"rack",position:copyPosition(u.position)}})),elapsed:0, phase:"ready", winner:null, sides:{red:side("red"),blue:side("blue")}, robots:robots.map(r=>({...r,sentryControl:r.sentry?(r.sentryControl??"auto"):undefined,terrain:terrainState(),commandTarget:null,maxHp:r.sentry?(r.sentryControl==="semi"?200:400):r.maxHp,hp:r.sentry?(r.sentryControl==="semi"?200:400):r.maxHp,xp:0,performance:!r.heavy&&!r.sentry?{chassis:"hp",launcher:"cooling"}:null,powerBuffer:60,powerDemand:0,powerLockUntil:0,powerBoostUntil:0,ammo:r.sentry?300:0,cooldown:0,heat:0,heatLimit:r.heavy?0:r.sentry?(r.sentryControl==="semi"?100:260):40,cooling:r.heavy?0:r.sentry?(r.sentryControl==="semi"?10:30):12,thermalLock:false,lastCombat:-6,pendingAmmoAt:null,pendingHealAt:null,zones:{},fortressHold:0,fortressRetainUntil:0,paidRevives:0,revival:null,repairCarry:0,sentrySupplyMinutes:0,stance:r.sentry?{mode:"move",enhanced:false,switchedAt:-50,ticks:stanceTicks(),enhancedTicks:stanceTicks()}:null,launcher:r.heavy?"locked":"ready",launcherCalibrated:false})), pose:{runeAngle:0,outpostAngle:{red:0,blue:0},cover:{red:0,blue:0}},direction,outpostDirection};
 }
 // V1.0.0 tables 5-15, 5-17 and 5-18: default HP/cooling priority.
@@ -241,7 +242,7 @@ export function startMatch(match: Match) {
 // Infantry: level 1 cooling-priority; sentry control selected before start, default automatic.
 // Heavy timed fallback per §5.7.1 complements the technology-core assembly.
 const weak=(r:MatchRobot)=>r.revival?.state==="revived"&&r.revival.weak;
-export const logistics=(match:Match,team:Team)=>1-(10000-match.sides[team].base)/20000;
+export const logistics=(match:Match,team:Team)=>1-(BASE_MAX_HP-match.sides[team].base)/20000;
 const inSupply=(match:Match,r:MatchRobot)=>activeZone(match,r,`${r.team}-supply`);
 const ownOutpost=(match:Match,r:MatchRobot)=>teams.some(t=>controlsOutpost(match,t,r.team,true)&&activeZone(match,r,`${t}-outpost`));
 const canUseLocalSupply=(match:Match,r:MatchRobot)=>inSupply(match,r)||ownOutpost(match,r)||activeZone(match,r,`${r.team}-base`)||activeZone(match,r,`${r.team}-highpoint`);
@@ -530,7 +531,7 @@ function fortressActive(match:Match,r:MatchRobot){
   const side=match.sides[r.team];
   return side.fortressHolder===r.id&&r.hp>0&&!weak(r)&&!controlsOutpost(match,r.team,r.team);
 }
-function fortressLoss(side:Side){return 10000-Math.min(side.baseLow,side.base);}
+function fortressLoss(side:Side){return BASE_MAX_HP-Math.min(side.baseLow,side.base);}
 export function reserveAmmo(match:Match,r:MatchRobot){
   const side=match.sides[r.team];
   return fortressActive(match,r)?Math.floor(Math.max(0,Math.min(500,100+Math.floor(fortressLoss(side)/15))-side.fortressSpent)/(r.heavy?10:1)):0;
