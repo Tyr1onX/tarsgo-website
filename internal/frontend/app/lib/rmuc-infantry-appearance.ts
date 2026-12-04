@@ -9,11 +9,35 @@ function sourcePart(name:string) {
 
 // The proxies are intentionally game geometry, not engineering dimensions for
 // armor, sensors or a physical launcher. Render meshes never enter the ray index.
-function proxy(group:THREE.Group,bounds:THREE.Box3,name:string,plate=false) {
+function proxy(group:THREE.Group,bounds:THREE.Box3,name:string) {
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(...bounds.getSize(new THREE.Vector3()).toArray()),proxyMaterial);
   mesh.name=name;mesh.position.copy(bounds.getCenter(new THREE.Vector3()));mesh.visible=false;
-  if(plate)mesh.userData={hitPlate:true,armorSurface:true};
   group.add(mesh);
+}
+
+// Recover the tilted virtual detector plane from the two visible CAD light strips.
+function armorProxy(group:THREE.Group,panel:THREE.Mesh,light:THREE.Mesh) {
+  const position=light.geometry.attributes.position,index=light.geometry.index!;
+  const vertex=(i:number)=>new THREE.Vector3().fromBufferAttribute(position,index.getX(i)).applyMatrix4(light.matrix);
+  const a=vertex(0),b=vertex(1),c=vertex(2);
+  const normal=b.sub(a).cross(c.sub(a)).normalize();
+  const right=new THREE.Vector3(0,1,0).cross(normal).normalize();
+  const up=normal.clone().cross(right);
+  const point=new THREE.Vector3(),rect=new THREE.Box2();
+  const shell=panel.geometry.attributes.position;
+  for(let i=0;i<shell.count;i++){
+    point.fromBufferAttribute(shell,i).applyMatrix4(panel.matrix);
+    rect.expandByPoint(new THREE.Vector2(point.dot(right),point.dot(up)));
+  }
+  const size=rect.getSize(new THREE.Vector2()),center=rect.getCenter(new THREE.Vector2());
+  const detector=new THREE.Mesh(new THREE.PlaneGeometry(size.x-.006,size.y-.006),proxyMaterial);
+  detector.name=panel.name.replace(/-panel$/,"-detector");
+  detector.position.addScaledVector(right,center.x).addScaledVector(up,center.y).addScaledVector(normal,a.dot(normal));
+  detector.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,normal));
+  detector.visible=false;detector.userData={hitPlate:true,armorSurface:true,armorVisual:panel};
+  panel.userData.armorSurface=true;
+  group.add(detector);
+  return normal;
 }
 
 function placePart(group:THREE.Group,pivot:THREE.Vector3,origin:THREE.Vector3) {
@@ -51,7 +75,7 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     }
     const node=new THREE.Mesh(o.geometry,material);
     node.name="cad-"+o.name;
-    node.matrix.copy(o.matrixWorld);node.matrix.decompose(node.position,node.quaternion,node.scale);
+    o.matrixWorld.decompose(node.position,node.quaternion,node.scale);node.updateMatrix();
     node.raycast=THREE.Object3D.prototype.raycast;
     if(o.name.endsWith("-team"))node.userData={cadTeamLight:true,cadTeamColor:color};
     group.add(node);
@@ -63,37 +87,48 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
   const upperBounds=new THREE.Box3().setFromObject(upper);
   for(const part of candidates.slice(2))chassisBounds.union(new THREE.Box3().setFromObject(parts.get(part)!));
   const origin=chassisBounds.getCenter(new THREE.Vector3());origin.y=chassisBounds.min.y;
-  const footprint=chassisBounds.getSize(new THREE.Vector3());
-  robot.userData={driveable:true,cadAppearance:true,width:footprint.x,depth:footprint.z,
-    eyeHeight:upperBounds.max.y-origin.y+.025};
+  robot.userData={driveable:true,cadAppearance:true};
   base.name="chassis";
   placePart(base,origin,origin);robot.add(base);
-  const localBase=baseBounds.clone().translate(origin.clone().negate());
-  proxy(base,localBase,"cad-body-proxy");
-  // Four simplified virtual side regions within the visible chassis envelope.
-  // No full CAD triangles and no legacy plate locations participate in hits.
-  for(const axis of ["x","z"] as const)for(const side of [-1,1]){
-    const bounds=localBase.clone();
-    const surface=side===1?bounds.max[axis]:bounds.min[axis];
-    bounds.min[axis]=surface-.001;bounds.max[axis]=surface+.001;
-    const other=axis==="x"?"z":"x";
-    const inset=(bounds.max[other]-bounds.min[other])*.2;
-    bounds.min[other]+=inset;bounds.max[other]-=inset;
-    const height=bounds.max.y-bounds.min.y;
-    bounds.min.y+=height*.2;bounds.max.y-=height*.2;
-    proxy(base,bounds,"cad-game-plate-"+axis+"-"+side,true);
+  const coreBounds=baseBounds.clone().translate(origin.clone().negate());
+  for(const axis of ["x","z"] as const)for(const side of ["neg","pos"] as const){
+    const name="cad-base-armor-"+side+"-"+axis;
+    const panel=base.getObjectByName(name+"-panel") as THREE.Mesh;
+    const light=base.getObjectByName(name+"-team") as THREE.Mesh;
+    panel.updateMatrix();light.updateMatrix();
+    const normal=armorProxy(base,panel,light);
+    // The central body ends behind the detector. The wheels retain their own
+    // proxies rather than filling the entire space between the corners.
+    const shell=new THREE.Box3().setFromBufferAttribute(panel.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(panel.matrix);
+    if(normal[axis]>0)coreBounds.max[axis]=shell.min[axis];
+    else coreBounds.min[axis]=shell.max[axis];
   }
+  proxy(base,coreBounds,"cad-body-proxy");
   const pivot=new THREE.Vector3(origin.x,upperBounds.min.y,origin.z);
   upper.name="gimbal";placePart(upper,pivot,origin);robot.add(upper);
   const localUpper=upperBounds.clone().translate(pivot.clone().negate());
-  proxy(upper,localUpper,"cad-upper-proxy");
-  // Abstract virtual viewpoints/effect anchors, not physical calibration.
+  const front=new THREE.Box3(),point=new THREE.Vector3();
+  for(const mesh of [...upper.children] as THREE.Mesh[]){
+    mesh.updateMatrix();
+    const bounds=new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(mesh.matrix);
+    proxy(upper,bounds,mesh.name+"-proxy");
+    const positions=mesh.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrix);
+      if(point.z<=localUpper.min.z+.018)front.expandByPoint(point);
+    }
+  }
+
+  // Virtual observer and effect positions follow the visible exterior in the
+  // game's existing forward frame. They are presentation anchors.
   const eye=new THREE.Object3D();eye.name="driver-eye";
-  eye.position.set(0,localUpper.max.y+.025,localUpper.min.z-.025);upper.add(eye);
+  const face=front.getCenter(new THREE.Vector3());
+  eye.position.set(face.x,face.y+.028,localUpper.min.z-.018);
+  upper.add(eye);
   const pitch=new THREE.Group();pitch.name="weapon-pitch";
-  pitch.position.set(0,localUpper.getCenter(new THREE.Vector3()).y,0);upper.add(pitch);
+  pitch.position.set(face.x,face.y,0);upper.add(pitch);
   const effect=new THREE.Object3D();effect.name="weapon-muzzle";
-  effect.position.z=Math.min(-.025,localUpper.min.z-.015);pitch.add(effect);
+  effect.position.z=localUpper.min.z-.006;pitch.add(effect);
   for(const part of candidates.slice(2)){
     const wheel=parts.get(part)!;
     const bounds=new THREE.Box3().setFromObject(wheel),center=bounds.getCenter(new THREE.Vector3());
@@ -106,9 +141,11 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     const display=new THREE.Group();display.rotation.y=-yaw;
     for(const child of [...wheel.children])display.add(child);
     wheel.add(display);wheel.name=part;wheel.rotation.order="YXZ";wheel.rotation.y=yaw;
-    wheel.userData.rollRadius=size.y/2;
     robot.userData.wheelRadius??=size.y/2;
     robot.add(wheel);
+    const localWheel=bounds.clone().translate(center.clone().negate());
+    const guard=new THREE.Group();guard.name="cad-wheel-contact";guard.position.copy(wheel.position);robot.add(guard);
+    proxy(guard,localWheel,"cad-"+part+"-proxy");
   }
   return robot;
 }

@@ -70,7 +70,7 @@ export function createRobotFeedback(scene:THREE.Scene,robots:THREE.Object3D[]){
     effects.add(shadow,shell,accent,pulse);
     const crosses=Array.from({length:3},()=>{const mesh=new THREE.Mesh(crossGeometry,pulseMaterial);mesh.name="recovery-cross";mesh.visible=false;
       mesh.onBeforeRender=()=>{pulseMaterial.uniforms.tint.value.copy(recoveryTint);pulseMaterial.uniforms.alpha.value=mesh.userData.alpha??0;pulseMaterial.uniformsNeedUpdate=true;};effects.add(mesh);return mesh;});
-    const stateVisual={accent,pulse,crosses,pulseAt:-10,pulseKey:"recovery",pulsePriority:0,recoveryAt:-10,pulseVisibility:"all" as "all"|Team,radius:Math.max(.28,Math.hypot(size.x,size.z)*.38),height:Math.max(.25,size.y),powerOff:false};
+    const stateVisual={accent,pulse,crosses,pulseAt:-10,pulseKey:"recovery",pulsePriority:0,recoveryAt:-10,pulseVisibility:"all" as "all"|Team,radius:(robot.userData.radius??Math.hypot(size.x,size.z)/2)*1.04,height:size.y,powerOff:false};
     pulse.onBeforeRender=()=>{pulseMaterial.uniforms.tint.value.copy(accentMaterials[stateVisual.pulseKey].color);pulseMaterial.uniforms.alpha.value=pulse.userData.alpha??0;pulseMaterial.uniformsNeedUpdate=true;};
     const protection={shell,shadow,centerY:center.y-origin.y,radius:Math.max(.4,Math.hypot(size.x,size.z)*.62),height:Math.max(.36,size.y*.68),strength:0,activeAt:-10,endedAt:-10,immune:false,hitAt:-10,hitDirection:new THREE.Vector3(0,1,0),time:0,clipPlanes:Array.from({length:5},()=>new THREE.Vector4()),clipCount:0,clipAt:-10,clipCenter:new THREE.Vector3(Infinity,Infinity,Infinity),clipRadius:0};
     shell.onBeforeRender=()=>{const u=shieldMaterial.uniforms;u.strength.value=protection.strength;u.time.value=protection.time;u.rippleAge.value=protection.time===0?2:Math.max(0,protection.time-protection.hitAt);u.rippleDirection.value.copy(protection.hitDirection);u.clipCount.value=protection.clipCount;u.clipPlanes.value=protection.clipPlanes;shieldMaterial.uniformsNeedUpdate=true;};
@@ -117,7 +117,7 @@ export function createRobotFeedback(scene:THREE.Scene,robots:THREE.Object3D[]){
     const s=slots.get(id),mesh=hit.object;
     // Merged LED strips/number overlays may alias a detector for scoring,
     // but do not establish an exact armor surface. Only flash the actual plate.
-    if(s&&mesh instanceof THREE.Mesh&&mesh.userData.armorSurface&&mesh.userData.target?.id===id)s.flashes.set(mesh,at+ARMOR_FLASH);
+    if(s&&mesh instanceof THREE.Mesh&&mesh.userData.armorSurface&&mesh.userData.target?.id===id)s.flashes.set(mesh.userData.armorVisual??mesh,at+ARMOR_FLASH);
   }
   function restoreMaterials(){for(const [mesh,material] of restore)mesh.material=material;restore.length=0;}
   function flash(mesh:THREE.Mesh){

@@ -2,7 +2,7 @@ import {isIntroTopic,isBasicTopic,isResourceTopic,type TextbookTopic} from "./rm
 import {createMatchAudio,eventCue,audioVisible} from "./rmuc-3d-audio";
 import {createDirector,type Shot} from "./rmuc-3d-director";
 import {createEventFeed} from "./rmuc-3d-events";
-import {readRobotSight,followOffset,translatedOrbit} from "./rmuc-3d-spectator";
+import {readRobotSight, readRobotView,followOffset,translatedOrbit} from "./rmuc-3d-spectator";
 import {createRobotFeedback} from "./rmuc-3d-robot-feedback";
 import { GROUND_ROSTER, groundIdentity } from "./rmuc-3d-identity";
 import {airPadCenters,createAirSystem,type AirVehicle} from "./rmuc-3d-air";
@@ -25,7 +25,7 @@ import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
 import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight } from "./rmuc-3d-robots";
 import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
-import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
+import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_X, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
 import { createStadium, STADIUM_WIDTH, STADIUM_DEPTH } from "./rmuc-3d-stadium";
@@ -94,7 +94,7 @@ export interface ArenaController {
   dispose: () => void;
 }
 
-type Robot = { object: THREE.Group; position: THREE.Vector3; radius: number; driveable: boolean; name: string; eyeHeight: number; wheelRadius: number };
+type Robot = { object: THREE.Group; position: THREE.Vector3; radius: number; driveable: boolean; name: string; height: number; wheelRadius: number };
 const isPlaying = (view: ArenaView) => view === "first";
 
 export function mountArena(
@@ -313,7 +313,7 @@ export function mountArena(
       const state=match?.robots.find(r=>r.id===robot.object.name);
       group.visible=!guided&&!!state&&state.hp>0&&robot!==driving&&(mode!=="ai-first"||robot!==observed);
       if(!group.visible||!state)continue;
-      group.position.copy(robot.position);group.position.y+=robot.eyeHeight+.35;group.quaternion.copy(camera.quaternion);
+      group.position.copy(robot.position);group.position.y+=robot.height+.12;group.quaternion.copy(camera.quaternion);
       const ratio=state.hp/state.maxHp;fill.scale.x=ratio;fill.position.x=-.42*(1-ratio);
     }
   }
@@ -570,9 +570,9 @@ export function mountArena(
     if (!ready || !terrain || !isPlaying(mode)) return;
     const target = driving?.position ?? explorer;
     lookDirection(look, forward);
-    eye.copy(target).y += driving?.eyeHeight ?? 1.6;
+    eye.copy(target).y += 1.6;
     camera.up.set(0, 1, 0);
-    if (driving) readRobotSight(driving.object,eye,forward);
+    if (driving) readRobotView(driving.object,eye,forward);
     camera.position.copy(eye);
     camera.lookAt(clock.copy(eye).add(forward));
   }
@@ -581,7 +581,7 @@ export function mountArena(
     const perspective=mode==="ai-first"?groundIdentity(observed?.object.name??"")?.team??radarPerspective:radarPerspective;
     return !driving&&(perspective==="all"||robot.object.userData.team===perspective);
   }
-  function focusPoint(robot:Robot){return robot.position.clone().add(new THREE.Vector3(0,robot.eyeHeight*.7,0));}
+  function focusPoint(robot:Robot){return robot.position.clone().add(new THREE.Vector3(0,robot.height*.7,0));}
   function observe(id:string){
     if(!ready||driving||experiment?.running||guided&&!basicInput())return;
     const robot=fieldRobots.find(r=>r.object.name===id);
@@ -606,7 +606,7 @@ export function mountArena(
   function syncObserver(time:number){
     const robot=following();if(!robot)return;
     if(mode==="ai-first"){
-      readRobotSight(robot.object,eye,forward);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(clock.copy(eye).add(forward));camera.updateMatrixWorld(true);
+      readRobotView(robot.object,eye,forward);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(clock.copy(eye).add(forward));camera.updateMatrixWorld(true);
       return;
     }
     const dt=followTime===null?0:Math.min(.1,(time-followTime)/1000);followTime=time;
@@ -1628,7 +1628,7 @@ export function mountArena(
   function visibleRobot(from:THREE.Vector3,robot:Robot,roots:THREE.Object3D[],index:ShotIndex,exclude?:THREE.Object3D){
     // Two silhouette points are sufficient for this virtual line-of-sight
     // sensor. It does not require an exposed armor detector or aim solution.
-    for(const height of [robot.eyeHeight*.8,robot.eyeHeight*.45]){
+    for(const height of [robot.height*.8,robot.height*.45]){
       const delta=robot.position.clone().add(new THREE.Vector3(0,height,0)).sub(from),distance=delta.length();
       if(distance<.001||distance>SHOT_RANGE)continue;
       const hit=traceArenaShot(radarRay,roots,from,delta.divideScalar(distance),distance+.04,index,exclude);
@@ -1678,7 +1678,7 @@ export function mountArena(
     }
     const active=field.filter(r=>r.object.userData.team===state.team&&currentMatch!.robots.some(m=>m.id===r.object.name&&m.hp>0));
     const roots=shotRoots(),index=shotIndex();
-    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.eyeHeight,0));
+    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.height,0));
     // Sensor output consists of copied world points, never enemy object references.
     const sightings=field.filter(r=>r.object.userData.team!==state.team).flatMap(r=>{
       if(r.position.distanceToSquared(bot.position)>144||!visibleRobot(eye,r,roots,index,bot.object))return [];
@@ -1717,7 +1717,7 @@ export function mountArena(
     const armed=!state.heavy||state.launcher==="ready"||state.launcher==="test";
     if(armed&&state.ammo+reserveAmmo(currentMatch,state)<(state.heavy?3:state.sentry?80:20))purchaseAmmo(currentMatch,state.id);
     if(state.heavy&&state.launcher==="test"&&canFire(currentMatch,state)){
-      shotIntents.set(bot,{point:bot.position.clone().add(new THREE.Vector3(-Math.sin(bot.object.rotation.y)*10,bot.eyeHeight,-Math.cos(bot.object.rotation.y)*10))});
+      shotIntents.set(bot,{point:bot.position.clone().add(new THREE.Vector3(-Math.sin(bot.object.rotation.y)*10,bot.height,-Math.cos(bot.object.rotation.y)*10))});
     }
     const needAmmo=armed&&state.ammo+reserveAmmo(currentMatch,state)===0&&state.pendingAmmoAt===null;
     const fortressReady=currentMatch.elapsed>=180&&controlsOutpost(currentMatch,enemyTeam,state.team)&&!currentMatch.sides[enemyTeam].cover;
@@ -1902,7 +1902,7 @@ export function mountArena(
           fallback??=candidate;
           // A real CAD ray can establish a sheltered destination; it never
           // grants cover damage modifiers or alters the chassis collision.
-          const from=candidate.clone().add(new THREE.Vector3(0,bot.eyeHeight*.7,0)),delta=threat.position.clone().add(new THREE.Vector3(0,.35,0)).sub(from),distance=delta.length();
+          const from=candidate.clone().add(new THREE.Vector3(0,bot.height*.7,0)),delta=threat.position.clone().add(new THREE.Vector3(0,.35,0)).sub(from),distance=delta.length();
           const hit=traceArenaShot(radarRay,roots,from,delta.divideScalar(distance),distance,index,bot.object);
           if(hit&&hit.distance<distance-.45&&!arenaHitTarget(hit,delta)){
             let staticCover=false;
@@ -2002,7 +2002,7 @@ export function mountArena(
     // Never substitute ordinary engagement for a calibration/rune action.
     if(old&&!old.combat)return;
     if(!canFire(match,state)&&state.cooldown<=0){shotIntents.delete(bot);return;}
-    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.eyeHeight,0));
+    const eye=bot.object.getObjectByName("driver-eye")?.getWorldPosition(new THREE.Vector3())??bot.position.clone().add(new THREE.Vector3(0,bot.height,0));
     const roots=shotRoots(),index=shotIndex(),at=match.elapsed;
     const inSight=(point:THREE.Vector3)=>point.distanceToSquared(bot.position)<=144&&
       Math.abs(angleDelta(bot.object.rotation.y+(bot.object.getObjectByName("gimbal")?.rotation.y??0),Math.atan2(eye.x-point.x,eye.z-point.z)))<Math.PI*2/3;
@@ -2435,7 +2435,7 @@ export function mountArena(
     const ctx=mini.getContext("2d")!;
     const heights=new Float32Array(280*150);
     for(let j=0;j<150;j++)for(let i=0;i<280;i++)
-      heights[j*280+i]=terrain.heightAt(14-(i+.5)/10,7.5-(j+.5)/10);
+      heights[j*280+i]=terrain.heightAt(FIELD_HALF_X-(i+.5)/10,FIELD_HALF_Z-(j+.5)/10);
     const pixels=ctx.createImageData(560,300);
     // Preserve CAD support-grid precision; delineate measured elevation breaks.
     for(let j=0;j<300;j++)for(let i=0;i<560;i++){
@@ -2463,7 +2463,7 @@ export function mountArena(
       const group = object as THREE.Group;
       return { object: group, position: group.position, radius: group.userData.radius,
         driveable: group.userData.driveable === true, name: group.userData.name,
-        eyeHeight: group.userData.eyeHeight ?? 1, wheelRadius: group.userData.wheelRadius ?? .12 };
+        height: group.userData.height ?? 1, wheelRadius: group.userData.wheelRadius ?? .12 };
     });
     for(const team of ["red","blue"] as const){
       const radar=new THREE.Group();radar.name=team+"-radar";

@@ -266,7 +266,6 @@ function camera(group: THREE.Group, x: number, y: number, z: number) {
 
 function hero(group: THREE.Group, backup = false) {
   chassis(group, 1.06, .86, .145);
-  group.userData.eyeHeight = 1.32;
   group = gimbal(group, .49);
   box(group, .58, .10, .58, 0, .49, 0, materials.metal);
   box(group, .65, .3, .55, 0, .68, -.07, materials.frame).rotation.x = -.12;
@@ -288,7 +287,6 @@ function hero(group: THREE.Group, backup = false) {
 
 function engineer(group: THREE.Group) {
   chassis(group, .78, .74, .13);
-  group.userData.eyeHeight = 1.98;
   group = gimbal(group, .45);
   box(group, .34, .36, .35, 0, .55, 0, materials.frame);
   rod(group, new THREE.Vector3(-.22, .5, .14), new THREE.Vector3(-.22, 1.95, .14), .017, materials.metal);
@@ -309,7 +307,6 @@ function engineer(group: THREE.Group) {
 
 function infantry(group: THREE.Group, variant: "03" | "04") {
   chassis(group, variant === "03" ? .76 : .92, variant === "03" ? .74 : .8, variant === "03" ? .12 : .105);
-  group.userData.eyeHeight = variant === "03" ? .97 : 1.08;
   group = gimbal(group, .48);
   box(group, .48, .12, .48, 0, .48, -.03, materials.metal);
   box(group, .28, variant === "03" ? .28 : .36, .3, 0, .66, -.05, materials.frame);
@@ -350,7 +347,6 @@ function infantryBackup(group: THREE.Group) {
 
 function sentry(group: THREE.Group) {
   chassis(group, .74, .66, .115);
-  group.userData.eyeHeight = 1.49;
   group = gimbal(group, .48);
   box(group, .4, .5, .42, 0, .67, 0, materials.frame);
   box(group, .34, .14, .28, 0, .97, 0, materials.white);
@@ -498,6 +494,39 @@ function numberPlates(robot: THREE.Group, number: string) {
   }
 }
 
+// S68/S72 stowed body envelope, S74 extended sentry envelope (2027
+// construction specification V1.0.0). These are procedural model references.
+export function calibrateRobotPreview(robot:THREE.Group,kind:GroundIdentity["kind"]) {
+  const bounds=new THREE.Box3(),point=new THREE.Vector3();
+  const excluded=kind==="heavy"?robot.getObjectByName("weapon-pitch"):undefined;
+  robot.updateMatrixWorld(true);
+  robot.traverse(object=>{
+    if(!(object instanceof THREE.Mesh)||object.parent===excluded)return;
+    const positions=object.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++)bounds.expandByPoint(point.fromBufferAttribute(positions,i).applyMatrix4(object.matrixWorld));
+  });
+  const size=bounds.getSize(point),limit=kind==="sentry"?.8:.6;
+  robot.scale.setScalar(Math.min(1,limit/Math.max(size.x,size.y,size.z)));
+}
+
+export function chassisRadius(robot:THREE.Group) {
+  robot.updateMatrixWorld(true);
+  const chassis=robot.getObjectByName("chassis"),point=new THREE.Vector3();
+  const center=robot.getWorldPosition(new THREE.Vector3());
+  let radiusSquared=0;
+  const measure=(object:THREE.Object3D)=>{
+    if(!(object instanceof THREE.Mesh)||!object.visible)return;
+    const positions=object.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      point.fromBufferAttribute(positions,i).applyMatrix4(object.matrixWorld).sub(center);
+      radiusSquared=Math.max(radiusSquared,point.x*point.x+point.z*point.z);
+    }
+  };
+  chassis?.traverse(measure);
+  for(const wheel of robot.children)if(wheel.name.startsWith("wheel-"))wheel.traverse(measure);
+  return Math.sqrt(radiusSquared);
+}
+
 export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain: ArenaTerrain, cadAssets:ReadonlyMap<string,THREE.Group>=new Map()) {
   const exhibit = new THREE.Group();
   exhibit.name = "tarsgo-2026-appearance-previews";
@@ -512,12 +541,7 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     const cad=entry.identity&&cadAssets.get(entry.identity.number);
     const robot = cad ? createCadInfantry(cad,entry.team) : createRobotPreview(entry.kind);
     robot.name = entry.instanceId;
-    // The 2026 hero is only a visual proxy. 2027 S68 requires a
-    // 600mm stowed envelope (excluding launcher); use a ~600mm horizontal
-    // preview rather than the oversized 2026 footprint that cannot climb
-    // the real assembly ramps. Preserve the original model and terrain.
-    const scale=entry.kind==="hero"&&entry.area==="field"?.5:1;
-    robot.scale.setScalar(scale);
+    if(!cad&&entry.identity)calibrateRobotPreview(robot,entry.identity.kind);
     let led:THREE.MeshStandardMaterial|undefined;
     const liveFinishes=new Map<THREE.Material,THREE.Material>();
     robot.traverse(object=>{
@@ -538,10 +562,10 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     });
     const bounds = new THREE.Box3().setFromObject(robot);
     const size = bounds.getSize(new THREE.Vector3());
-    const radius = robot.userData.cadAppearance ? Math.hypot(robot.userData.width,robot.userData.depth)/2 : Math.hypot(size.x, size.z) / 2;
+    const radius = entry.identity ? chassisRadius(robot) : Math.hypot(size.x, size.z) / 2;
     robot.userData = { ...robot.userData, sourcePhoto: photo.image.medium,
       name: entry.identity?entry.identity.number+"号"+({heavy:"重装机器人",infantry:"步兵机器人",sentry:"哨兵机器人"}[entry.identity.kind]):photo.name, assetId:entry.id, identity:entry.identity, prototype: true, radius, team: entry.team, area: entry.area,
-      eyeHeight:(robot.userData.eyeHeight??1)*scale,wheelRadius:(robot.userData.wheelRadius??.12)*scale,
+      height:size.y,wheelRadius:(robot.userData.wheelRadius??.12)*robot.scale.x,
       driveable: entry.area === "field" && robot.userData.driveable === true };
     const ground = entry.area === "field" ? terrain.heightAt(entry.x, entry.z) : .1;
     if (!Number.isFinite(ground)) throw new Error("Robot placement outside CAD ground");

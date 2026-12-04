@@ -5,6 +5,9 @@ import {gunzipSync} from "node:zlib";
 import {createHash} from "node:crypto";
 import * as T from "three";
 import {createCadInfantry,setRobotAppearanceLight} from "./rmuc-infantry-appearance.ts";
+import {chassisRadius} from "./rmuc-3d-robots.ts";
+import {armorHit,bindArmorFrame,traceArenaShot} from "./rmuc-3d-shot.ts";
+import {readRobotSight,readRobotView} from "./rmuc-3d-spectator.ts";
 import {INFANTRY_APPEARANCE_ASSETS} from "./rmuc-infantry-appearance-assets.ts";
 
 const armorSides=["neg-x","pos-x","neg-z","pos-z"];
@@ -42,10 +45,12 @@ test("active CAD instances share display geometry and use only CAD-derived game 
   const actual=bounds.getSize(new T.Vector3());
   assert.ok(actual.distanceTo(size)<1e-5);
   assert.ok(Math.abs(bounds.min.y)<1e-5);
-  assert.ok(blue.userData.width<=size.x+1e-5&&blue.userData.depth<=size.z+1e-5);
-  assert.ok(blue.userData.width>.5&&blue.userData.depth>.49);
+  assert.ok(chassisRadius(blue)>.26&&chassisRadius(blue)<Math.hypot(size.x,size.z)/2);
+  const eye=new T.Vector3(),effect=new T.Vector3(),look=new T.Vector3();
+  readRobotView(blue,eye,look);readRobotSight(blue,effect,look);
+  assert.ok(eye.distanceTo(blue.getObjectByName("driver-eye").getWorldPosition(new T.Vector3()))<1e-9);
+  assert.ok(eye.distanceTo(effect)>.02&&eye.distanceTo(effect)<.04);
   assert.equal(blue.getObjectByName("gimbal").children.some(n=>n.name.startsWith("cad-upper-")),true);
-  assert.ok(blue.getObjectByName("driver-eye").getWorldPosition(new T.Vector3()).y>=size.y);
   const name=item.number==="03"?"cad-upper-team":"cad-base-team";
   const bi=blue.getObjectByName(name),ri=red.getObjectByName(name);
   assert.equal(bi.geometry,ri.geometry);assert.notEqual(bi.material,ri.material);
@@ -64,6 +69,19 @@ test("active CAD instances share display geometry and use only CAD-derived game 
    assert.ok(sign*(lightCenter[axis]-panelCenter[axis])>.003,side);
    assert.equal(panel.material.color.getHex(),0x202328);
    assert.equal(panel.material.emissive.getHex(),0);
+   const detector=armor(blue,side,"detector");
+   assert.equal(detector.userData.armorVisual,panel);
+   assert.ok(detector.geometry.parameters.width>.13&&detector.geometry.parameters.width<.142);
+   assert.ok(detector.geometry.parameters.height>.12&&detector.geometry.parameters.height<.132);
+   const normal=new T.Vector3(0,0,1).transformDirection(detector.matrixWorld);
+   assert.ok(normal[axis]*sign>.9&&Math.abs(normal.y)>.2);
+   bindArmorFrame(detector,blue);
+   const center=detector.getWorldPosition(new T.Vector3()),start=center.clone().addScaledVector(normal,.4);
+   const hit=traceArenaShot(new T.Raycaster(),[blue],start,normal.negate(),.45);
+   assert.equal(hit?.object,detector,side);
+   const xy=armorHit(hit);
+   assert.ok(Math.abs(xy.x-detector.geometry.parameters.width/2)<1e-7);
+   assert.ok(Math.abs(xy.y-detector.geometry.parameters.height/2)<1e-7);
    assert.equal(light.geometry,armor(red,side,"team").geometry);
    assert.notEqual(light.material,armor(red,side,"team").material);
   }

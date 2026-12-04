@@ -73,7 +73,7 @@ test("the arena provides exploration, driving and four calibration views without
 });
 
 import * as THREE from "three";
-import { aimWeapon, aimWeaponAt, previewWeaponAt } from "./rmuc-3d-robots.ts";
+import { aimWeapon, aimWeaponAt, previewWeaponAt, calibrateRobotPreview, chassisRadius } from "./rmuc-3d-robots.ts";
 import { lookDirection } from "./rmuc-3d-camera.ts";
 test("each ground weapon's actual barrel axis, muzzle and virtual sight agree", () => {
   for(const kind of ["hero","infantry03","infantry04","sentry"]){
@@ -94,9 +94,20 @@ test("each ground weapon's actual barrel axis, muzzle and virtual sight agree", 
   }
 });
 
+test("live procedural envelopes use 2027 metre limits and their measured chassis radius",()=>{
+ for(const [preview,kind,limit] of [["hero","heavy",.6],["infantry03","infantry",.6],["infantry04","infantry",.6],["sentry","sentry",.8]]){
+  const robot=createRobotPreview(preview);
+  calibrateRobotPreview(robot,kind);
+  const size=new THREE.Box3().setFromObject(robot,true).getSize(new THREE.Vector3());
+  assert.ok(Math.abs(Math.max(...size.toArray())-limit)<1e-6);
+  const radius=chassisRadius(robot);
+  assert.ok(radius>Math.max(size.x,size.z)/2&&radius<Math.hypot(size.x,size.z)/2);
+ }
+});
+
 test("AI preview aims through actual offset barrel without changing either visible joint",()=>{
  for(const kind of ["hero","infantry03","infantry04","sentry"]){
-  const robot=createRobotPreview(kind);robot.scale.setScalar(kind==="hero"?.5:1);robot.position.set(3,.2,-2);robot.rotation.y=.8;
+  const robot=createRobotPreview(kind);calibrateRobotPreview(robot,kind==="hero"?"heavy":kind==="sentry"?"sentry":"infantry");robot.position.set(3,.2,-2);robot.rotation.y=.8;
   aimWeapon(robot,-1.3,.22);
   const g=robot.getObjectByName("gimbal"),w=robot.getObjectByName("weapon-pitch"),yaw=g.rotation.y,pitch=w.rotation.x;
   const point=new THREE.Vector3(-4,1,3),preview=previewWeaponAt(robot,point);
