@@ -2227,8 +2227,12 @@ export function mountArena(
     if(!isPlaying(mode)&&mode!=="third"||isPlaying(mode)&&!driving&&robotAtPointer(event)){observerPointer={id:event.pointerId,x:event.clientX,y:event.clientY};return;}
     if(event.pointerType==="touch"&&event.clientX<canvas.getBoundingClientRect().left+canvas.clientWidth/2)return;
     if(drag&&drag.id!==event.pointerId)return;
-    if(event.pointerType==="mouse")trigger("mouse:"+event.pointerId,true);
-    if(document.pointerLockElement===canvas)return;
+    // An unlocked mouse gesture is for looking or acquiring pointer lock,
+    // never firing before the player's intent is known.
+    if(locked){
+      if(event.pointerType==="mouse")trigger("mouse:"+event.pointerId,true);
+      return;
+    }
     canvas.focus({ preventScroll: true });
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
     canvas.setPointerCapture(event.pointerId);

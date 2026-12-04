@@ -161,9 +161,14 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       const dx=Math.round(Math.atan2(Math.sin(before.look.yaw-aim.yaw),Math.cos(before.look.yaw-aim.yaw))/.0035),dy=Math.round((before.look.pitch-aim.pitch)/.0035);
       await command("Input.dispatchMouseEvent",{type:"mouseMoved",...rect});
       await command("Input.dispatchMouseEvent",{type:"mousePressed",...rect,button:"left",clickCount:1,buttons:1});
+      // A slow unlocked drag must not expend the initial practice ammunition.
+      // Wait on real simulation time, not a guessed wall-clock delay.
+      await wait(expression+".elapsed>="+(before.elapsed+1.5),"unlocked aim hold");
+      assert.equal((await sample()).resources.robot.ammo,before.resources.robot.ammo,"unlocked mouse hold never fires");
       await command("Input.dispatchMouseEvent",{type:"mouseMoved",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:1});
       await command("Input.dispatchMouseEvent",{type:"mouseReleased",x:rect.x+dx,y:rect.y+dy,button:"left",buttons:0,clickCount:1});
       await wait(`Math.abs(${expression}.look.pitch-(${aim.pitch}))<.01&&Math.abs(Math.atan2(Math.sin(${expression}.look.yaw-(${aim.yaw})),Math.cos(${expression}.look.yaw-(${aim.yaw}))))<.01&&document.querySelector("canvas").__qaBasicAim?.settled===true`,"resource aim");
+      assert.equal((await sample()).resources.robot.ammo,before.resources.robot.ammo,"unlocked drag never fires");
       for(let i=0;i<5&&(await sample()).hit===0;i++){
         await command("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32});await delay(180);
         await command("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});await delay(500);
@@ -296,6 +301,9 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       await wait(basicExpression+'.step===3',"actual target area");
       const arrived=await basicTrace();
       assert.ok(Math.hypot(arrived.red[0]-arrived.goal[0],arrived.red[2]-arrived.goal[2])<.55);
+      const releaseOffset=()=>evaluate('(()=>{const button=document.querySelector(\'button[data-world-command="interact"]\'),stage=document.querySelector(".rmul3d-stage"),hud=document.querySelector(".rmuc-basic-hud");return {offset:button.getBoundingClientRect().top-stage.getBoundingClientRect().top,beforeHud:!!(button.compareDocumentPosition(hud)&Node.DOCUMENT_POSITION_FOLLOWING)}})()');
+      const releaseBefore=await releaseOffset();
+      assert.equal(releaseBefore.beforeHud,true,"live HUD follows textbook controls");
       await screenshot("basic-practice-arrived");
       const rect=await evaluate('(()=>{const e=document.querySelector("canvas");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.x+r.width*.63,y:r.y+r.height*.4}})()');
       await wait(`document.elementFromPoint(${rect.x},${rect.y})===document.querySelector("canvas")`,"visible aim canvas");
@@ -318,6 +326,8 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
       assert.ok((await basicTrace()).hit>0);
       assert.ok(await evaluate('document.querySelector(".rmuc-telemetry")?.innerText.includes("热量")'));
       await screenshot("basic-practice-hit");
+      const releaseAfter=await releaseOffset();
+      assert.ok(Math.abs(releaseAfter.offset-releaseBefore.offset)<1,"live damage and heat do not shift the control row");
       await click('button[data-world-command="interact"]');
       await wait(basicExpression+'.step===5',"actual basic release");
       assert.deepEqual(await rows(),[],"cannot finish before returning");

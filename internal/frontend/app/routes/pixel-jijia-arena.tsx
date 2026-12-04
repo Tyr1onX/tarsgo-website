@@ -148,6 +148,10 @@ function TextbookDemo({status,onCommand}:{status:ArenaStatus;onCommand:(id:strin
     const controls=status.panel?[]:status.controls??[];
     return <section className="rmuc-textbook-demo-controls" aria-label="实时演示控制">
       <div className="rmuc-textbook-playback rmuc-basic-controls">{controls.map(c=><button key={c.id} data-world-command={c.id} disabled={c.disabled} onClick={()=>onCommand(c.id)}>{labels[c.id]??c.label}</button>)}</div>
+      {status.match&&(status.match.phase!=="ready"||status.focus)&&<div className="rmuc-basic-hud">
+        <ArenaMatchHud status={status}/>
+        {status.focus&&<RobotTelemetry status={status}/>}
+      </div>}
       <div className="rmuc-textbook-metrics">
         <div><span>当前视角</span><strong>{views[status.view]}</strong></div>
         <div><span>当前机器人</span><strong>{status.focus?teamName(status.focus.team)+" "+status.focus.number+"号 · "+(status.focus.manual?"人工接管":"观察"):"无"}</strong></div>
@@ -450,10 +454,6 @@ export default function PixelJijiaArenaPage() {
         {analysis&&<button className="rmul3d-analysis-exit" onClick={exitToMenu}>退出</button>}
         </>}
       </section>
-      {basic&&status.match&&(status.match.phase!=="ready"||focus)&&<div className="rmuc-basic-hud">
-        <ArenaMatchHud status={status}/>
-        {focus&&<RobotTelemetry status={status}/>}
-      </div>}
       {teaching&&<TextbookDemo status={status} onCommand={id=>controller.current?.command(id)}/>}
 
       </div>
