@@ -7,6 +7,8 @@ import * as T from "three";
 import {createCadInfantry,setRobotAppearanceLight} from "./rmuc-infantry-appearance.ts";
 import {INFANTRY_APPEARANCE_ASSETS} from "./rmuc-infantry-appearance-assets.ts";
 
+const armorSides=["neg-x","pos-x","neg-z","pos-z"];
+
 test("bundled appearances are digest verified and have bounded display geometry",()=>{
  for(const a of INFANTRY_APPEARANCE_ASSETS){
   const f=fs.readFileSync(new URL("../../../../public"+a.url,import.meta.url));
@@ -47,13 +49,34 @@ test("active CAD instances share display geometry and use only CAD-derived game 
   const name=item.number==="03"?"cad-upper-team":"cad-base-team";
   const bi=blue.getObjectByName(name),ri=red.getObjectByName(name);
   assert.equal(bi.geometry,ri.geometry);assert.notEqual(bi.material,ri.material);
+  const armor=(robot,side,suffix)=>robot.getObjectByName("cad-base-armor-"+side+"-"+suffix);
+  for(const side of armorSides){
+   const [direction,axis]=side.split("-");
+   const panel=armor(blue,side,"panel"),light=armor(blue,side,"team");
+   assert.equal(panel.parent.name,"chassis");
+   assert.equal(light.parent,panel.parent);
+   assert.ok(panel.geometry.index.count>3000);
+   assert.equal(light.geometry.index.count,12);
+   const panelCenter=new T.Box3().setFromObject(panel,true).getCenter(new T.Vector3());
+   const lightCenter=new T.Box3().setFromObject(light,true).getCenter(new T.Vector3());
+   const sign=direction==="pos"?1:-1;
+   assert.ok(sign*panelCenter[axis]>.18,side);
+   assert.ok(sign*(lightCenter[axis]-panelCenter[axis])>.003,side);
+   assert.equal(panel.material.color.getHex(),0x202328);
+   assert.equal(panel.material.emissive.getHex(),0);
+   assert.equal(light.geometry,armor(red,side,"team").geometry);
+   assert.notEqual(light.material,armor(red,side,"team").material);
+  }
   const wheel=blue.getObjectByName("wheel-1"),before=wheel.quaternion.clone();
   wheel.rotation.x=.33;assert.ok(before.angleTo(wheel.quaternion)>.3);
-  for(const [robot,light,color] of [[red,ri,0xff4147],[blue,bi,0x236aff]]){
-   for(const active of [true,false,true,false,true]){
+  for(const [robot,signal,color,other] of [[red,ri,0xff4147,blue],[blue,bi,0x236aff,red]]){
+   for(const active of [true,false,true]){
     setRobotAppearanceLight(robot,active);
-    assert.equal(light.material.emissiveIntensity,active?.65:0);
-    assert.equal(light.material.color.getHex(),active?color:0x242830);
+    for(const light of [signal,...armorSides.map(side=>armor(robot,side,"team"))]){
+     assert.equal(light.material.emissiveIntensity,active?.65:0);
+     assert.equal(light.material.color.getHex(),active?color:0x242830);
+    }
+    for(const side of armorSides)assert.equal(armor(other,side,"team").material.emissiveIntensity,.65);
    }
   }
  }

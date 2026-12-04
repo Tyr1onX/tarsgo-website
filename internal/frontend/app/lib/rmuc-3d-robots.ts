@@ -519,8 +519,22 @@ export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain
     const scale=entry.kind==="hero"&&entry.area==="field"?.5:1;
     robot.scale.setScalar(scale);
     let led:THREE.MeshStandardMaterial|undefined;
+    const liveFinishes=new Map<THREE.Material,THREE.Material>();
     robot.traverse(object=>{
-      if(object instanceof THREE.Mesh&&object.userData.armorLed)object.material=led??=(entry.team==="blue"?blueLed:materials.led).clone();
+      if(!(object instanceof THREE.Mesh))return;
+      if(object.userData.armorLed){object.material=led??=(entry.team==="blue"?blueLed:materials.led).clone();return;}
+      if(!entry.identity||cad||Array.isArray(object.material))return;
+      const source=object.material;
+      if(!(source instanceof THREE.MeshStandardMaterial))return;
+      let finish=liveFinishes.get(source);
+      if(!finish){
+        const dark=source.clone();
+        if(source===materials.metal){dark.color.setHex(0x60646b);dark.roughness=.38;}
+        else if(source===materials.white||source===materials.yellow||source===materials.orange){dark.color.setHex(0x35383e);dark.roughness=.55;}
+        else return;
+        finish=dark;liveFinishes.set(source,finish);
+      }
+      object.material=finish;
     });
     const bounds = new THREE.Box3().setFromObject(robot);
     const size = bounds.getSize(new THREE.Vector3());

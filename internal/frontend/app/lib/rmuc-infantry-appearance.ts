@@ -34,11 +34,18 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
     const part=sourcePart(o.name),group=part&&parts.get(part);
     if(!group||Array.isArray(o.material))return;
     let material=o.material;
-    if(o.name.endsWith("-team")&&material instanceof THREE.MeshStandardMaterial){
+    if(material instanceof THREE.MeshStandardMaterial){
       let tinted=tintedMaterials.get(material);
       if(!tinted){
-        const led=material.clone();led.color.setHex(color);led.emissive.setHex(color);led.emissiveIntensity=.65;
-        tinted=led;tintedMaterials.set(material,tinted);
+        const finish=material.clone();
+        switch(material.name){
+          case "frame": finish.color.setHex(0x35383e);finish.metalness=.65;finish.roughness=.42;break;
+          case "light": finish.color.setHex(0x60646b);finish.metalness=.7;finish.roughness=.38;break;
+          case "panel": finish.color.setHex(0x202328);finish.metalness=.3;finish.roughness=.67;break;
+          case "wheel": finish.color.setHex(0x17191d);finish.metalness=.05;finish.roughness=.88;break;
+          case "team": finish.color.setHex(color);finish.emissive.setHex(color);finish.emissiveIntensity=.65;break;
+        }
+        tinted=finish;tintedMaterials.set(material,tinted);
       }
       material=tinted;
     }
