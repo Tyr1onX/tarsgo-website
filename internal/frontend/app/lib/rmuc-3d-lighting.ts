@@ -171,3 +171,64 @@ export function applyArenaSurfaceDetail(root:THREE.Object3D,anisotropy:number){
   root.traverse(o=>{if(o instanceof THREE.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])originals.delete(m);}});
   for(const m of originals)m.dispose();
 }
+
+// Some source mechanism primitives contain interpolated normals opposite
+// their triangle. Correct those fragments in view space on both sides,
+// retaining the authored normal everywhere else and leaving ray faces alone.
+export function orientArenaMechanismNormals(assemblies:readonly THREE.Object3D[]){
+  for(const assembly of assemblies)assembly.traverse(object=>{
+    if(!(object instanceof THREE.Mesh)||!(object.material instanceof THREE.MeshStandardMaterial))return;
+    object.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_begin>",`
+        #include <normal_fragment_begin>
+        vec3 triangleNormal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+        if(dot(normal, triangleNormal) < 0.0) {
+          normal = -normal;
+          nonPerturbedNormal = normal;
+        }
+      `);
+    };
+  });
+}
+
+export function createArenaContactShadows(scene:THREE.Scene,robots:readonly {object:THREE.Object3D;position:THREE.Vector3;radius:number}[],heightAt:(x:number,z:number)=>number){
+  const geometry=new THREE.PlaneGeometry(2,2);
+  geometry.rotateX(-Math.PI/2);
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+    vertexShader:`
+      varying vec2 texcoord;
+      void main(){
+        texcoord=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 texcoord;
+      void main(){
+        float edge=1.-smoothstep(.12,1.,length(texcoord*2.-1.));
+        gl_FragColor=vec4(.012,.017,.023,edge*edge*.52);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh=new THREE.InstancedMesh(geometry,material,robots.length);
+  mesh.name="arena-contact-shadows";mesh.frustumCulled=false;mesh.raycast=()=>{};
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);
+  const pose=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
+  return {
+    update(){
+      let count=0;
+      for(const {object,position,radius} of robots){
+        if(!object.visible)continue;
+        const {x,y,z}=position,span=.2;
+        const dx=heightAt(x+span,z)-heightAt(x-span,z),dz=heightAt(x,z+span)-heightAt(x,z-span);
+        normal.set(Number.isFinite(dx)&&Math.abs(dx)<.24?-dx:0,2*span,Number.isFinite(dz)&&Math.abs(dz)<.24?-dz:0).normalize();
+        pose.quaternion.setFromUnitVectors(up,normal);
+        pose.position.set(x,y+.012,z);pose.scale.set(radius*1.4,1,radius*1.4);
+        pose.updateMatrix();mesh.setMatrixAt(count++,pose.matrix);
+      }
+      mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
+    },
+    dispose(){mesh.removeFromParent();mesh.dispose();geometry.dispose();material.dispose();},
+  };
+}
