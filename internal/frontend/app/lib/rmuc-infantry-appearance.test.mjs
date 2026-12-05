@@ -6,12 +6,45 @@ import {createHash} from "node:crypto";
 import * as T from "three";
 import {applyArmorNumber} from "./rmuc-armor-appearance.ts";
 import {createCadInfantry,setRobotAppearanceLight} from "./rmuc-infantry-appearance.ts";
-import {aimWeapon,updateRobotWheels,chassisRadius} from "./rmuc-3d-robots.ts";
+import {aimWeapon,updateRobotWheels,chassisRadius,createRobotPreview} from "./rmuc-3d-robots.ts";
 import {armorHit,bindArmorFrame,traceArenaShot} from "./rmuc-3d-shot.ts";
 import {readRobotSight,readRobotView} from "./rmuc-3d-spectator.ts";
-import {INFANTRY_APPEARANCE_ASSETS} from "./rmuc-infantry-appearance-assets.ts";
+import {INFANTRY_APPEARANCE_ASSETS,ROBOT_APPEARANCE_ASSETS} from "./rmuc-infantry-appearance-assets.ts";
 
 const armorSides=["neg-x","pos-x","neg-z","pos-z"];
+
+test("01 and 07 share approved CAD meshes without changing their collision footprints",async()=>{
+ const {GLTFLoader}=await import("three/addons/loaders/GLTFLoader.js");
+ const assets=new Map();
+ for(const item of ROBOT_APPEARANCE_ASSETS){
+  const file=fs.readFileSync(new URL("../../../../public"+item.url,import.meta.url));
+  const bytes=gunzipSync(file);
+  assert.equal(file.length,item.bytes);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),item.sha256);
+  assets.set(item.number,(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),"")).scene);
+ }
+ const heavy=createRobotPreview("hero",assets,"red"),sentry=createRobotPreview("sentry",assets,"blue");
+ const panel=heavy.getObjectByName("cad-AM02-0"),emitter=heavy.getObjectByName("cad-LI01-emitter");
+ assert.equal(panel.geometry,sentry.getObjectByName("cad-AM02-0").geometry);
+ assert.equal(emitter.geometry,sentry.getObjectByName("cad-LI01-emitter").geometry);
+ assert.notEqual(emitter.material,sentry.getObjectByName("cad-LI01-emitter").material);
+ assert.equal(panel.raycast,T.Object3D.prototype.raycast);
+ assert.equal(heavy.getObjectByName("armor-panel-0").visible,false);
+ const lens=heavy.getObjectByName("cad-AM02-lens-0");
+ heavy.updateMatrixWorld(true);
+ const normal=new T.Vector3().fromBufferAttribute(lens.geometry.getAttribute("normal"),0).transformDirection(lens.matrixWorld);
+ assert.ok(normal.distanceTo(new T.Vector3(0,0,1))<1e-6,"tilted donor fits the upright armor mount");
+ setRobotAppearanceLight(heavy,false);
+ assert.equal(emitter.material.emissiveIntensity,0);
+ assert.equal(heavy.getObjectByName("cad-LI01-housing").material.emissive.getHex(),0);
+ assert.equal(sentry.getObjectByName("cad-LI01-emitter").material.emissiveIntensity,.65);
+ assert.equal(chassisRadius(heavy),chassisRadius(createRobotPreview("hero")));
+ assert.equal(chassisRadius(sentry),chassisRadius(createRobotPreview("sentry")));
+ assert.equal(heavy.getObjectByName("cad-wheel-hub"),undefined);
+ const hubs=[1,2,3,4].map(i=>sentry.getObjectByName("wheel-"+i).getObjectByName("cad-wheel-hub"));
+ assert.ok(hubs.every(hub=>hub.geometry===hubs[0].geometry));
+ assert.ok([1,2,3,4].every(i=>sentry.getObjectByName("steer-"+i).getObjectByName("cad-steering-plate")));
+});
 
 test("bundled appearances are digest verified and have bounded display geometry",()=>{
  for(const a of INFANTRY_APPEARANCE_ASSETS){

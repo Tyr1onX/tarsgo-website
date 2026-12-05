@@ -39,7 +39,8 @@ export function armorNumberMaterial(number: string) {
   });
 }
 
-export function applyArmorNumber(robot: THREE.Object3D, number: string, material: THREE.Material) {
+export function applyArmorNumber(robot: THREE.Object3D, number: string, material: THREE.Material,
+  sharedDecals?:WeakMap<THREE.BufferGeometry,THREE.BufferGeometry>) {
   const point = new THREE.Vector3(), side = new THREE.Vector3();
   robot.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return;
@@ -47,6 +48,9 @@ export function applyArmorNumber(robot: THREE.Object3D, number: string, material
     if (!face) return;
     const { normal, right, up } = face;
     const source = object.geometry;
+    const cache=object.userData.cadPart?sharedDecals:undefined;
+    const reused=cache?.get(source);
+    if(reused){addArmorNumber(object,reused,material,number);return;}
     const positions = source.getAttribute("position");
     const projected = new THREE.Box2();
     let surface = -Infinity;
@@ -86,10 +90,15 @@ export function applyArmorNumber(robot: THREE.Object3D, number: string, material
     geometry.setAttribute("normal", source.getAttribute("normal"));
     geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geometry.setIndex(triangles);
-    const decal = new THREE.Mesh(geometry, material);
-    decal.name = "armor-number-" + number;
-    decal.renderOrder = 1;
-    decal.raycast = THREE.Object3D.prototype.raycast;
-    object.add(decal);
+    cache?.set(source,geometry);
+    addArmorNumber(object,geometry,material,number);
   });
+}
+
+function addArmorNumber(object:THREE.Mesh,geometry:THREE.BufferGeometry,material:THREE.Material,number:string) {
+  const decal=new THREE.Mesh(geometry,material);
+  decal.name="armor-number-"+number;
+  decal.renderOrder=1;
+  decal.raycast=THREE.Object3D.prototype.raycast;
+  object.add(decal);
 }

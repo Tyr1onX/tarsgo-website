@@ -24,7 +24,7 @@ import { applyArenaSurfaceDetail,createArmorGlow } from "./rmuc-3d-lighting";
 import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
 import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight, updateRobotWheels } from "./rmuc-3d-robots";
-import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
+import { ROBOT_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
 import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_X, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
@@ -2403,9 +2403,9 @@ export function mountArena(
   }
   void (async () => {
     const assets=[CAD_MODELS.rmucField,MECHANISM_ASSET,CORE_ASSET,DART_ASSET];
-    for(const item of [...assets,...INFANTRY_APPEARANCE_ASSETS])assetProgress.set(item.url,{phase:"download",received:0,total:item.bytes});
+    for(const item of [...assets,...ROBOT_APPEARANCE_ASSETS])assetProgress.set(item.url,{phase:"download",received:0,total:item.bytes});
     reportAssets(true);
-    const infantry=Promise.all(INFANTRY_APPEARANCE_ASSETS.map(async item=>{
+    const appearances=Promise.all(ROBOT_APPEARANCE_ASSETS.map(async item=>{
       try{return {number:item.number,asset:await loadAsset(item)};}
       catch(error){
         if(abort.signal.aborted)throw error;
@@ -2414,7 +2414,7 @@ export function mountArena(
         return null;
       }
     }));
-    const [[field,parts,coreParts,dartParts],infantryAppearances]=await Promise.all([Promise.all(assets.map(loadAsset)),infantry]);
+    const [[field,parts,coreParts,dartParts],robotAppearances]=await Promise.all([Promise.all(assets.map(loadAsset)),appearances]);
     if(disposed)return;
     onProgress({phase:"terrain"});await yieldForPaint();abort.signal.throwIfAborted();
     let phaseStarted=performance.now();
@@ -2463,7 +2463,7 @@ export function mountArena(
     dartVisual=createDartVisual(scene,mechanism);
     matchTerritoryVisuals=createTerritoryMatchVisuals(scene,terrain);
     const cadAssets=new Map<string,THREE.Group>();
-    for(const item of infantryAppearances)if(item)cadAssets.set(item.number,item.asset);
+    for(const item of robotAppearances)if(item)cadAssets.set(item.number,item.asset);
     exhibit = addRobotPreviews(map, scene, terrain,cadAssets);
     const installedCadAppearances=exhibit.children.filter(robot=>robot.userData.cadAppearance).length;
     renderer.domElement.dataset.cadInfantryInstances=String(installedCadAppearances);
@@ -2605,7 +2605,7 @@ function disposeObjects(root: THREE.Object3D) {
   for (const material of materials) {
     if (material instanceof THREE.MeshStandardMaterial) {
       for (const texture of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap]) if (texture) textures.add(texture);
-    } else if (material instanceof THREE.SpriteMaterial && material.map) textures.add(material.map);
+    } else if ((material instanceof THREE.SpriteMaterial || material instanceof THREE.MeshBasicMaterial) && material.map) textures.add(material.map);
     material.dispose();
   }
   for (const texture of textures) texture.dispose();
