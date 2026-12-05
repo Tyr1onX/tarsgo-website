@@ -76,7 +76,7 @@ test("free flight normalizes diagonal motion, uses wall delta, boosts, clamps, a
  for(let i=0;i<1000;i++)flightStep(a,look,new Set(["Space","ControlLeft"]),24,.05,bounds);assert.equal(a.y,bounds.max.y);
 });
 
-test("CAD surface detail shares one linear roughness map and preserves positions, normals, side and markings",async()=>{
+test("CAD surface detail shares two textures without replacing positions, normals, side or markings",async()=>{
   const {applyArenaSurfaceDetail}=await import("./rmuc-3d-lighting.ts");
   const root=new THREE.Group(),floor=new THREE.Group();floor.name="floor_0_source_24844_0";root.add(floor);
   const make=(name,color)=>{
@@ -88,10 +88,6 @@ test("CAD surface detail shares one linear roughness map and preserves positions
   const pos=a.geometry.attributes.position,norm=a.geometry.attributes.normal,markMaterial=mark.material;
   applyArenaSurfaceDetail(root,16);
   assert.equal(a.geometry.attributes.position,pos);assert.equal(a.geometry.attributes.normal,norm);assert.equal(a.material.side,THREE.DoubleSide);
-  assert.ok([a,b,c,road].every(mesh=>mesh.material.map===null));
-  assert.notEqual(a.material.roughnessMap,null);assert.equal(a.material.roughnessMap,road.material.roughnessMap);
-  assert.equal(a.material.roughnessMap.colorSpace,THREE.NoColorSpace);assert.equal(a.material.roughnessMap.anisotropy,4);
-  assert.ok([a,road].every(o=>o.geometry.attributes.uv.count===o.geometry.attributes.position.count));
-  assert.equal(c.material.roughnessMap,null);assert.equal(c.material.color.getHex(),0x989fa2);
-  assert.equal(mark.material,markMaterial);assert.equal(mark.geometry.hasAttribute("uv"),false);
+  assert.equal(a.material.map,b.material.map);assert.equal(road.material.map,a.material.map);assert.notEqual(a.material.map,c.material.map);assert.equal(a.material.roughnessMap,a.material.map);assert.equal(mark.material,markMaterial);assert.equal(mark.geometry.hasAttribute("uv"),false);
+  assert.ok([a,c].every(o=>o.geometry.attributes.uv.count===o.geometry.attributes.position.count&&o.material.map.anisotropy===4));
 });

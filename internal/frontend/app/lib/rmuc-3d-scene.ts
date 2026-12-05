@@ -129,7 +129,7 @@ export function mountArena(
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, .04, .1, 100, { size: 128 });
   scene.environment = environment.texture;
-  scene.environmentIntensity = .50;
+  scene.environmentIntensity = .58;
   room.dispose();
   pmrem.dispose();
   const canvas = renderer.domElement;
@@ -147,11 +147,11 @@ export function mountArena(
   controls.dampingFactor = .12;
   controls.enablePan = true;
   controls.enabled = false;
-  const hemisphere=new THREE.HemisphereLight(0xeaf0f7, 0x535b66, .68);scene.add(hemisphere);
-  const sun = new THREE.DirectionalLight(0xfff8ee, 2.24);
+  const hemisphere=new THREE.HemisphereLight(0xd8e1d9, 0x42413b, .60);scene.add(hemisphere);
+  const sun = new THREE.DirectionalLight(0xffe9c8, 2.55);
   sun.position.set(-6, 13, 9);
   scene.add(sun);
-  const rim=new THREE.DirectionalLight(0xe1ebfa,1.08);rim.position.set(7,6,-11);scene.add(rim);
+  const rim=new THREE.DirectionalLight(0xcbdce6,.95);rim.position.set(7,6,-11);scene.add(rim);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(STADIUM_WIDTH + 8, STADIUM_DEPTH + 8),
     new THREE.MeshStandardMaterial({ color: 0x252d2b, roughness: .85 }));
   ground.rotation.x = -Math.PI / 2;
