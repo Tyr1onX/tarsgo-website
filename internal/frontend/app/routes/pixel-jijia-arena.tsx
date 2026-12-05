@@ -55,7 +55,7 @@ function ExperimentResults({progress,onExport}:{progress:ExperimentProgress;onEx
 function RobotTelemetry({status}:{status:ArenaStatus}){
   const m=status.match,f=status.focus;if(!m||!f)return null;
   return <section className={"rmuc-telemetry "+f.team} aria-label="当前机器人状态">
-    <strong>{teamName(f.team)} {f.number}号 {robotNames[f.kind]} · {f.manual?"人工接管":"观察"}</strong>
+    <strong>{teamName(f.team)} {f.number}号 {robotNames[f.kind]}{f.kind!=="infantry"&&"（虚拟概念）"} · {f.manual?"人工接管":"观察"}</strong>
     <div><span>生命值 <b>{m.hp}/{m.maxHp}</b></span><span>弹药 <b>{m.ammo}{m.reserve>0?" + "+m.reserve:""}</b></span>{m.heatLimit>0&&<span>热量 <b>{m.heat}/{m.heatLimit}</b></span>}{m.power&&<span>缓冲能量 <b>{m.power.buffer}/60 J</b></span>}</div>
     {m.revival?.dead?<span>战亡 · 复活 {Math.floor(m.revival.progress*100)}%</span>:<>{!!m.power?.locked&&<span>底盘断电 {m.power.locked}s</span>}{m.thermalLock&&<span>发射锁定</span>}{m.revival?.weak&&<span>虚弱</span>}{m.revival?.immune&&<span>免疫</span>}{m.pendingAmmo>0&&<span>补弹 {m.pendingAmmo}s</span>}{m.pendingHeal>0&&<span>回血 {m.pendingHeal}s</span>}</>}
   </section>;

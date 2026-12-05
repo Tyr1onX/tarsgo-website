@@ -97,17 +97,36 @@ test("each ground weapon's actual barrel axis, muzzle and virtual sight agree", 
 test("live procedural envelopes use 2027 metre limits and their measured chassis radius",()=>{
  for(const [preview,kind,limit] of [["hero","heavy",.6],["infantry03","infantry",.6],["infantry04","infantry",.6],["sentry","sentry",.8]]){
   const robot=createRobotPreview(preview);
-  calibrateRobotPreview(robot,kind);
+  calibrateRobotPreview(robot);
   const size=new THREE.Box3().setFromObject(robot,true).getSize(new THREE.Vector3());
-  assert.ok(Math.abs(Math.max(...size.toArray())-limit)<1e-6);
+  const longest=Math.max(...size.toArray());
+  assert.ok(longest<=limit+1e-6 && longest>=limit-.03);
+  if(kind!=="infantry")assert.equal(robot.scale.x,1);
+  else assert.ok(Math.abs(longest-limit)<1e-6);
   const radius=chassisRadius(robot);
   assert.ok(radius>Math.max(size.x,size.z)/2&&radius<Math.hypot(size.x,size.z)/2);
  }
 });
 
+test("concept housings follow yaw and bounded display pitch through the existing game joint",()=>{
+ for(const kind of ["hero","sentry"]){
+  const robot=createRobotPreview(kind);
+  const gimbal=robot.getObjectByName("gimbal"),pitch=robot.getObjectByName("weapon-pitch");
+  const pod=robot.getObjectByName("visual-pitch");
+  assert.equal(pod.parent,pitch);
+  aimWeapon(robot,1.2,.8);
+  assert.ok(Math.abs(gimbal.rotation.y-1.2)<1e-8);
+  assert.ok(Math.abs(pitch.rotation.x+pod.rotation.x-.35)<1e-8);
+  const oldHeight=robot.getObjectByName("driver-eye").getWorldPosition(new THREE.Vector3()).y;
+  aimWeapon(robot,-1.4,-.8);
+  assert.ok(Math.abs(pitch.rotation.x+pod.rotation.x+.35)<1e-8);
+  assert.equal(robot.getObjectByName("driver-eye").getWorldPosition(new THREE.Vector3()).y,oldHeight);
+ }
+});
+
 test("AI preview aims through actual offset barrel without changing either visible joint",()=>{
  for(const kind of ["hero","infantry03","infantry04","sentry"]){
-  const robot=createRobotPreview(kind);calibrateRobotPreview(robot,kind==="hero"?"heavy":kind==="sentry"?"sentry":"infantry");robot.position.set(3,.2,-2);robot.rotation.y=.8;
+  const robot=createRobotPreview(kind);calibrateRobotPreview(robot);robot.position.set(3,.2,-2);robot.rotation.y=.8;
   aimWeapon(robot,-1.3,.22);
   const g=robot.getObjectByName("gimbal"),w=robot.getObjectByName("weapon-pitch"),yaw=g.rotation.y,pitch=w.rotation.x;
   const point=new THREE.Vector3(-4,1,3),preview=previewWeaponAt(robot,point);
@@ -205,7 +224,18 @@ test("2027 identities derive from table 3-1 independently of legacy asset labels
  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(value){labels.push(value);}})})};
  let exhibit;try{exhibit=addRobotPreviews(field,scene,{heightAt:()=>0});}finally{delete globalThis.document;}
  assert.deepEqual(exhibit.children.filter(r=>r.userData.identity).map(r=>r.name),GROUND_ROSTER.map(r=>r.id));
- for(const [i,r] of exhibit.children.entries())if(r.userData.identity){
-  assert.equal(labels[i],r.userData.identity.number);assert.equal(r.userData.assetId,r.userData.identity.assetId);
+ assert.deepEqual(labels,["01","03","04","07"],"opposing robots share one texture per number");
+ const textures=new Map();
+ for(const r of exhibit.children.filter(r=>r.userData.identity)){
+  const {number,kind,assetId}=r.userData.identity;
+  const plates=[];
+  r.traverse(o=>{if(o.name==="armor-number-"+number)plates.push(o);});
+  assert.equal(plates.length,4);
+  assert.ok(plates.every(o=>o.parent.userData.armorSurface&&o.raycast===THREE.Object3D.prototype.raycast));
+  assert.ok(plates.every(o=>o.material===plates[0].material));
+  if(textures.has(number))assert.equal(textures.get(number),plates[0].material);
+  textures.set(number,plates[0].material);
+  assert.equal(r.userData.assetId,assetId);
+  if(kind!=="infantry")assert.ok(r.userData.conceptAppearance);
  }
 });

@@ -1,0 +1,234 @@
+import * as THREE from "three";
+import { registerArmorFace } from "./rmuc-armor-appearance.ts";
+
+// Original game silhouettes in arena metres. Visible mounts and housings are
+// illustrative. Their pivots follow the existing game joints.
+const shell = new THREE.MeshStandardMaterial({ color: 0x252a31, metalness: .42, roughness: .42 });
+const edge = new THREE.MeshStandardMaterial({ color: 0x424950, metalness: .61, roughness: .40 });
+const frame = new THREE.MeshStandardMaterial({ color: 0x161a1e, metalness: .44, roughness: .55 });
+const rubber = new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: .84 });
+const glass = new THREE.MeshStandardMaterial({ color: 0x344d56, metalness: .5, roughness: .19 });
+const lamp = new THREE.MeshStandardMaterial({ roughness: .27, toneMapped: false });
+
+function place(parent: THREE.Object3D, mesh: THREE.Object3D, x: number, y: number, z: number) {
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+}
+
+function block(parent: THREE.Group, size: [number, number, number], x: number, y: number, z: number, material = shell) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+  place(parent, mesh, x, y, z);
+  return mesh;
+}
+
+function outline(points: readonly (readonly [number, number])[], depth: number, bevel: number) {
+  const profile = new THREE.Shape();
+  profile.moveTo(...points[0]);
+  for (const point of points.slice(1)) profile.lineTo(...point);
+  profile.closePath();
+  const mesh = new THREE.ExtrudeGeometry(profile, {
+    depth: depth - bevel * 2, bevelEnabled: bevel > 0, bevelSegments: 1,
+    bevelSize: bevel, bevelThickness: bevel, curveSegments: 1,
+  });
+  mesh.translate(0, 0, bevel - depth / 2);
+  return mesh;
+}
+
+function faceted(parent: THREE.Group, w: number, h: number, d: number, x: number, y: number, z: number, material = shell, inset = .025) {
+  const bevel = Math.min(.006, h * .15, d * .18);
+  const l = w / 2 - bevel, b = h / 2 - bevel, c = Math.min(inset, l * .35, b * .75);
+  const mesh = new THREE.Mesh(outline([
+    [-l + c, -b], [l - c, -b], [l, -b + c], [l, b - c],
+    [l - c, b], [-l + c, b], [-l, b - c], [-l, -b + c],
+  ], d, bevel), material);
+  place(parent, mesh, x, y, z);
+  return mesh;
+}
+
+function ring(parent: THREE.Group, radius: number, height: number, x: number, y: number, z: number, material = edge) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 16), material);
+  place(parent, mesh, x, y, z);
+  return mesh;
+}
+
+function brace(parent: THREE.Group, from: [number,number,number], to: [number,number,number], thickness: number, material = edge) {
+  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), direction = b.clone().sub(a);
+  const link = a.add(b).multiplyScalar(.5);
+  const mesh = block(parent, [thickness, direction.length(), thickness], ...link.toArray(), material);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+}
+
+function armor(chassis: THREE.Group, face: number, width: number, y: number, distance: number) {
+  const socket = new THREE.Group();
+  socket.name = "armor-mount-" + face;
+  socket.rotation.y = face * Math.PI / 2;
+  socket.position.set(Math.sin(socket.rotation.y) * distance, y, Math.cos(socket.rotation.y) * distance);
+  faceted(socket, width + .020, .131, .026, 0, 0, -.021, edge, .014);
+  const plate = faceted(socket, width, .112, .019, 0, 0, 0, frame, .011);
+  plate.name = "armor-panel-" + face;
+  plate.userData = {hitPlate: true, armorSurface: true};
+  registerArmorFace(plate, new THREE.Vector3(0, 0, 1));
+  // A recessed emitter runs above the stencil. The aperture and mount
+  // remain dark when the existing referee state turns the emitter off.
+  faceted(socket, width * .88, .019, .012, 0, .037, .009, shell, .004);
+  const led = block(socket, [width * .75, .008, .006], 0, .037, .017, lamp);
+  led.name = "armor-light-" + face;
+  led.userData = {armorLed: true, hitPlate: true};
+  led.geometry.computeBoundingBox();
+  led.userData.armorLedBounds = [led.geometry.boundingBox!.clone()];
+  for (const x of [-width * .43, width * .43])
+    block(socket, [.009, .009, .004], x, -.032, .011, edge);
+  socket.updateMatrix();
+  for (const part of [...socket.children]) {
+    part.updateMatrix();
+    part.applyMatrix4(socket.matrix);
+    chassis.add(part);
+  }
+}
+
+function wheels(root: THREE.Group, chassis: THREE.Group, steerable: boolean) {
+  const r = steerable ? .079 : .100;
+  const w = steerable ? .060 : .092;
+  let slot = 0;
+  for (const xSign of [-1, 1]) for (const zSign of [-1, 1]) {
+    const i = ++slot;
+    const x = xSign * (steerable ? .196 : .235);
+    const z = zSign * (steerable ? .178 : .165);
+    const wheel = new THREE.Group();
+    wheel.name = "wheel-" + i;
+    if (steerable) {
+      const steering = new THREE.Group();
+      steering.name = "steer-" + i;
+      place(root, steering, x, r, z);
+      steering.add(wheel);
+      ring(chassis, .028, .030, x, r * 2 + .01, z);
+    } else {
+      place(root, wheel, x, r, z);
+    }
+    wheel.userData.rollRadius = r;
+    wheel.rotation.order = "YXZ";
+    ring(wheel, r - .004, w, 0, 0, 0, rubber).rotation.z = Math.PI / 2;
+    for (const direction of [-1, 1]) {
+      const hub = ring(wheel, r * .64, .010, direction * (w / 2 + .001), 0, 0);
+      hub.rotation.z = Math.PI / 2;
+      ring(wheel, r * .35, .013, direction * (w / 2 + .009), 0, 0, edge).rotation.z = Math.PI / 2;
+      if (direction !== xSign) continue;
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3;
+        block(wheel,[.004,.006,.006],direction * (w/2+.009),r*.48*Math.sin(a),r*.48*Math.cos(a),edge).rotation.x=a;
+      }
+    }
+    for (let j = 0; j < 16; j++) {
+      const a = j * Math.PI / 8;
+      block(wheel, [w * .93, .008, .018], 0, (r - .004) * Math.cos(a), (r - .004) * Math.sin(a), rubber).rotation.x = a;
+    }
+  }
+  return r;
+}
+
+function optics(group: THREE.Group, x: number, y: number, z: number, width: number) {
+  faceted(group, width + .019, .055, .036, x, y, z, frame);
+  faceted(group, width, .032, .010, x, y, z - .021, glass);
+  for (const dx of [-width * .30, width * .30])
+    block(group, [.009, .017, .004], x + dx, y, z - .027, edge);
+}
+
+function visualHead(pitch: THREE.Group) {
+  const shell = new THREE.Group();
+  shell.name = "visual-pitch";
+  pitch.userData.visualTilt = shell;
+  pitch.add(shell);
+  return shell;
+}
+
+function anchors(top: THREE.Group, pitch: THREE.Group, x: number, y: number, z: number, length: number) {
+  const eye = new THREE.Object3D(), effect = new THREE.Object3D();
+  eye.name = "driver-eye";
+  effect.name = "weapon-muzzle";
+  place(top, eye, x, y, z);
+  place(pitch, effect, 0, 0, -length);
+}
+
+function heavy(chassis: THREE.Group, root: THREE.Group) {
+  faceted(chassis, .475, .122, .507, 0, .143, 0, frame, .054);
+  faceted(chassis, .517, .078, .515, 0, .224, 0, edge, .028);
+  faceted(chassis, .456, .088, .473, 0, .271, .018, shell, .034);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      faceted(chassis, .117, .073, .141, x*.231, .223, z*.171, shell, .018).rotation.x=z*.13;
+      brace(chassis, [x*.215,.223,z*.16], [x*.168,.123,z*.17], .025);
+    }
+    for (let n = 0; n < 6; n++)
+      block(chassis, [.064,.014,.009],x*.145,.317,.061+n*.022,frame);
+  }
+  for (let i = 0; i < 4; i++)
+    armor(chassis, i, i % 2 ? .188 : .232, .174, i % 2 ? .273 : .270);
+  ring(chassis, .123, .033, 0, .329, 0);
+  const gimbal = new THREE.Group();
+  gimbal.name = "gimbal";
+  place(root, gimbal, 0, .353, 0);
+  ring(gimbal, .103, .035, 0, .007, 0, frame);
+  faceted(gimbal, .312, .102, .284, 0, .063, .042, shell, .036);
+  faceted(gimbal, .279, .043, .227, 0, .13, .065, edge, .020);
+  for (const x of [-.131,.131]) {
+    faceted(gimbal,.052,.107,.188,x,.104,.012,frame,.023);
+    for (let n=0; n<5; n++)
+      block(gimbal,[.037,.010,.009],x,.161,.045+n*.018,shell);
+  }
+  optics(gimbal,.104,.125,-.088,.052);
+  const pitch = new THREE.Group();
+  pitch.name = "weapon-pitch";
+  place(gimbal, pitch, -.068, .109, -.011);
+  const pod=visualHead(pitch);
+  faceted(pod, .128, .121, .167, 0, 0, -.056, frame, .024);
+  faceted(pod, .093, .076, .074, 0, .008, -.143, shell, .012);
+  faceted(pod, .067, .051, .014, 0, .006, -.181, glass, .008);
+  anchors(gimbal, pitch, .104, .125, -.119, .190);
+}
+
+function sentry(chassis: THREE.Group, root: THREE.Group) {
+  faceted(chassis, .413, .085, .414, 0, .103, 0, frame, .029);
+  faceted(chassis, .434, .083, .407, 0, .176, .007, shell, .025);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      faceted(chassis,.101,.056,.120,x*.179,.186,z*.177,edge,.016).rotation.y=x*z*.16;
+      brace(chassis,[x*.105,.197,z*.109],[x*.187,.149,z*.174],.019);
+    }
+    brace(chassis, [x*.127,.211,.098], [x*.049,.450,.052], .034);
+    brace(chassis, [x*.122,.213,-.095], [x*.062,.392,-.042], .022, shell);
+  }
+  for (let i=0;i<4;i++)armor(chassis,i,i%2?.151:.205,.120,i%2?.220:.222);
+  faceted(chassis,.151,.229,.170,0,.313,.013,frame,.017);
+  for(let i=0;i<8;i++)block(chassis,[.097,.008,.006],0,.245+i*.016,-.074,shell);
+  faceted(chassis,.165,.062,.134,0,.463,.011,shell,.014);
+  ring(chassis,.077,.022,0,.503,0);
+  const gimbal = new THREE.Group();
+  gimbal.name = "gimbal";
+  place(root,gimbal,0,.527,0);
+  ring(gimbal,.069,.044,0,.006,0,edge);
+  for(const x of [-.084,.084]){
+    brace(gimbal,[x*.50,.014,.059],[x,.110,.022],.030);
+    faceted(gimbal,.056,.139,.143,x,.145,.019,shell,.019);
+    faceted(gimbal,.042,.081,.098,x*1.13,.168,.016,edge,.013);
+  }
+  faceted(gimbal,.202,.069,.163,0,.223,.034,frame,.016);
+  optics(gimbal,0,.217,-.058,.125);
+  const pitch = new THREE.Group();
+  pitch.name = "weapon-pitch";
+  place(gimbal,pitch,0,.134,-.015);
+  const pod=visualHead(pitch);
+  faceted(pod,.119,.103,.118,0,0,-.024,shell,.016);
+  optics(pod,0,.011,-.085,.083);
+  anchors(gimbal,pitch,0,.217,-.094,.121);
+}
+
+export function createRobotConcept(kind: "hero" | "sentry") {
+  const root = new THREE.Group(), chassis = new THREE.Group();
+  root.userData = {driveable: true, conceptAppearance: true};
+  chassis.name="chassis";
+  root.add(chassis);
+  root.userData.wheelRadius = wheels(root, chassis, kind === "sentry");
+  if (kind === "hero") heavy(chassis, root);
+  else sentry(chassis, root);
+  return root;
+}
