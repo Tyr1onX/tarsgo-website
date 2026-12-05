@@ -11,9 +11,8 @@ export function dartVisualPosition(start:THREE.Vector3,target:THREE.Vector3,prog
 }
 export function createDartVisual(scene:THREE.Scene,mechanism:ReturnType<typeof installMechanisms>){
   const group=new THREE.Group();group.name="virtual-darts";scene.add(group);
-  // Decorative winged icon, matching the existing offline pixel art study.
-  // It is a game silhouette, not a physical or mechanical model.
-  const bodyGeo=new THREE.BoxGeometry(.10,.48,.075),stripeGeo=new THREE.BoxGeometry(.105,.09,.08);
+  // The decorative flight silhouette has a painted body and a team collar.
+  const bodyGeo=new THREE.CylinderGeometry(.042,.058,.44,10),stripeGeo=new THREE.CylinderGeometry(.045,.047,.07,10);
   const outline=new THREE.Shape();
   outline.moveTo(-.055,.13);outline.lineTo(-.21,-.10);outline.lineTo(-.21,-.19);outline.lineTo(0,-.13);
   outline.lineTo(.21,-.19);outline.lineTo(.21,-.10);outline.lineTo(.055,.13);outline.closePath();
@@ -25,10 +24,7 @@ export function createDartVisual(scene:THREE.Scene,mechanism:ReturnType<typeof i
   const trailMaterials=[.62,.43,.28,.17,.09,.04].map(opacity=>new THREE.MeshBasicMaterial({color:0xffc66a,toneMapped:false,transparent:true,opacity,depthWrite:false}));
   const glowTexture=softGlowTexture(),glowMaterial=new THREE.SpriteMaterial({map:glowTexture,color:0xffce88,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const missMaterial=new THREE.SpriteMaterial({map:glowTexture,color:0x9caab1,transparent:true,opacity:.45,depthWrite:false,toneMapped:false});
-  // Abstract game station casing based on the existing CAD guide envelope;
-  // no mechanical construction or second flight/collision model.
-  const casingGeo=new THREE.BoxGeometry(1,1,1),casingMaterial=new THREE.MeshStandardMaterial({color:0x18201e,metalness:.65,roughness:.44});
-  const trimMaterial=new THREE.MeshStandardMaterial({color:0xc8a45c,metalness:.65,roughness:.38});
+  const lampGeo=new THREE.BoxGeometry(1,1,1);
   const idleMaterial=new THREE.MeshBasicMaterial({color:0x66716b,toneMapped:false}),readyMaterial=new THREE.MeshBasicMaterial({color:0xf1d794,toneMapped:false}),preparingMaterial=new THREE.MeshBasicMaterial({color:0xa18a5e,toneMapped:false}),spentMaterial=new THREE.MeshBasicMaterial({color:0x101512,toneMapped:false});
   const up=new THREE.Vector3(0,1,0),delta=new THREE.Vector3();
   const anchor=(node:THREE.Object3D,selector?:(mesh:THREE.Mesh)=>boolean)=>{
@@ -48,17 +44,14 @@ export function createDartVisual(scene:THREE.Scene,mechanism:ReturnType<typeof i
     const start=guideBox.getCenter(new THREE.Vector3());start.y=guideBox.max.y+.08;
     const size=guideBox.getSize(new THREE.Vector3());
     const station=new THREE.Group();station.name=b.team+"-dart-station-visual";station.position.copy(start);group.add(station);
-    const w=Math.min(.84,Math.max(.32,size.x*.8)),d=Math.min(.84,Math.max(.32,size.z*.8));
-    const panel=(material:THREE.Material,x:number,y:number,z:number,sx:number,sy:number,sz:number)=>{
-      const mesh=new THREE.Mesh(casingGeo,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);station.add(mesh);return mesh;
-    };
-    panel(casingMaterial,0,-.22,0,w,.28,d);
-    panel(trimMaterial,0,-.075,0,w*.9,.035,d*.9);
-    panel(casingMaterial,0,-.049,0,w*.83,.025,d*.78);
-    panel(noseMaterials[i],0,-.17,0,w*1.015,.045,d*1.015);
-    // Face the open arena, not the raised CAD door which obscures top lamps.
-    const front=-Math.sign(start.x);
-    const lamps=Array.from({length:4},(_,n)=>panel(idleMaterial,front*w*.52,-.12,(n-1.5)*d*.21,.025,.055,d*.13));
+    // Retain the official CAD enclosure and mount the game lamps at its
+    // arena-facing guide edge, clear of the door in the launch animation.
+    const front=-Math.sign(start.x),w=Math.min(.84,Math.max(.32,size.x*.8)),d=Math.min(.84,Math.max(.32,size.z*.8));
+    const lamps=Array.from({length:4},(_,n)=>{
+      const lamp=new THREE.Mesh(lampGeo,idleMaterial);
+      lamp.position.set(front*w*.54,-.12,(n-1.5)*d*.21);lamp.scale.set(.025,.055,d*.13);
+      station.add(lamp);return lamp;
+    });
     const carriage=anchor(b.carriage,mesh=>mesh.material instanceof THREE.MeshStandardMaterial&&mesh.material.color.g>.8&&mesh.material.color.r<.1);
     const outpost=anchor(mechanism.parts.getObjectByName(b.team+"-outpost-fixed-upper")!,mesh=>mesh.userData.outpostIndicator===true);
     return {team:b.team,start,station,lamps,carriage,outpost,model,exhaust,flash,trail,history:[] as THREE.Vector3[],at:null as number|null,mode:"outpost" as DartMode,hits:0,feedbackUntil:0,point:new THREE.Vector3()};
@@ -114,8 +107,8 @@ export function createDartVisual(scene:THREE.Scene,mechanism:ReturnType<typeof i
     }
   }
   function dispose(){
-    clear();group.removeFromParent();for(const g of [bodyGeo,stripeGeo,wingGeo,trailGeo,casingGeo])g.dispose();
-    for(const m of [bodyMaterial,wingMaterial,...noseMaterials,...trailMaterials,glowMaterial,missMaterial,casingMaterial,trimMaterial,idleMaterial,readyMaterial,preparingMaterial,spentMaterial])m.dispose();glowTexture.dispose();
+    clear();group.removeFromParent();for(const g of [bodyGeo,stripeGeo,wingGeo,trailGeo,lampGeo])g.dispose();
+    for(const m of [bodyMaterial,wingMaterial,...noseMaterials,...trailMaterials,glowMaterial,missMaterial,idleMaterial,readyMaterial,preparingMaterial,spentMaterial])m.dispose();glowTexture.dispose();
   }
   function soundPosition(team:Team,mode?:DartMode){
     const slot=slots.find(s=>s.team===team);if(!slot)return undefined;

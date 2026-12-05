@@ -20,7 +20,7 @@ import { CAD_MODELS } from "./rmul-3d-cad-assets";
 import { CORE_ASSET, DART_ASSET, MECHANISM_ASSET, installCoreGeometry, installMechanisms, type Team } from "./rmuc-3d-mechanisms";
 import { BASE_MAX_HP, OUTPOST_MAX_HP, createMatch, startMatch, updateMatch, damageTarget, robotDefense, activeZone, purchaseAmmo, canPurchaseAmmo, purchaseHealth, canPurchaseHealth, remoteHealthCost, canFire, territoryStatus, ammoOffer, revivalStatus, reviveRobot, launcherStatus, installLauncher, removeLauncher, activateRune, runeStatus, runeLights, controlsOutpost, robotLevel, reserveAmmo, driveSpeed, canSpinChassis, chassisStatus, sentryStatus, switchSentry, type SentryMode, type SentryControl, selectSentryControl, sentryCommandCost, markSentry, type InfantryPerformance, selectInfantryPerformance, energyStatus, pickupEnergy, dropEnergy, assemblyStatus, beginAssembly, assemblyAction, cancelAssembly, technologyLevel, infantryCap, logistics, terrainStatus, canDriveRobot, armorStatus,fortifyArmor,recommendedArmorCenter,dartStatus,selectDart,openDart,launchDart,type DartMode, type Difficulty, type Match, type DamageEvent,type MatchEvent } from "./rmuc-3d-match";
 import { traceArenaShot, createArenaShotPreparer, SHOT_RANGE, type ShotIndex, arenaHitTarget, bindArmorFrame, aliasArmorFrames } from "./rmuc-3d-shot";
-import { applyArenaSurfaceDetail,createArmorGlow } from "./rmuc-3d-lighting";
+import { applyArenaSurfaceDetail,createArenaContactShadows,createArmorGlow,orientArenaMechanismNormals } from "./rmuc-3d-lighting";
 import { createDartVisual } from "./rmuc-3d-dart-visual";
 import { createProjectileSystem, projectileSpeed, softGlowTexture } from "./rmuc-3d-projectiles";
 import { addRobotPreviews, aimWeapon, previewWeaponAt, bindLauncherModule, setArmorLight, updateRobotWheels } from "./rmuc-3d-robots";
@@ -129,7 +129,7 @@ export function mountArena(
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, .04, .1, 100, { size: 128 });
   scene.environment = environment.texture;
-  scene.environmentIntensity = .58;
+  scene.environmentIntensity = .50;
   room.dispose();
   pmrem.dispose();
   const canvas = renderer.domElement;
@@ -147,11 +147,11 @@ export function mountArena(
   controls.dampingFactor = .12;
   controls.enablePan = true;
   controls.enabled = false;
-  const hemisphere=new THREE.HemisphereLight(0xd8e1d9, 0x42413b, .60);scene.add(hemisphere);
-  const sun = new THREE.DirectionalLight(0xffe9c8, 2.55);
+  const hemisphere=new THREE.HemisphereLight(0xeaf0f7, 0x535b66, .68);scene.add(hemisphere);
+  const sun = new THREE.DirectionalLight(0xfff8ee, 2.24);
   sun.position.set(-6, 13, 9);
   scene.add(sun);
-  const rim=new THREE.DirectionalLight(0xcbdce6,.95);rim.position.set(7,6,-11);scene.add(rim);
+  const rim=new THREE.DirectionalLight(0xe1ebfa,1.08);rim.position.set(7,6,-11);scene.add(rim);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(STADIUM_WIDTH + 8, STADIUM_DEPTH + 8),
     new THREE.MeshStandardMaterial({ color: 0x252d2b, roughness: .85 }));
   ground.rotation.x = -Math.PI / 2;
@@ -203,6 +203,7 @@ export function mountArena(
   let mechanism: ReturnType<typeof installMechanisms> | null = null;
   let air:ReturnType<typeof createAirSystem>|null=null;
   let dartVisual:ReturnType<typeof createDartVisual>|null=null;
+  let contactShadows:ReturnType<typeof createArenaContactShadows>|null=null;
   let armorGlow:ReturnType<typeof createArmorGlow>|null=null;
   let robotFeedback:ReturnType<typeof createRobotFeedback>|null=null;
   let coreGeometry: ReturnType<typeof installCoreGeometry> | null = null;
@@ -755,6 +756,7 @@ export function mountArena(
     else if (controls.enabled) controls.update();
     publish();
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
+    contactShadows?.update();
     if(hidden)hidden.object.visible=false;
     armorGlow?.update();updateHealthBars();
     if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic)&&!isBasicTopic(lesson.topic)&&!isResourceTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
@@ -2460,6 +2462,7 @@ export function mountArena(
     field.updateMatrixWorld(true);
     // Ground support uses the static CAD envelope without movable energy units.
     mechanism=installMechanisms(field,parts,dartParts,{scene,texture:softGlowTexture()});
+    orientArenaMechanismNormals([coreGeometry.group,mechanism.parts,...mechanism.dartBindings.flatMap(({door,carriage})=>[door.parent!,carriage.parent!])]);
     dartVisual=createDartVisual(scene,mechanism);
     matchTerritoryVisuals=createTerritoryMatchVisuals(scene,terrain);
     const cadAssets=new Map<string,THREE.Group>();
@@ -2486,6 +2489,7 @@ export function mountArena(
     }
     fieldRobots=robots.filter(r=>!!groundIdentity(r.object.name));
     armorGlow=createArmorGlow(scene,fieldRobots.map(r=>r.object));
+    contactShadows=createArenaContactShadows(scene,fieldRobots,terrain.heightAt);
     robotFeedback=createRobotFeedback(scene,fieldRobots.map(r=>r.object));
     for(const robot of fieldRobots){
       const group=new THREE.Group(),team=groundIdentity(robot.object.name)!.team;
@@ -2576,7 +2580,7 @@ export function mountArena(
       countdownEnd=0;audio.dispose();stopDirector();canvas.removeEventListener("wheel",wheel);controls.removeEventListener("start",orbitStart);
       controls.removeEventListener("change", invalidate);
       controls.dispose();
-      projectiles.dispose();dartVisual?.dispose();armorGlow?.dispose();robotFeedback?.dispose();
+      projectiles.dispose();dartVisual?.dispose();armorGlow?.dispose();contactShadows?.dispose();robotFeedback?.dispose();
       for(const asset of pendingAssets)if(!asset.parent)disposeObjects(asset);
       pendingAssets.clear();
       worldControls?.dispose();territoryVisuals?.dispose();basicVisuals?.dispose();matchTerritoryVisuals?.dispose();
