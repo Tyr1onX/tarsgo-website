@@ -2,14 +2,14 @@
 export const INFANTRY_APPEARANCE_ASSETS=[
   {
     "number": "03",
-    "url": "/rmuc-robots/infantry-03-17639993.glb.gz",
-    "sha256": "17639993027d680bcd059e9c594c528b18c0d839d04fc7d5a1e4cc849316db04",
-    "bytes": 2198110
+    "url": "/rmuc-robots/infantry-03-1b906550.glb.gz",
+    "sha256": "1b90655033edd797cedf14067610f82de2b38610d9c468fd2a8461264b597af0",
+    "bytes": 2200059
   },
   {
     "number": "04",
-    "url": "/rmuc-robots/infantry-04-ef531de3.glb.gz",
-    "sha256": "ef531de3b2ccc4e01a41cee98b0980e2254075820463e2ed29bfa34c737e7cc2",
-    "bytes": 2446321
+    "url": "/rmuc-robots/infantry-04-6847c220.glb.gz",
+    "sha256": "6847c220c45ea779dc38b66aa3452ef0608c5d62089880a012e0b5366a77f699",
+    "bytes": 2452538
   }
 ] as const;

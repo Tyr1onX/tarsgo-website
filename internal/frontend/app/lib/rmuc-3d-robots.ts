@@ -14,7 +14,8 @@ import { createRobotConcept } from "./rmuc-robot-concepts.ts";
 export const ROBOT_PREVIEWS = [
   { id: "2026-hero-01", kind: "hero", area: "field", x: -9, z: -4.5 },
   { id: "2026-engineering-02", kind: "engineer", area: "pit", x: -19, z: 0 },
-  { id: "2026-infantry-03", kind: "infantry03", area: "field", x: -5, z: -4.5 },
+  // Use the adjacent deck, clear of the diagonal change in floor height.
+  { id: "2026-infantry-03", kind: "infantry03", area: "field", x: -5.25, z: -5.5 },
   { id: "2026-infantry-04", kind: "infantry04", area: "field", x: -9, z: -2.3 },
   { id: "2026-sentinel-07", kind: "sentry", area: "field", x: -6, z: -1.8 },
   { id: "2026-hero-01-backup", kind: "heroBackup", area: "pit", x: -19, z: -5 },
@@ -501,7 +502,7 @@ export function updateRobotWheels(wheels:readonly THREE.Object3D[],radius:number
     }
     const steer=wheel.parent?.name.startsWith("steer-")?wheel.parent:null;
     const anchor=steer??wheel;
-    const localX=x+anchor.position.z*yawChange,localZ=z-anchor.position.x*yawChange;
+    const localX=x+anchor.position.z*scale*yawChange,localZ=z-anchor.position.x*scale*yawChange;
     if(steer&&Math.hypot(localX,localZ)>1e-6){
       const turn=Math.atan2(-localX,-localZ)-wheel.rotation.y-steer.rotation.y;
       // Orient the wheel line via the shortest turn. Reverse rolling takes
@@ -511,7 +512,7 @@ export function updateRobotWheels(wheels:readonly THREE.Object3D[],radius:number
       steer.rotation.y+=THREE.MathUtils.clamp(shortest,-travel,travel);
     }
     const heading=wheel.rotation.y+(steer?.rotation.y??0);
-    wheel.rotation.x+=(Math.sin(heading)*localX+Math.cos(heading)*localZ)/rollRadius;
+    wheel.rotation.x+=(Math.sin(heading)*localX+Math.cos(heading)*localZ)/(rollRadius*scale);
   }
 }
 

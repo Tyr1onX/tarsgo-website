@@ -1,0 +1,60 @@
+{
+  "before": [
+    {
+      "firstFrame": 163,
+      "fps": 59.999999999999986,
+      "triangles": 347315,
+      "geometries": 132,
+      "textures": 6,
+      "contextLost": false,
+      "disposed": false
+    },
+    {
+      "firstFrame": 163,
+      "fps": 60.00393468424159,
+      "triangles": 347315,
+      "geometries": 132,
+      "textures": 6,
+      "contextLost": false,
+      "disposed": false
+    },
+    {
+      "firstFrame": 163,
+      "fps": 60.00393468424159,
+      "triangles": 347315,
+      "geometries": 132,
+      "textures": 6,
+      "contextLost": false,
+      "disposed": false
+    }
+  ],
+  "after": [
+    {
+      "firstFrame": 145.70000004768372,
+      "fps": 60.00393468424159,
+      "triangles": 347315,
+      "geometries": 134,
+      "textures": 6,
+      "contextLost": false,
+      "disposed": false
+    },
+    {
+      "firstFrame": 145.70000004768372,
+      "fps": 60,
+      "triangles": 347315,
+      "geometries": 134,
+      "textures": 6,
+      "contextLost": false,
+      "disposed": false
+    },
+    {
+      "firstFrame": 145.70000004768372,
+      "fps": 60.0630169358015,
+      "triangles": 347315,
+      "geometries": 134,
+      "textures": 6,
+      "contextLost": false,
+      "disposed": false
+    }
+  ]
+}

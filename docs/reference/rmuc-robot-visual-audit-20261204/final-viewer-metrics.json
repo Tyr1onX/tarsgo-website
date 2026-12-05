@@ -1,0 +1,29 @@
+[
+  {
+    "firstFrame": 178.39999997615814,
+    "fps": 60,
+    "triangles": 347923,
+    "geometries": 211,
+    "textures": 6,
+    "contextLost": false,
+    "disposed": false
+  },
+  {
+    "firstFrame": 178.39999997615814,
+    "fps": 59.998032851381986,
+    "triangles": 347923,
+    "geometries": 211,
+    "textures": 6,
+    "contextLost": false,
+    "disposed": false
+  },
+  {
+    "firstFrame": 178.39999997615814,
+    "fps": 60,
+    "triangles": 347923,
+    "geometries": 211,
+    "textures": 6,
+    "contextLost": false,
+    "disposed": false
+  }
+]

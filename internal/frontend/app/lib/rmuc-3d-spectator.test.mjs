@@ -30,5 +30,5 @@ test("follow framing uses the actual scaled vehicle height, not a single distanc
  const distances=[heavy,infantry,sentry].map(robot=>followOffset(robot).length());
  assert.ok(distances[1]<distances[0]&&distances[0]<distances[2]);
  assert.ok(distances[1]>1&&distances[2]<6);
- for(const robot of [heavy,infantry,sentry]){const offset=followOffset(robot);assert.ok(offset.y>0);assert.ok(Math.abs(offset.y/Math.hypot(offset.x,offset.z)-2/3.4)<1e-9);}
+ for(const robot of [heavy,infantry,sentry]){const offset=followOffset(robot);assert.ok(offset.y>0);assert.ok(Math.abs(offset.y/Math.hypot(offset.x,offset.z)-1.65/3.9)<1e-9);}
 });
