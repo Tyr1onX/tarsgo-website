@@ -1,0 +1,218 @@
+[
+  {
+    "behavior": "auto",
+    "pre": 562.6015625,
+    "x": 674.6328125,
+    "y": 582.6015625,
+    "rows": [
+      {
+        "scroll": 0,
+        "buttonTop": 562.6015625,
+        "sameHit": true
+      },
+      {
+        "scroll": 1,
+        "buttonTop": 561.6015625,
+        "sameHit": true
+      },
+      {
+        "scroll": 6,
+        "buttonTop": 556.6015625,
+        "sameHit": true
+      },
+      {
+        "scroll": 18,
+        "buttonTop": 544.6015625,
+        "sameHit": true
+      },
+      {
+        "scroll": 46,
+        "buttonTop": 516.6015625,
+        "sameHit": false
+      },
+      {
+        "scroll": 81,
+        "buttonTop": 481.6015625,
+        "sameHit": false
+      },
+      {
+        "scroll": 107,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 122.5,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 134.5,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 143,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 149.5,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 154.5,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 158,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 161,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 163.5,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 165,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 166,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": false
+      }
+    ]
+  },
+  {
+    "behavior": "instant",
+    "pre": 562.6015625,
+    "x": 674.6328125,
+    "y": 475.7890625,
+    "rows": [
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      },
+      {
+        "scroll": 167,
+        "buttonTop": 455.7890625,
+        "sameHit": true
+      }
+    ]
+  }
+]
