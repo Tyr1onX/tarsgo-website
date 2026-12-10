@@ -1,14 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Navbar } from "~/components/navbar";
 import { PublicFooter } from "~/components/public-footer";
-import {
-  getCachedCurrentUser,
-  getOptionalCurrentUser,
-  subscribeAuthStateChange,
-  subscribeAccountSessionChange,
-  type AuthUser,
-} from "~/lib/auth-client";
 import { type AcademicInfo } from "~/lib/ai-salon-client";
 
 export const salonPanel =
@@ -18,45 +11,6 @@ export const salonButton =
 export const salonPrimaryButton = `${salonButton.replace("text-fg-primary", "text-fg-inverse").replace("hover:bg-surface-dark", "hover:bg-[var(--theme-accent-button-hover)]")} bg-[var(--theme-accent-button)]`;
 export const salonField =
   "min-h-11 w-full rounded-lg border border-border-subtle bg-surface-primary px-3 py-2 text-base text-fg-primary";
-export function useSalonIdentity() {
-  const [user, setUser] = useState<AuthUser | null | undefined>(
-    () => getCachedCurrentUser() ?? undefined,
-  );
-  const [authError, setAuthError] = useState("");
-  useEffect(() => {
-    let active = true;
-    let version = 0;
-    async function load(force = false) {
-      const current = ++version;
-      try {
-        const next = await getOptionalCurrentUser({ force });
-        if (active && current === version) {
-          setUser(next);
-          setAuthError("");
-        }
-      } catch {
-        if (active && current === version)
-          setAuthError("登录状态读取失败，请刷新重试");
-      }
-    }
-    const offAuth = subscribeAuthStateChange((next) => {
-      version++;
-      setUser(next);
-    });
-    const offAccount = subscribeAccountSessionChange(() => {
-      setUser(undefined);
-      void load(true);
-    });
-    void load();
-    return () => {
-      active = false;
-      version++;
-      offAuth();
-      offAccount();
-    };
-  }, []);
-  return { user, authError };
-}
 export function SalonShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-surface-primary text-fg-primary">

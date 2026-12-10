@@ -75,27 +75,31 @@ func New(cfg *config.Config, db *gorm.DB) *gin.Engine {
 		ExposeHeaders:    []string{"X-Request-ID"},
 	}))
 	engine.Static("/upload/config/group", filepath.Join("upload", "config", "group"))
-	engine.GET("/upload/ai-salon/posters/:filename", func(c *gin.Context) {
-		filename := c.Param("filename")
-		stem := strings.TrimSuffix(filename, filepath.Ext(filename))
-		if filepath.Base(filename) != filename || filename != strings.ToLower(filename) || len(stem) != 32 {
-			c.Status(404)
-			return
+	publicImageHandler := func(root string) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			filename := c.Param("filename")
+			stem := strings.TrimSuffix(filename, filepath.Ext(filename))
+			if filepath.Base(filename) != filename || filename != strings.ToLower(filename) || len(stem) != 32 {
+				c.Status(404)
+				return
+			}
+			if _, err := hex.DecodeString(stem); err != nil {
+				c.Status(404)
+				return
+			}
+			contentType := map[string]string{".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}[filepath.Ext(filename)]
+			if contentType == "" {
+				c.Status(404)
+				return
+			}
+			c.Header("Content-Type", contentType)
+			c.Header("X-Content-Type-Options", "nosniff")
+			c.Header("Cache-Control", "public, max-age=31536000, immutable")
+			c.File(filepath.Join(root, filename))
 		}
-		if _, err := hex.DecodeString(stem); err != nil {
-			c.Status(404)
-			return
-		}
-		contentType := map[string]string{".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}[filepath.Ext(filename)]
-		if contentType == "" {
-			c.Status(404)
-			return
-		}
-		c.Header("Content-Type", contentType)
-		c.Header("X-Content-Type-Options", "nosniff")
-		c.Header("Cache-Control", "public, max-age=31536000, immutable")
-		c.File(filepath.Join("upload", "ai-salon", "posters", filename))
-	})
+	}
+	engine.GET("/upload/ai-salon/posters/:filename", publicImageHandler(filepath.Join("upload", "ai-salon", "posters")))
+	engine.GET("/upload/campus-competition/badges/:filename", publicImageHandler(filepath.Join("upload", "campus-competition", "badges")))
 	engine.GET("/upload/avatars/:filename", func(c *gin.Context) {
 		filename := c.Param("filename")
 		if len(filename) != 36 || filepath.Base(filename) != filename ||
@@ -265,6 +269,16 @@ func New(cfg *config.Config, db *gorm.DB) *gin.Engine {
 	assignmentMemberAPI.GET("/assignment-materials/:id", assignmentHandler.OpenMaterialFile)
 	assignmentMemberAPI.GET("/assignment-review-images/:id", assignmentHandler.OpenReviewImage)
 
+	campusHandler := handler.NewCampusCompetitionHandler(db)
+	api.GET("/campus-competition/events", campusHandler.Events)
+	api.GET("/campus-competition/events/:id/teams", middleware.OptionalAuthenticated(authService), campusHandler.Teams)
+	campusAPI := api.Group("/campus-competition/events/:id")
+	campusAPI.Use(middleware.RequireAuthenticated(authService), requireSameOriginRequest(cfg))
+	campusAPI.GET("/members", campusHandler.SearchMembers)
+	campusAPI.POST("/badge", campusHandler.UploadBadge)
+	campusAPI.POST("/teams", campusHandler.SaveTeam)
+	campusAPI.PUT("/teams/:teamId", campusHandler.SaveTeam)
+
 	salonHandler := handler.NewAISalonHandler(aisalon.NewService(db))
 	api.GET("/ai-salon/events", salonHandler.List)
 	api.GET("/ai-salon/events/:id", salonHandler.Get)
@@ -283,6 +297,15 @@ func New(cfg *config.Config, db *gorm.DB) *gin.Engine {
 
 	adminAPI := api.Group("/admin")
 	adminAPI.Use(middleware.RequireAdmin(authService), requireSameOriginRequest(cfg))
+	adminAPI.GET("/campus-competition/events", campusHandler.Events)
+	adminAPI.POST("/campus-competition/events", campusHandler.SaveEvent)
+	adminAPI.PUT("/campus-competition/events/:id", campusHandler.SaveEvent)
+	adminAPI.GET("/campus-competition/events/:id/teams", campusHandler.Teams)
+	adminAPI.GET("/campus-competition/events/:id/members", campusHandler.SearchMembers)
+	adminAPI.POST("/campus-competition/events/:id/badge", campusHandler.UploadBadge)
+	adminAPI.PUT("/campus-competition/events/:id/teams/:teamId", campusHandler.AdminSaveTeam)
+	adminAPI.DELETE("/campus-competition/events/:id/teams/:teamId", campusHandler.CancelTeam)
+	adminAPI.GET("/campus-competition/events/:id/export", campusHandler.Export)
 	adminAPI.GET("/collection-forms", collectionFormHandler.List)
 	adminAPI.POST("/collection-forms", collectionFormHandler.Create)
 	adminAPI.GET("/collection-forms/:id", collectionFormHandler.GetAdmin)

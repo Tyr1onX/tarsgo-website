@@ -71,6 +71,7 @@ const ADMIN_MENU: readonly AdminMenuGroup[] = [
     iconKey: "settings",
     children: [
       { key: "collection-forms", label: "收集表", href: "/dashboard/admin/forms", allowedRoles: ["admin", "super_admin"] },
+      { key: "campus-competition-management", label: "校内赛管理", href: "/dashboard/admin/campus-competition", allowedRoles: ["admin", "super_admin"] },
       { key: "timetable-availability", label: "时间协调", href: "/dashboard/admin/timetable-availability", allowedRoles: ["admin", "super_admin"] },
       { key: "email-management", label: "邮件管理", href: "/dashboard/admin/email", allowedRoles: ["super_admin"] },
     ],
@@ -165,6 +166,7 @@ export function getUnifiedDashboardMenu(currentUser: AuthUser, hasAssignmentGrou
       ...(hasAssignmentGroup ? [ASSIGNMENT_MENU_ITEM] : []),
     ] : []),
     { key: "training-materials", label: "资料中心", href: "/dashboard/training-materials", iconKey: "report" as const },
+    { key: "campus-competition", label: "校内赛", href: "/campus-competition", iconKey: "registration" as const },
     ...(hasWorkbench ? [{ key: "leave-workbench", label: "请假", href: "/dashboard/leave", iconKey: "report" as const }] : []),
     ...(currentUser.role.name === "user" ? [MY_REGISTRATION_ITEM] : []),
   ];

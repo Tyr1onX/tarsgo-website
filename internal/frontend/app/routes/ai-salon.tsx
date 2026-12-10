@@ -1,6 +1,7 @@
+import { usePublicIdentity } from "~/lib/public-identity";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { SalonShell, salonButton, salonPrimaryButton, useSalonIdentity } from "~/components/ai-salon-shared";
+import { SalonShell, salonButton, salonPrimaryButton } from "~/components/ai-salon-shared";
 import { BrandLoader } from "~/components/brand-loader";
 import { Reveal } from "~/components/public-motion";
 import { SalonArtwork } from "~/components/salon-artwork";
@@ -47,7 +48,7 @@ function EventCard({ event }: { event: SalonEvent }) {
 }
 
 export default function AISalon() {
-  const { user } = useSalonIdentity();
+  const { user } = usePublicIdentity();
   const [events, setEvents] = useState<SalonEvent[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { usePublicIdentity } from "~/lib/public-identity";
 import { BrandLoader } from "~/components/brand-loader";
 import { Notify } from "~/components/notify";
 import { useEffect, useState, type FormEvent } from "react";
@@ -10,7 +11,6 @@ import {
   salonButton,
   salonPrimaryButton,
   salonField,
-  useSalonIdentity,
 } from "~/components/ai-salon-shared";
 import {
   salonClient,
@@ -61,7 +61,7 @@ const empty: Draft = {
   registrationClosed: false,
 };
 export default function AISalonManage() {
-  const { user, authError } = useSalonIdentity();
+  const { user, authError } = usePublicIdentity();
   const isSuper = user?.role.name === "super_admin";
   const [events, setEvents] = useState<{
     userId: number;
