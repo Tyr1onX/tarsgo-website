@@ -84,6 +84,8 @@ try {
     await writeFile(join(directory,name+".png"),Buffer.from(r.data,"base64"));
   }
   diagnose=async label=>{
+    // RMUC and workbench already capture their own actual page state and screenshot.
+    if(rmuc||process.env.TARSGO_WORKBENCH_BROWSER_ACCEPTANCE==="true")return;
     try{
       const d=await evaluate(`(()=>{const d=${state};return d?{scene:d.scene,x:d.playerX,y:d.playerY,interaction:d.interaction,held:d.held,life:d.life,animals:d.animals,pet:d.pet,transition:d.transition,calendar:new Date().toISOString(),climate:document.querySelector(".pixel-world-climate")?.textContent}:null})()`);
       console.log("Browser timeout evidence",label,JSON.stringify(d));
