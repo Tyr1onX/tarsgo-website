@@ -21,9 +21,9 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     return result;
   }
   async function click(selector,text=null){
-    // The site animates page scrolling. Settle the target before sending real
-    // pointer input so a sticky textbook control cannot move between CDP calls.
-    const box=await wait(`(()=>{const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>!e.disabled&&e.getClientRects().length&&(${JSON.stringify(text)}===null||e.innerText.includes(${JSON.stringify(text)})));if(!el)return null;el.scrollIntoView({behavior:"instant",block:"center",inline:"nearest"});const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`,"click "+(text??selector));
+    // A visible target needs no scroll. In the sticky textbook column,
+    // centering it unnecessarily moves the viewport before CDP mouse input.
+    const box=await wait(`(()=>{const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>!e.disabled&&e.getClientRects().length&&(${JSON.stringify(text)}===null||e.innerText.includes(${JSON.stringify(text)})));if(!el)return null;const point=()=>{const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return el.contains(document.elementFromPoint(x,y))?{x,y}:null};const before=window.scrollY;let box=point();if(!box){el.scrollIntoView({behavior:"instant",block:"center",inline:"nearest"});box=point();}if(box)window.__qaRecordPointer({type:"sample",selector:${JSON.stringify(selector)},command:el.dataset.worldCommand??null,...box,before});return box})()`,"click "+(text??selector));
     for(const type of ["mousePressed","mouseReleased"])await command("Input.dispatchMouseEvent",{type,...box,button:"left",clickCount:1});
   }
   async function fill(selector,value){
@@ -115,6 +115,16 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
   }
   try{
     await command("Page.addScriptToEvaluateOnNewDocument",{source:`window.__rmucQA=true;
+      window.__qaPointerTrace=[];
+      window.__qaRecordPointer=entry=>{
+        const trace=window.__qaPointerTrace;
+        trace.push({...entry,scroll:window.scrollY,time:performance.now()});
+        if(trace.length>48)trace.shift();
+      };
+      for(const type of ["pointerdown","pointerup","click"])document.addEventListener(type,event=>{
+        const target=event.target;
+        window.__qaRecordPointer({type,command:target.closest?.("[data-world-command]")?.dataset.worldCommand??null,target:target.tagName,x:event.clientX,y:event.clientY});
+      },true);
       const nativeRAF=window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame=callback=>nativeRAF(function present(time){
         if(window.__qaHoldWorldFrame){nativeRAF(present);return;}
@@ -481,7 +491,7 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     console.log("RMUC TERRITORY BROWSER ACCEPTANCE PASSED");
   }catch(error){
     console.error("RMUC world acceptance failed:",error.message);
-    try{console.log("RMUC world failure",await state(),await evaluate('JSON.stringify(document.querySelector("canvas")?.dataset)'));await screenshot("failure");}catch{}
+    try{console.log("RMUC world failure",await state(),await evaluate('JSON.stringify(document.querySelector("canvas")?.dataset)'));console.log("RMUC pointer evidence",JSON.stringify(await evaluate("window.__qaPointerTrace")));await screenshot("failure");}catch{}
     throw error;
   }
 }
