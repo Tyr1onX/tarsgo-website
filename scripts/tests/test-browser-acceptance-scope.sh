@@ -47,11 +47,39 @@ expect_scope '' false true false
 commit_file internal/frontend/app/components/navbar.tsx
 expect_scope '' false true false
 commit_file internal/frontend/app/components/account-session-choices.tsx
-expect_scope '' false true false
+expect_scope '' false true true
 commit_file scripts/tests/test-database-integration.py
 expect_scope '' true true true
 commit_file internal/backend/database/migrations.go
 expect_scope '' true true true
+commit_file internal/frontend/app/app.css
+expect_scope '' true true true
+commit_file internal/frontend/pnpm-lock.yaml
+expect_scope '' true true true
+commit_file internal/backend/middleware/admin_auth.go
+expect_scope '' true true true
+commit_file internal/backend/router/frontend.go
+expect_scope '' true true true
+commit_file internal/backend/model/user.go
+expect_scope '' true true true
+commit_file internal/frontend/app/lib/experience-navigation.ts
+expect_scope '' true true false
+commit_file internal/frontend/app/routes/dashboard/operations-progress.css
+expect_scope '' false false true
+commit_file internal/backend/handler/operations_progress.go
+expect_scope '' false false true
+commit_file internal/frontend/app/lib/dashboard-navigation.ts
+expect_scope '' false false true
+# A standalone business module does not require unrelated world/workbench browsers.
+before_business="$(git rev-parse HEAD)"
+commit_file internal/backend/handler/campus_competition.go
+commit_file internal/backend/model/campus_competition.go
+commit_file internal/frontend/app/lib/campus-competition-client.ts
+commit_file internal/frontend/app/routes/campus-competition.tsx
+expect_scope "$before_business" false false false
+# New shared route wiring still requires all existing browsers.
+commit_file internal/backend/router/router.go
+expect_scope "$before_business" true true true
 commit_file docs/README.md
 expect_scope '' false false false
 
