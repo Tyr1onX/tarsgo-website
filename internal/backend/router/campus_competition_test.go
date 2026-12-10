@@ -68,7 +68,7 @@ func TestMariaDBCampusCompetition(t *testing.T) {
 		}
 	})
 	marker := time.Now().UnixNano()
-	for i, roleName := range []string{model.RoleNameAdmin, model.RoleNameUser, model.RoleNameUser, model.RoleNameUser, model.RoleNameUser, model.RoleNameUser} {
+	for i, roleName := range []string{model.RoleNameSuperAdmin, model.RoleNameUser, model.RoleNameUser, model.RoleNameUser, model.RoleNameUser, model.RoleNameUser, model.RoleNameAdmin} {
 		var role model.Role
 		if err := db.Where("name = ?", roleName).First(&role).Error; err != nil {
 			t.Fatal(err)
@@ -120,6 +120,8 @@ func TestMariaDBCampusCompetition(t *testing.T) {
 	pub := "/api/campus-competition/events"
 	event := map[string]any{"name": "测试校内赛", "season": "2027", "registrationOpen": true}
 	expect(req("POST", admin, event, 1), 403)
+	expect(req("POST", admin, event, 6), 403)
+	expect(req("GET", admin, nil, 6), 403)
 	id := idOf(req("POST", admin, event, 0))
 	events = append(events, id)
 	p := fmt.Sprintf("%s/%d", pub, id)
@@ -176,7 +178,7 @@ func TestMariaDBCampusCompetition(t *testing.T) {
 	expect(req("POST", p+"/teams", payload("重复", member(2, "ai")), 2), 409)
 	expect(req("PUT", tp, team, 2), 403)
 	expect(req("PUT", tp, team, 3), 403)
-	for _, actor := range []int{-1, 3} {
+	for _, actor := range []int{-1, 3, 6} {
 		w = req("GET", p+"/teams", nil, actor)
 		expect(w, 200)
 		for _, secret := range []string{`"members"`, `"captainId"`, "校内赛测试-", "@tarsgo.test", `"studentId"`, `"phone"`} {
@@ -223,11 +225,20 @@ func TestMariaDBCampusCompetition(t *testing.T) {
 	}
 	second := idOf(req("POST", admin, map[string]any{"name": "历史独立赛事", "season": "2026", "registrationOpen": true}, 0))
 	events = append(events, second)
+	idOf(req("POST", fmt.Sprintf("%s/%d/teams", pub, second), payload("普通管理员参赛", member(6, "ai")), 6))
 	idOf(req("POST", fmt.Sprintf("%s/%d/teams", pub, second), payload("跨届", member(1, "vision")), 1))
 	event["registrationOpen"] = false
 	expect(req("PUT", a, event, 0), 200)
 	expect(req("PUT", tp, team, 1), 403)
 	expect(req("PUT", at, team, 1), 403)
+	expect(req("PUT", a, event, 6), 403)
+	expect(req("PUT", at, team, 6), 403)
+	expect(req("DELETE", at, nil, 6), 403)
+	expect(req("GET", a+"/teams", nil, 6), 403)
+	expect(req("GET", a+"/members?q=测试", nil, 6), 403)
+	expect(req("POST", a+"/badge", nil, 6), 403)
+	expect(req("GET", a+"/export", nil, 6), 403)
+	expect(req("GET", p+"/members?q=测试", nil, 6), 403)
 	team["name"] = "=修正"
 	team["captainId"] = users[2].ID
 	team["members"] = []map[string]any{member(1, "vision"), member(2, "ai")}
@@ -238,9 +249,7 @@ func TestMariaDBCampusCompetition(t *testing.T) {
 		t.Fatal("export", w.Body.String())
 	}
 	expect(req("GET", a+"/export", nil, 1), 403)
-	if err := db.Model(&model.User{}).Where("id = ?", users[1].ID).Update("status", 0).Error; err != nil {
-		t.Fatal(err)
-	}
+	expect(req("PATCH", fmt.Sprintf("/api/admin/users/%d", users[1].ID), map[string]any{"roleId": users[1].RoleID, "email": users[1].Email, "status": model.UserStatusDisabled}, 0), 200)
 	w = req("GET", a+"/teams", nil, 0)
 	expect(w, 200)
 	if !strings.Contains(w.Body.String(), fmt.Sprintf(`"userId":%d`, users[1].ID)) {

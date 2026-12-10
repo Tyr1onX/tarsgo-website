@@ -110,7 +110,7 @@ export function CampusCompetitionWorkspace({ admin = false }: { admin?: boolean 
   const actor = user?.id ?? 0;
   // Remount the workspace on account switches so no previous roster or editor survives.
   if (user === undefined && !authError) return <BrandLoader label="正在加载校内赛" />;
-  if (admin && (!user || !["admin", "super_admin"].includes(user.role.name))) return <p role="alert">当前账号无管理权限</p>;
+  if (admin && (!user || user.role.name !== "super_admin")) return <p role="alert">当前账号无管理权限</p>;
   return <CampusCompetitionContent key={`${admin}:${actor}`} admin={admin} actor={actor} actorName={user ? getAuthUserName(user) : ""} />;
 }
 
@@ -189,7 +189,7 @@ function CampusCompetitionContent({ admin, actor, actorName }: { admin: boolean;
         onCancel={admin ? async () => { await campusClient.cancelTeam(event.id, team.id); back(); reload(); } : undefined} />
       : <>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <label className="admin-field-label min-w-0 flex-1 sm:max-w-xs">{admin ? "搜索队伍或成员" : "搜索队伍"}<input className="admin-field" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={admin ? "队伍或成员姓名" : "队伍名称"} /></label>
+          <label className="admin-field-label min-w-0 flex-1 sm:max-w-xs">{admin ? "搜索队伍或成员" : "搜索队伍"}<input className="admin-field" type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
           <div className="flex flex-wrap gap-2">
             {admin ? <>
               <button className={button} onClick={() => setView({ kind: "event", create: false })}>赛事设置</button>

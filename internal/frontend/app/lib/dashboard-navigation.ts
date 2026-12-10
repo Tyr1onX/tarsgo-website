@@ -71,7 +71,7 @@ const ADMIN_MENU: readonly AdminMenuGroup[] = [
     iconKey: "settings",
     children: [
       { key: "collection-forms", label: "收集表", href: "/dashboard/admin/forms", allowedRoles: ["admin", "super_admin"] },
-      { key: "campus-competition-management", label: "校内赛管理", href: "/dashboard/admin/campus-competition", allowedRoles: ["admin", "super_admin"] },
+      { key: "campus-competition-management", label: "校内赛管理", href: "/dashboard/admin/campus-competition", allowedRoles: ["super_admin"] },
       { key: "timetable-availability", label: "时间协调", href: "/dashboard/admin/timetable-availability", allowedRoles: ["admin", "super_admin"] },
       { key: "email-management", label: "邮件管理", href: "/dashboard/admin/email", allowedRoles: ["super_admin"] },
     ],

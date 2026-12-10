@@ -86,7 +86,7 @@ func campusActor(c *gin.Context) (uint64, bool) {
 	if !ok || u == nil {
 		return 0, false
 	}
-	return u.ID, u.Role.Name == model.RoleNameAdmin || u.Role.Name == model.RoleNameSuperAdmin
+	return u.ID, u.Role.Name == model.RoleNameSuperAdmin
 }
 
 func (h *CampusCompetitionHandler) Events(c *gin.Context) {

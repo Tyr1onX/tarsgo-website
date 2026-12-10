@@ -109,7 +109,7 @@ test("admin capabilities extend the same directory without duplicate leave links
   assert.deepEqual(menuKeys(adminMenu), ["daily-work", "members-training", "recruitment", "collaboration-operations", "team-information", "interactive-experience"]);
   assert.deepEqual(linkKeys(adminMenu[2]), ["candidate-processing"]);
   assert.deepEqual(linkKeys(adminMenu[1]), ["assignment-management", "training-assessments"]);
-  assert.deepEqual(linkKeys(adminMenu[3]), ["collection-forms", "campus-competition-management", "timetable-availability"]);
+  assert.deepEqual(linkKeys(adminMenu[3]), ["collection-forms", "timetable-availability"]);
   assert.equal(adminMenu.flatMap(({ children }) => children).filter(({ href }) => href === "/dashboard/leave").length, 1);
 
   const restrictedAdminMenu = getUnifiedDashboardMenu(account("admin"), false);
@@ -145,7 +145,7 @@ test("management deep links keep role restrictions without broadening page acces
   assert.equal(canAccessDashboardAdminPath("super_admin", "/dashboard/admin/forms"), true);
   assert.equal(canAccessDashboardAdminPath("user", "/dashboard/admin/forms"), false);
   for (const role of ["admin", "super_admin", "user"]) {
-    assert.equal(canAccessDashboardAdminPath(role, "/dashboard/admin/campus-competition"), role !== "user");
+    assert.equal(canAccessDashboardAdminPath(role, "/dashboard/admin/campus-competition"), role === "super_admin");
   }
   assert.equal(canAccessDashboardAdminPath("admin", "/dashboard/admin/registrations"), true);
   assert.equal(canAccessDashboardAdminPath("admin", "/dashboard/admin/recruitment"), false);
