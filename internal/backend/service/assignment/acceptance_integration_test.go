@@ -30,19 +30,29 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 	if dsn == "" {
 		t.Skip("TARSGO_QA_TEST_DSN is not set")
 	}
-	if !strings.Contains(dsn, "@tcp(127.0.0.1:3317)/tarsgo_acceptance?") {
+	if !strings.Contains(dsn, "@tcp(127.0.0.1:3317)/tarsgo_acceptance?") && !strings.Contains(dsn, "@tcp(127.0.0.1:3318)/tarsgo_acceptance?") {
 		t.Fatal("refusing to run the assignment integration test outside the isolated local acceptance database")
 	}
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatal("open isolated acceptance database")
 	}
+	if strings.Contains(dsn, ":3318)") {
+		var dir string
+		if err := db.Raw("SELECT @@datadir").Scan(&dir).Error; err != nil || !(strings.HasPrefix(dir, "/tmp/tarsgo-assignment-") || strings.HasPrefix(dir, "/private/tmp/tarsgo-assignment-")) {
+			t.Fatal("unexpected isolated database directory", dir, err)
+		}
+	}
 	sqlDB, err := db.DB()
 	if err != nil {
 		t.Fatal("open isolated acceptance SQL connection")
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	if err := database.RunMigrations(context.Background(), db, "acceptance"); err != nil {
+	migrationEnv := "acceptance"
+	if strings.Contains(dsn, ":3318)") {
+		migrationEnv = "test"
+	} // The guarded disposable database uses the test's own fixtures.
+	if err := database.RunMigrations(context.Background(), db, migrationEnv); err != nil {
 		t.Fatalf("apply current migrations to the isolated acceptance database: %v", err)
 	}
 	for _, table := range []string{"users", "roles", "user_groups", "user_group_members", "assignments", "assignment_targets", "assignment_submissions", "assignment_submission_files", "assignment_reviews", "assignment_material_files"} {
@@ -281,7 +291,7 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 	}
 	for index, expected := range [][]byte{largePDF, largeTXT} {
 		download, err := service.OpenMaterialFile(context.Background(), member, largePublished.MaterialFiles[index].ID)
-		if err != nil || !bytes.Equal(download.Content, expected) {
+		if err != nil || !bytes.Equal(readDownload(t, download), expected) {
 			t.Fatalf("large published material %d failed download or content check: %v", index, err)
 		}
 	}
@@ -308,7 +318,7 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 	}
 	for index, expected := range [][]byte{largePDF, largeTXT} {
 		download, err := service.OpenMaterialFile(context.Background(), member, largeAppended[index+1].ID)
-		if err != nil || !bytes.Equal(download.Content, expected) {
+		if err != nil || !bytes.Equal(readDownload(t, download), expected) {
 			t.Fatalf("large appended material %d failed download or content check: %v", index, err)
 		}
 	}
@@ -567,11 +577,13 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 		t.Fatalf("cross-group material download status = %d, want 403", statusOf(err))
 	}
 	download, err := service.OpenMaterialFile(context.Background(), member, material[0].ID)
-	if err != nil || string(download.Content) != "%PDF-1.7\nlesson" {
+	if err != nil || string(readDownload(t, download)) != "%PDF-1.7\nlesson" {
 		t.Fatalf("assigned member could not download material: download=%v err=%v", download, err)
 	}
-	if _, err := service.OpenMaterialFile(context.Background(), superAdmin, material[0].ID); err != nil {
+	if opened, err := service.OpenMaterialFile(context.Background(), superAdmin, material[0].ID); err != nil {
 		t.Fatalf("super-admin could not download material: %v", err)
+	} else {
+		opened.Reader.Close()
 	}
 	remaining, err := service.RemoveMaterialFile(context.Background(), admin, assignment.ID, material[0].ID)
 	if err != nil || len(remaining) != 0 {
@@ -864,11 +876,15 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 	if targetCount != 1 || submissionCount != 2 || reviewCount != 2 || materialCount != 1 {
 		t.Fatalf("withdrawal changed retained history: targets=%d submissions=%d reviews=%d materials=%d", targetCount, submissionCount, reviewCount, materialCount)
 	}
-	if _, err := service.OpenFile(context.Background(), admin, firstSubmissionFileID); err != nil {
+	if opened, err := service.OpenFile(context.Background(), admin, firstSubmissionFileID); err != nil {
 		t.Fatalf("admin could not download withdrawn submission history: %v", err)
+	} else {
+		opened.Reader.Close()
 	}
-	if _, err := service.OpenMaterialFile(context.Background(), admin, withdrawalMaterials[0].ID); err != nil {
+	if opened, err := service.OpenMaterialFile(context.Background(), admin, withdrawalMaterials[0].ID); err != nil {
 		t.Fatalf("admin could not download withdrawn assignment material: %v", err)
+	} else {
+		opened.Reader.Close()
 	}
 	service.now = func() time.Time { return now.Add(120 * time.Hour) }
 	if _, err := service.SetPublicationStatus(context.Background(), admin, withdrawalAssignment.ID, model.AssignmentPublicationPublished); err != nil {
@@ -882,11 +898,15 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 	if err != nil || len(republishedAdminHistory.Members) != 1 || republishedAdminHistory.Members[0].UserID != member.ID || len(republishedAdminHistory.Members[0].Submissions) != 2 {
 		t.Fatalf("republishing changed the original recipients or administrator history: history=%#v err=%v", republishedAdminHistory, err)
 	}
-	if _, err := service.OpenFile(context.Background(), member, firstSubmissionFileID); err != nil {
+	if opened, err := service.OpenFile(context.Background(), member, firstSubmissionFileID); err != nil {
 		t.Fatalf("member could not access restored submission history after republish: %v", err)
+	} else {
+		opened.Reader.Close()
 	}
-	if _, err := service.OpenMaterialFile(context.Background(), member, withdrawalMaterials[0].ID); err != nil {
+	if opened, err := service.OpenMaterialFile(context.Background(), member, withdrawalMaterials[0].ID); err != nil {
 		t.Fatalf("member could not access teaching materials after republish: %v", err)
+	} else {
+		opened.Reader.Close()
 	}
 	service.now = func() time.Time { return now }
 
@@ -939,7 +959,7 @@ func TestAcceptanceDatabaseTeachingMaterialsWorkflow(t *testing.T) {
 		t.Fatalf("review comment did not replace temporary image token: %s", lastReview.Comment)
 	}
 	image, err := service.OpenReviewImage(context.Background(), member, reviewImage.ID)
-	if err != nil || image.ContentType != "image/png" || !bytes.Equal(image.Content, png) {
+	if err != nil || image.ContentType != "image/png" || !bytes.Equal(readDownload(t, image), png) {
 		t.Fatalf("student cannot view own feedback image: image=%v err=%v", image, err)
 	}
 	if _, err := service.OpenReviewImage(context.Background(), otherMember, reviewImage.ID); statusOf(err) != http.StatusForbidden {

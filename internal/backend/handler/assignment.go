@@ -18,7 +18,7 @@ import (
 	"tarsgo-backend/service/assignment"
 )
 
-const maxAssignmentRequestBody = 64 << 20
+const maxAssignmentReviewRequestBody = 64 << 20
 
 type AssignmentHandler struct {
 	service *assignment.Service
@@ -67,21 +67,22 @@ func (h *AssignmentHandler) Submit(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := c.Request.ParseMultipartForm(1 << 20); err != nil {
-		if c.Request.MultipartForm != nil {
-			_ = c.Request.MultipartForm.RemoveAll()
+	var result *assignment.MyAssignmentDetail
+	var err error
+	if c.ContentType() == "application/json" {
+		uploadID, ok := assignmentUploadID(c)
+		if !ok {
+			return
 		}
-		writeAPIError(c, http.StatusBadRequest, "作业附件上传中断或数据不完整，请重试")
-		return
+		result, err = h.service.SubmitUploaded(c.Request.Context(), currentAssignmentActor(c), assignmentID, uploadID)
+	} else {
+		files, cleanup, ok := parseAssignmentMultipartFiles(c)
+		if !ok {
+			return
+		}
+		defer cleanup()
+		result, err = h.service.Submit(c.Request.Context(), currentAssignmentActor(c), assignmentID, files)
 	}
-	if c.Request.MultipartForm != nil {
-		defer c.Request.MultipartForm.RemoveAll()
-	}
-	var files []*multipart.FileHeader
-	if c.Request.MultipartForm != nil {
-		files = c.Request.MultipartForm.File["files"]
-	}
-	result, err := h.service.Submit(c.Request.Context(), currentAssignmentActor(c), assignmentID, files)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -163,19 +164,36 @@ func (h *AssignmentHandler) Create(c *gin.Context) {
 }
 
 func (h *AssignmentHandler) PublishWithMaterials(c *gin.Context) {
-	files, cleanup, ok := parseAssignmentMultipartFiles(c)
-	if !ok {
-		return
-	}
-	defer cleanup()
-	if len(files) == 0 {
-		writeAPIError(c, http.StatusBadRequest, "请至少添加一个教学资料附件")
-		return
-	}
+	var files []*multipart.FileHeader
 	var request assignmentRequest
-	if err := json.Unmarshal([]byte(c.PostForm("assignment")), &request); err != nil {
-		writeAPIError(c, http.StatusBadRequest, "作业信息不合法")
-		return
+	var uploadID string
+	if c.ContentType() == "application/json" {
+		var body struct {
+			UploadID   string            `json:"uploadId"`
+			Assignment assignmentRequest `json:"assignment"`
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64<<10)
+		if c.ShouldBindJSON(&body) != nil || body.UploadID == "" {
+			writeAPIError(c, http.StatusBadRequest, "作业信息或上传任务不合法")
+			return
+		}
+		request, uploadID = body.Assignment, body.UploadID
+	} else {
+		var cleanup func()
+		var ok bool
+		files, cleanup, ok = parseAssignmentMultipartFiles(c)
+		if !ok {
+			return
+		}
+		defer cleanup()
+		if len(files) == 0 {
+			writeAPIError(c, http.StatusBadRequest, "请至少添加一个教学资料附件")
+			return
+		}
+		if err := json.Unmarshal([]byte(c.PostForm("assignment")), &request); err != nil {
+			writeAPIError(c, http.StatusBadRequest, "作业信息不合法")
+			return
+		}
 	}
 	input, ok := assignmentInput(request)
 	if !ok {
@@ -186,7 +204,13 @@ func (h *AssignmentHandler) PublishWithMaterials(c *gin.Context) {
 		writeAPIError(c, http.StatusBadRequest, "请选择纳新届次")
 		return
 	}
-	result, err := h.service.CreateWithMaterialFiles(c.Request.Context(), currentAssignmentActor(c), input, c.GetHeader("Idempotency-Key"), files)
+	var result *assignment.AssignmentPublishResult
+	var err error
+	if uploadID != "" {
+		result, err = h.service.PublishUploaded(c.Request.Context(), currentAssignmentActor(c), input, c.GetHeader("Idempotency-Key"), uploadID)
+	} else {
+		result, err = h.service.CreateWithMaterialFiles(c.Request.Context(), currentAssignmentActor(c), input, c.GetHeader("Idempotency-Key"), files)
+	}
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -248,12 +272,22 @@ func (h *AssignmentHandler) UploadMaterialFiles(c *gin.Context) {
 	if !ok {
 		return
 	}
-	files, cleanup, ok := parseAssignmentMultipartFiles(c)
-	if !ok {
-		return
+	var result []assignment.MaterialFileView
+	var err error
+	if c.ContentType() == "application/json" {
+		uploadID, ok := assignmentUploadID(c)
+		if !ok {
+			return
+		}
+		result, err = h.service.UploadPreparedMaterials(c.Request.Context(), currentAssignmentActor(c), assignmentID, uploadID)
+	} else {
+		files, cleanup, ok := parseAssignmentMultipartFiles(c)
+		if !ok {
+			return
+		}
+		defer cleanup()
+		result, err = h.service.UploadMaterialFiles(c.Request.Context(), currentAssignmentActor(c), assignmentID, files)
 	}
-	defer cleanup()
-	result, err := h.service.UploadMaterialFiles(c.Request.Context(), currentAssignmentActor(c), assignmentID, files)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -293,21 +327,17 @@ func (h *AssignmentHandler) OpenMaterialFile(c *gin.Context) {
 	c.Header("Content-Type", file.ContentType)
 	c.Header("Content-Disposition", "attachment; filename*=UTF-8''"+filename)
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Data(http.StatusOK, file.ContentType, file.Content)
+	defer file.Reader.Close()
+	c.Header("Cache-Control", "private, no-store")
+	http.ServeContent(c.Writer, c.Request, file.FileName, time.Time{}, file.Reader)
 }
 
 func parseAssignmentMultipartFiles(c *gin.Context) ([]*multipart.FileHeader, func(), bool) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAssignmentRequestBody)
 	if err := c.Request.ParseMultipartForm(1 << 20); err != nil {
 		if c.Request.MultipartForm != nil {
 			_ = c.Request.MultipartForm.RemoveAll()
 		}
-		var maxBytesError *http.MaxBytesError
-		if errors.As(err, &maxBytesError) {
-			writeAPIError(c, http.StatusRequestEntityTooLarge, "单次上传请求不能超过 64 MiB（含表单数据）")
-			return nil, func() {}, false
-		}
-		writeAPIError(c, http.StatusBadRequest, "作业附件参数不合法")
+		writeAPIError(c, http.StatusBadRequest, "作业附件上传中断或数据不完整，请重试")
 		return nil, func() {}, false
 	}
 	if c.Request.MultipartForm != nil {
@@ -372,11 +402,11 @@ func (h *AssignmentHandler) Review(c *gin.Context) {
 	}
 	var input assignment.ReviewInput
 	if strings.HasPrefix(c.ContentType(), "multipart/form-data") {
-		if c.Request.ContentLength > maxAssignmentRequestBody {
+		if c.Request.ContentLength > maxAssignmentReviewRequestBody {
 			writeAPIError(c, http.StatusRequestEntityTooLarge, "评语图片请求过大")
 			return
 		}
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAssignmentRequestBody)
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAssignmentReviewRequestBody)
 		if err := c.Request.ParseMultipartForm(1 << 20); err != nil {
 			if c.Request.MultipartForm != nil {
 				_ = c.Request.MultipartForm.RemoveAll()
@@ -438,7 +468,8 @@ func (h *AssignmentHandler) OpenReviewImage(c *gin.Context) {
 	c.Header("Content-Disposition", "inline")
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Cache-Control", "private, no-store")
-	c.Data(http.StatusOK, image.ContentType, image.Content)
+	defer image.Reader.Close()
+	http.ServeContent(c.Writer, c.Request, image.FileName, time.Time{}, image.Reader)
 }
 
 func (h *AssignmentHandler) OpenFile(c *gin.Context) {
@@ -455,7 +486,9 @@ func (h *AssignmentHandler) OpenFile(c *gin.Context) {
 	c.Header("Content-Type", file.ContentType)
 	c.Header("Content-Disposition", "attachment; filename*=UTF-8''"+filename)
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Data(http.StatusOK, file.ContentType, file.Content)
+	defer file.Reader.Close()
+	c.Header("Cache-Control", "private, no-store")
+	http.ServeContent(c.Writer, c.Request, file.FileName, time.Time{}, file.Reader)
 }
 
 func parseAssignmentPathID(c *gin.Context) (uint64, bool) {

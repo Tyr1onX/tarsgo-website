@@ -74,7 +74,7 @@ test("new assignments with teaching materials publish atomically and retry idemp
   assert.match(assignmentClient, /Idempotency-Key/);
   assert.match(assignmentClient, /publishWithMaterials/);
   assert.match(assignmentManagement, /发布结果待确认/);
-  assert.match(assignmentManagement, /const definitelyNotPublished = status >= 400 && status < 500 && status !== 409/);
+  assert.match(assignmentManagement, /const definitelyNotPublished = !commitStarted \|\| \(status >= 400 && status < 500 && status !== 409\)/);
   assert.match(assignmentManagement, /发布结果待确认：\$\{detail\}/);
   assert.match(assignmentManagement, /发布失败，作业未开放给成员/);
   assert.match(assignmentManagement, /取消发布/);
@@ -246,7 +246,11 @@ test("member assignment selection scrolls to details only on stacked mobile layo
 });
 
 test("member upload errors stay beside the upload field and Feishu repair stays under maintenance", () => {
-  assert.match(memberAssignments, /setSubmissionError\(cause instanceof ApiError/);
+  assert.match(memberAssignments, /setSubmissionError\(message\)/);
+  assert.match(memberAssignments, /服务器处理中/);
+  assert.match(assignmentClient, /request\.upload\.onprogress/);
+  assert.match(assignmentClient, /file\.slice\(offset, offset \+ ticket\.chunkSize\)/);
+  assert.match(assignmentClient, /AbortSignal\.timeout/);
   assert.match(memberAssignments, /<p role="alert" className="text-sm text-\[var\(--admin-danger\)\]">\{submissionError\}<\/p>/);
   assert.match(assignmentManagement, /<details[^>]*>[\s\S]*?<summary[^>]*>维护操作<\/summary>[\s\S]*?修复飞书看板[\s\S]*?<\/details>/);
   assert.doesNotMatch(memberAssignments, /WorkbenchFeatureStatus/);
@@ -262,7 +266,7 @@ test("member feedback preserves comments and status without exposing scores", ()
 
 test("submissions and grading keep prior attempts, use Beijing deadlines, and protect uploaded files", () => {
   assert.match(assignmentFiles, /maxAssignmentFiles\s*=\s*privatefile\.MaxFiles/);
-  assert.match(assignmentFiles, /privatefile\.HashUpload\(header, true\)/);
+  assert.match(assignmentFiles, /io\.Copy\(io\.MultiWriter\(dest, hash\)/);
   assert.doesNotMatch(assignmentFiles, /maxAssignmentFileSize|maxAssignmentFilesTotal/);
   assert.match(privateFiles, /MaxFiles\s*=\s*10/);
   assert.match(privateFiles, /MaxFileSize\s*=\s*20 << 20/);

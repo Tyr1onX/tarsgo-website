@@ -117,6 +117,7 @@ export default function AssignmentManagementRoute() {
   const [reconcileProgress, setReconcileProgress] = useState("");
   const publishRequestID = useRef<string | null>(null);
   const activePublishCancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => activePublishCancel.current?.(), []);
   const editRequestID = useRef(0);
   const composerOpener = useRef<HTMLButtonElement | null>(null);
   const publishButton = useRef<HTMLButtonElement>(null);
@@ -446,12 +447,13 @@ export default function AssignmentManagementRoute() {
         setPublishStage("uploading");
         setUploadProgress(0);
         setMaterialsUploadStatus("uploading");
+        let commitStarted = false;
         const request = assignmentClient.publishWithMaterials(
           input,
           pendingMaterials,
           publishRequestID.current,
           setUploadProgress,
-          () => setPublishStage("uploading"),
+          () => { commitStarted = true; setPublishStage("saving"); setMaterialsUploadStatus("uploaded"); },
         );
         activePublishCancel.current = request.cancel;
         try {
@@ -475,7 +477,7 @@ export default function AssignmentManagementRoute() {
           setPublishStage("failed");
           setMaterialsUploadStatus("failed");
           const status = cause instanceof ApiError ? cause.status : 0;
-          const definitelyNotPublished = status >= 400 && status < 500 && status !== 409;
+          const definitelyNotPublished = !commitStarted || (status >= 400 && status < 500 && status !== 409);
           setPublishCanCancel(definitelyNotPublished);
           const detail = cause instanceof Error ? cause.message : "请重试发布。";
           setError(definitelyNotPublished
@@ -498,7 +500,10 @@ export default function AssignmentManagementRoute() {
         setUploadProgress(0);
         setMaterialsUploadStatus("uploading");
         try {
-          const materialFiles = await assignmentClient.uploadMaterialFiles(saved.id, pendingMaterials, setUploadProgress);
+          setPublishStage("uploading");
+          const request = assignmentClient.uploadMaterialFiles(saved.id, pendingMaterials, setUploadProgress, () => { setPublishStage("saving"); setMaterialsUploadStatus("uploaded"); });
+          activePublishCancel.current = request.cancel;
+          const materialFiles = await request.promise;
           setExistingMaterials(materialFiles);
           setPendingMaterials([]);
           setMaterialsUploadStatus("pending");
@@ -510,6 +515,8 @@ export default function AssignmentManagementRoute() {
           setError(`作业已保存，教学资料上传失败：${detail} 可在当前表单重试。`);
           return;
         } finally {
+          activePublishCancel.current = null;
+          setPublishStage("idle");
           setUploadProgress(null);
         }
       }
@@ -599,7 +606,7 @@ export default function AssignmentManagementRoute() {
               files={pendingMaterials}
               onFilesChange={(next) => { setPendingMaterials(next); setMaterialsUploadStatus("pending"); setError(""); }}
               multiple
-              hint="最多 10 个 · 单次请求上限 64 MiB（含表单数据）"
+              hint="最多 10 个附件"
               disabled={saving || publishStage !== "idle" || loadingEdit}
               status={materialsUploadStatus}
               progress={uploadProgress}
@@ -643,7 +650,7 @@ export default function AssignmentManagementRoute() {
           </fieldset>
           {!editing && extraMembers !== null ? <RecipientPicker members={extraMembers.filter((member) => !cohortIds.has(member.userId))} selected={draft.targetUserIds.filter((id) => !cohortIds.has(id))} onChange={(ids) => setDraft((current) => ({ ...current, targetUserIds: [...current.targetUserIds.filter((id) => cohortIds.has(id)), ...ids] }))} disabled={saving || publishStage !== "idle"} /> : null}
           </> : null}
-          <div className="assignment-editor__actions"><button type="submit" className="admin-button admin-button--primary" disabled={saving || loadingEdit || !groupId || (!editing && (cohorts === null || extraMembers === null || recipients.length === 0 || draft.cohortFormIds.length === 0))}>{saving ? publishStage === "saving" ? "保存作业信息中…" : uploadProgress === null ? "正在上传教学资料…" : `正在上传教学资料 ${uploadProgress}%` : editing?.submittedCount ? "延长截止时间" : editing ? "保存修改" : publishStage === "failed" ? "重试发布" : "发布作业"}</button>{saving && publishStage === "uploading" ? <button type="button" className="admin-button admin-button--quiet" onClick={() => activePublishCancel.current?.()}>停止上传</button> : null}{publishStage === "failed" && publishCanCancel ? <button type="button" className="admin-button admin-button--quiet" onClick={() => { setError(""); resetDraft(); }}>取消发布</button> : null}</div>
+          <div className="assignment-editor__actions"><button type="submit" className="admin-button admin-button--primary" disabled={saving || loadingEdit || !groupId || (!editing && (cohorts === null || extraMembers === null || recipients.length === 0 || draft.cohortFormIds.length === 0))}>{saving ? publishStage === "saving" ? uploadProgress !== null ? "服务器处理中…" : "保存作业信息中…" : uploadProgress === null ? "正在上传教学资料…" : `正在上传教学资料 ${uploadProgress}%` : editing?.submittedCount ? "延长截止时间" : editing ? "保存修改" : publishStage === "failed" ? "重试发布" : "发布作业"}</button>{saving && publishStage === "uploading" ? <button type="button" className="admin-button admin-button--quiet" onClick={() => activePublishCancel.current?.()}>停止上传</button> : null}{publishStage === "failed" && publishCanCancel ? <button type="button" className="admin-button admin-button--quiet" onClick={() => { setError(""); resetDraft(); }}>取消发布</button> : null}</div>
         </form>
       </section> : null}
 

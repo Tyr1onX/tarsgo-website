@@ -11,9 +11,9 @@ import (
 	"io"
 	"log"
 	"mime"
-	"mime/multipart"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -193,33 +193,34 @@ func (h *FeishuHandler) processFeishuTeachingMaterial(ctx context.Context, opera
 		h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, err)
 		return
 	}
-	body, mimeType, err := h.downloadFeishuMessageResource(ctx, token, message.MessageID, resourceKey, resourceType)
+	file, size, mimeType, err := h.downloadFeishuMessageResource(ctx, token, message.MessageID, resourceKey, resourceType)
 	if err != nil {
 		h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, err)
 		return
 	}
+	defer func() { file.Close(); os.Remove(file.Name()) }()
 	if fileName == "" {
 		prefix := "飞书教学资料-"
 		if resourceType == "image" {
 			prefix = "飞书图片-"
 		}
-		fileName = prefix + safeResourceSuffix(resourceKey) + filepath.Ext(mimeExtension(mimeType, body))
+		head := make([]byte, 512)
+		n, readErr := file.ReadAt(head, 0)
+		if readErr != nil && readErr != io.EOF {
+			h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, readErr)
+			return
+		}
+		fileName = prefix + safeResourceSuffix(resourceKey) + filepath.Ext(mimeExtension(mimeType, head[:n]))
 	}
-	if len(body) == 0 || len(body) > feishuMessageFileLimit {
-		h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, errors.New("Feishu material is empty or exceeds 100 MiB"))
-		return
-	}
-	form, cleanup, err := feishuMultipartFiles([]feishuMaterialBytes{{Name: fileName, Content: body}})
-	if err != nil {
+	if err := h.skipDuplicateMaterial(ctx, actor, assignmentID, fileName, size, file); err != nil {
 		h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, err)
 		return
 	}
-	defer cleanup()
-	if err := h.skipDuplicateMaterial(ctx, actor, assignmentID, fileName, body); err != nil {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, err)
 		return
 	}
-	if _, err := h.assignments.UploadMaterialFiles(ctx, actor, assignmentID, form.File["files"]); err != nil {
+	if _, err := h.assignments.UploadMaterialReader(ctx, actor, assignmentID, fileName, size, file); err != nil {
 		h.reportMaterialFailure(ctx, operatorOpenID, assignmentID, message.MessageID, err)
 		return
 	}
@@ -228,20 +229,29 @@ func (h *FeishuHandler) processFeishuTeachingMaterial(ctx context.Context, opera
 	}
 }
 
-func (h *FeishuHandler) skipDuplicateMaterial(ctx context.Context, actor assignment.Actor, assignmentID uint64, fileName string, body []byte) error {
+func (h *FeishuHandler) skipDuplicateMaterial(ctx context.Context, actor assignment.Actor, assignmentID uint64, fileName string, size int64, body io.ReadSeeker) error {
 	detail, err := h.assignments.GetAdmin(ctx, actor, assignmentID)
 	if err != nil {
 		return err
 	}
 	for _, existing := range detail.Assignment.MaterialFiles {
-		if existing.FileName != fileName || existing.Size != int64(len(body)) {
+		if existing.FileName != fileName || existing.Size != size {
 			continue
 		}
 		download, err := h.assignments.OpenMaterialFile(ctx, actor, existing.ID)
 		if err != nil {
 			return err
 		}
-		if bytes.Equal(download.Content, body) {
+		if _, err := body.Seek(0, io.SeekStart); err != nil {
+			download.Reader.Close()
+			return err
+		}
+		same, readErr := sameFileContent(download.Reader, body)
+		_ = download.Reader.Close()
+		if readErr != nil {
+			return readErr
+		}
+		if same {
 			return errFeishuDuplicateMaterial
 		}
 	}
@@ -250,64 +260,39 @@ func (h *FeishuHandler) skipDuplicateMaterial(ctx context.Context, actor assignm
 
 var errFeishuDuplicateMaterial = errors.New("duplicate Feishu material event")
 
-type feishuMaterialBytes struct {
-	Name    string
-	Content []byte
-}
-
-func feishuMultipartFiles(files []feishuMaterialBytes) (*multipart.Form, func(), error) {
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	for _, file := range files {
-		part, err := writer.CreateFormFile("files", file.Name)
-		if err != nil {
-			return nil, nil, err
-		}
-		if _, err := part.Write(file.Content); err != nil {
-			return nil, nil, err
-		}
-	}
-	if err := writer.Close(); err != nil {
-		return nil, nil, err
-	}
-	request, err := http.NewRequest(http.MethodPost, "http://localhost/", bytes.NewReader(body.Bytes()))
-	if err != nil {
-		return nil, nil, err
-	}
-	request.Header.Set("Content-Type", writer.FormDataContentType())
-	if err := request.ParseMultipartForm(1 << 20); err != nil {
-		if request.MultipartForm != nil {
-			_ = request.MultipartForm.RemoveAll()
-		}
-		return nil, nil, err
-	}
-	return request.MultipartForm, func() { _ = request.MultipartForm.RemoveAll() }, nil
-}
-
-func (h *FeishuHandler) downloadFeishuMessageResource(ctx context.Context, token, messageID, resourceKey, resourceType string) ([]byte, string, error) {
+func (h *FeishuHandler) downloadFeishuMessageResource(ctx context.Context, token, messageID, resourceKey, resourceType string) (*os.File, int64, string, error) {
 	endpoint := feishuMessageResourceURL + "/" + url.PathEscape(messageID) + "/resources/" + url.PathEscape(resourceKey)
 	query := url.Values{"type": []string{resourceType}}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil)
 	if err != nil {
-		return nil, "", err
+		return nil, 0, "", err
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	response, err := h.client.Do(request)
 	if err != nil {
-		return nil, "", err
+		return nil, 0, "", err
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, "", fmt.Errorf("Feishu message resource returned HTTP %d", response.StatusCode)
+		return nil, 0, "", fmt.Errorf("Feishu message resource returned HTTP %d", response.StatusCode)
 	}
-	content, err := io.ReadAll(io.LimitReader(response.Body, feishuMessageFileLimit+1))
+	file, err := os.CreateTemp("", "feishu-material-*")
 	if err != nil {
-		return nil, "", err
+		return nil, 0, "", err
 	}
-	if len(content) > feishuMessageFileLimit {
-		return nil, "", errors.New("Feishu message resource exceeds 100 MiB")
+	n, err := io.Copy(file, io.LimitReader(response.Body, feishuMessageFileLimit+1))
+	if err == nil && (n <= 0 || n > feishuMessageFileLimit) {
+		err = errors.New("Feishu message resource is empty or exceeds 100 MiB")
 	}
-	return content, response.Header.Get("Content-Type"), nil
+	if err == nil {
+		_, err = file.Seek(0, io.SeekStart)
+	}
+	if err != nil {
+		file.Close()
+		os.Remove(file.Name())
+		return nil, 0, "", err
+	}
+	return file, n, response.Header.Get("Content-Type"), nil
 }
 
 func safeResourceSuffix(key string) string {
@@ -447,4 +432,24 @@ func parseFeishuCohortIDs(raw string) ([]uint64, error) {
 		}
 	}
 	return ids, nil
+}
+
+func sameFileContent(left, right io.Reader) (bool, error) {
+	a, b := make([]byte, 32<<10), make([]byte, 32<<10)
+	for {
+		n, e := io.ReadFull(left, a)
+		m, f := io.ReadFull(right, b)
+		if e != nil && e != io.EOF && e != io.ErrUnexpectedEOF {
+			return false, e
+		}
+		if f != nil && f != io.EOF && f != io.ErrUnexpectedEOF {
+			return false, f
+		}
+		if n != m || !bytes.Equal(a[:n], b[:m]) {
+			return false, nil
+		}
+		if e != nil || f != nil {
+			return e != nil && f != nil, nil
+		}
+	}
 }

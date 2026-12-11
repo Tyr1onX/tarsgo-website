@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"tarsgo-backend/model"
 	"time"
 	"unicode/utf8"
@@ -35,6 +38,8 @@ type Service struct {
 	files     *assignmentFileStore
 	materials *assignmentFileStore
 	now       func() time.Time
+	uploadMu  sync.Mutex
+	uploads   map[string]*uploadBatch
 }
 
 type Actor struct {
@@ -166,7 +171,8 @@ type CohortOption struct {
 type Download struct {
 	FileName    string
 	ContentType string
-	Content     []byte
+	Reader      io.ReadSeekCloser
+	Size        int64
 }
 
 type ServiceError struct {
@@ -204,6 +210,11 @@ func newServiceWithFileRoots(db *gorm.DB, submissionRoot, materialRoot string) (
 	materials, err := newAssignmentFileStore(materialRoot)
 	if err != nil {
 		return nil, err
+	}
+	for _, store := range []*assignmentFileStore{files, materials} {
+		if err := store.cleanAbandonedStaging(); err != nil {
+			log.Printf("clean abandoned assignment uploads: %v", err)
+		}
 	}
 	return &Service{db: db, files: files, materials: materials, now: time.Now}, nil
 }
@@ -438,6 +449,22 @@ func (s *Service) GetAdmin(ctx context.Context, actor Actor, assignmentID uint64
 }
 
 func (s *Service) Submit(ctx context.Context, actor Actor, assignmentID uint64, headers []*multipart.FileHeader) (*MyAssignmentDetail, error) {
+	if _, err := s.checkUploadAccess(ctx, actor, "submission", assignmentID); err != nil {
+		return nil, err
+	}
+	validated, err := validateUploads(headers, true)
+	if err != nil {
+		return nil, err
+	}
+	validated, cleanup, err := s.files.prepare(ctx, validated)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	return s.submitPrepared(ctx, actor, assignmentID, validated)
+}
+
+func (s *Service) submitPrepared(ctx context.Context, actor Actor, assignmentID uint64, validated []validatedUpload) (*MyAssignmentDetail, error) {
 	groupIDs, err := assignmentGroupIDs(s.db.WithContext(ctx), actor.ID)
 	if err != nil {
 		return nil, internalError("读取所属组别失败", err)
@@ -446,7 +473,6 @@ func (s *Service) Submit(ctx context.Context, actor Actor, assignmentID uint64, 
 		return nil, forbidden("当前账号没有可用的技术组归属")
 	}
 	var storedPaths []string
-	var validated []validatedUpload
 	now := s.now().In(shanghaiLocation)
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var item model.Assignment
@@ -471,10 +497,6 @@ func (s *Service) Submit(ctx context.Context, actor Actor, assignmentID uint64, 
 		}
 		if now.After(readStoredUTCWall(item.DueAt)) {
 			return conflict("提交时间已截止，请联系管理员延长截止时间")
-		}
-		validated, err = validateUploads(headers, true)
-		if err != nil {
-			return err
 		}
 		var latest model.AssignmentSubmission
 		latestErr := tx.Where("assignment_id = ? AND user_id = ?", item.ID, actor.ID).Order("attempt DESC").First(&latest).Error
