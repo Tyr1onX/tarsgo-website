@@ -371,7 +371,7 @@ export default function PixelJijiaArenaPage() {
     const previous=document.title;document.title=point.number+" "+point.title+" | RMUC 2027 交互教材";
     return()=>{document.title=previous;};
   },[point]);
-  function selectTopic(id:TextbookTopic){controller.current?.teach(id);window.scrollTo(0,0);}
+  function selectTopic(id:TextbookTopic){controller.current?.teach(id);window.scrollTo({top:0,left:0,behavior:"instant"});}
   const exploring=!guided&&!status.robot&&status.match?.phase==="ready"&&!status.countdown;
   const playing = status.view === "first", flying=status.view==="third";
   const firstPerson=playing||status.view==="ai-first";
