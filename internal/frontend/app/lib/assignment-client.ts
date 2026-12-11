@@ -116,15 +116,89 @@ export interface AssignmentInput {
 
 export type AssignmentTodo = Pick<Assignment, "id" | "title" | "dueAt" | "status">;
 
+// A chunk is bounded by the network gateway, not by the file's total size.
+function sendChunk(path: string, chunk: Blob, signal: AbortSignal, progress: (bytes: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    let timer: ReturnType<typeof setTimeout>;
+    let timeout = false;
+    const abort = () => request.abort();
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { timeout = true; request.abort(); }, 60_000);
+    };
+    const finish = (error?: Error) => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      if (error) reject(error); else resolve();
+    };
+    if (signal.aborted) { reject(new ApiError("上传已取消", 400)); return; }
+    request.open("PUT", buildApiUrl(path));
+    request.withCredentials = true;
+    request.setRequestHeader("Accept", "application/json");
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.upload.onprogress = (event) => { reset(); progress(Math.min(event.loaded, chunk.size)); };
+    request.upload.onload = reset;
+    request.onerror = () => finish(new ApiError("网络连接中断，请重新上传", 400));
+    request.onabort = () => finish(new ApiError(timeout ? "上传长时间无响应，请检查网络后重试" : "上传已取消", 400));
+    request.onload = () => {
+      let payload: ApiEnvelope<unknown> | null = null;
+      try { payload = JSON.parse(request.responseText); } catch { /* gateway response */ }
+      if (request.status >= 200 && request.status < 300 && payload && payload.code < 400) finish();
+      else finish(new ApiError(payload?.message ?? (request.status === 413 ? "网络入口拒绝上传分片，请联系管理员" : "上传失败，请检查网络后重试"), payload?.code ?? request.status));
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    reset();
+    try { request.send(chunk); } catch { finish(new ApiError("无法发送上传分片，请重新上传", 400)); }
+  });
+}
+
+function uploadAssignmentFiles<T>(purpose: "submission" | "publish" | "materials", scopeId: number, files: File[], path: string, fields: object, onProgress: (value: number) => void, onProcessing: () => void, headers?: Record<string, string>) {
+  const controller = new AbortController();
+  const base = purpose === "submission" ? "/api/assignment-uploads" : "/api/admin/assignment-uploads";
+  let processing = false;
+  const promise = (async () => {
+    let ticket: { id: string; chunkSize: number } | undefined;
+    let complete = false;
+    try {
+      ticket = await apiRequest<typeof ticket>(base, { method: "POST", body: { purpose, scopeId, files: files.map(({ name, size }) => ({ name, size })) }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)]) });
+      if (!ticket?.id || !Number.isSafeInteger(ticket.chunkSize) || ticket.chunkSize <= 0) throw new ApiError("服务器上传任务无效，请重试", 400);
+      const total = files.reduce((sum, file) => sum + file.size, 0);
+      let sent = 0;
+      onProgress(0);
+      for (const [index, file] of files.entries()) {
+        for (let offset = 0; offset < file.size; offset += ticket.chunkSize) {
+          const chunk = file.slice(offset, offset + ticket.chunkSize);
+          await sendChunk(`${base}/${ticket.id}/${index}?offset=${offset}`, chunk, controller.signal, (bytes) => onProgress(Math.floor((sent + bytes) * 100 / total)));
+          sent += chunk.size;
+          onProgress(Math.floor(sent * 100 / total));
+        }
+      }
+      if (controller.signal.aborted) throw new ApiError("上传已取消", 400);
+      processing = true;
+      onProcessing();
+      const result = await apiRequest<T>(path, { method: "POST", body: { ...fields, uploadId: ticket.id }, headers, signal: AbortSignal.timeout(65_000) });
+      complete = true;
+      return result;
+    } catch (cause) {
+      if (processing && (!(cause instanceof ApiError) || cause.status >= 500)) throw new ApiError("提交结果待确认，请刷新作业详情核对后再重试", 0);
+      if (cause instanceof ApiError) throw cause;
+      throw new ApiError(controller.signal.aborted ? "上传已取消" : "上传连接超时或中断，请重新上传", 400);
+    } finally {
+      if (ticket && !complete) {
+        try { await apiRequest(`${base}/${ticket.id}`, { method: "DELETE", signal: AbortSignal.timeout(5_000) }); } catch { /* server expires abandoned batches */ }
+      }
+    }
+  })();
+  return { promise, cancel: () => { if (!processing) controller.abort(); } };
+}
+
 export const assignmentClient = {
  listTodos: () => apiRequest<AssignmentTodo[]>("/api/assignments/todos"),
   listMine: () => apiRequest<Assignment[]>("/api/assignments"),
   getMine: (id: number) => apiRequest<MyAssignmentDetail>(`/api/assignments/${id}`),
-  submit: (id: number, files: File[]) => {
-    const body = new FormData();
-    for (const file of files) body.append("files", file, file.name);
-    return apiRequest<MyAssignmentDetail>(`/api/assignments/${id}/submissions`, { method: "POST", body });
-  },
+  submit: (id: number, files: File[], onProgress: (value: number) => void, onProcessing: () => void) =>
+    uploadAssignmentFiles<MyAssignmentDetail>("submission", id, files, `/api/assignments/${id}/submissions`, {}, onProgress, onProcessing),
   adminTodos: () => apiRequest<{ reviewCount: number; groups: { groupId: number; groupName: string; reviewCount: number }[] }>("/api/admin/assignments/todos"),
   feishuBindingStatus: () => apiRequest<{ bound: boolean; appId: string }>("/api/admin/integrations/feishu/binding-status", { cache: "no-store" }),
   createFeishuLinkCode: () => apiRequest<{ code: string; expiresInSeconds: number }>("/api/admin/integrations/feishu/link-code", { method: "POST" }),
@@ -133,67 +207,15 @@ export const assignmentClient = {
   listGroupMembers: (groupId: number) => apiRequest<AssignmentMemberOption[]>(`/api/admin/assignment-members?groupId=${groupId}`),
   listCohorts: (groupId: number) => apiRequest<AssignmentCohortOption[]>(`/api/admin/assignment-cohorts?groupId=${groupId}`),
   create: (input: AssignmentInput) => apiRequest<Assignment>("/api/admin/assignments", { method: "POST", body: input }),
-  publishWithMaterials: (input: AssignmentInput, files: File[], requestId: string, onProgress: (progress: number) => void, onUploadStarted: () => void) => {
-    const body = new FormData();
-    body.append("assignment", JSON.stringify(input));
-    for (const file of files) body.append("files", file, file.name);
-    const request = new XMLHttpRequest();
-    const promise = new Promise<AssignmentPublishResult>((resolve, reject) => {
-      request.open("POST", buildApiUrl("/api/admin/assignments/publish"));
-      request.withCredentials = true;
-      request.setRequestHeader("Accept", "application/json");
-      request.setRequestHeader("Idempotency-Key", requestId);
-      request.upload.onloadstart = onUploadStarted;
-      request.upload.onprogress = (event) => {
-        if (event.lengthComputable && event.total > 0) onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
-      };
-      request.onerror = () => reject(new ApiError("网络中断，发布状态待确认；可以使用相同请求安全重试。", 0));
-      request.onabort = () => reject(new ApiError("上传已中断，发布状态待确认；可以使用相同请求安全重试。", 0));
-      request.onload = () => {
-        let payload: ApiEnvelope<AssignmentPublishResult> | null = null;
-        try { payload = JSON.parse(request.responseText) as ApiEnvelope<AssignmentPublishResult>; } catch { payload = null; }
-        if (request.status < 200 || request.status >= 300 || !payload || payload.code >= 400) {
-          reject(new ApiError(payload?.message ?? "作业及教学资料发布失败，请重试。", payload?.code ?? request.status));
-          return;
-        }
-        onProgress(100);
-        resolve(payload.data);
-      };
-      request.send(body);
-    });
-    return { promise, cancel: () => request?.abort() };
-  },
+  publishWithMaterials: (input: AssignmentInput, files: File[], requestId: string, onProgress: (value: number) => void, onProcessing: () => void) =>
+    uploadAssignmentFiles<AssignmentPublishResult>("publish", input.groupId, files, "/api/admin/assignments/publish", { assignment: input }, onProgress, onProcessing, { "Idempotency-Key": requestId }),
   addRecipients: (id: number, userIds: number[]) => apiRequest<Assignment>(`/api/admin/assignments/${id}/recipients`, { method: "POST", body: { userIds } }),
   update: (id: number, input: AssignmentInput) => apiRequest<Assignment>(`/api/admin/assignments/${id}`, { method: "PATCH", body: input }),
   setPublicationStatus: (id: number, status: "published" | "withdrawn") =>
     apiRequest<Assignment>(`/api/admin/assignments/${id}/status`, { method: "PATCH", body: { status } }),
   delete: (id: number) => apiRequest<{ id: number }>(`/api/admin/assignments/${id}`, { method: "DELETE" }),
-  uploadMaterialFiles: (id: number, files: File[], onProgress: (progress: number) => void) => {
-    const body = new FormData();
-    for (const file of files) body.append("files", file, file.name);
-    return new Promise<AssignmentMaterialFile[]>((resolve, reject) => {
-      const request = new XMLHttpRequest();
-      request.open("POST", buildApiUrl(`/api/admin/assignments/${id}/materials`));
-      request.withCredentials = true;
-      request.setRequestHeader("Accept", "application/json");
-      request.upload.onprogress = (event) => {
-        if (event.lengthComputable && event.total > 0) onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
-      };
-      request.onerror = () => reject(new ApiError("教学资料上传失败，请检查网络后重试。", 0));
-      request.onabort = () => reject(new ApiError("教学资料上传已取消。", 0));
-      request.onload = () => {
-        let payload: ApiEnvelope<AssignmentMaterialFile[]> | null = null;
-        try { payload = JSON.parse(request.responseText) as ApiEnvelope<AssignmentMaterialFile[]>; } catch { payload = null; }
-        if (request.status < 200 || request.status >= 300 || !payload || payload.code >= 400) {
-          reject(new ApiError(payload?.message ?? "教学资料上传失败，请稍后重试。", payload?.code ?? request.status));
-          return;
-        }
-        onProgress(100);
-        resolve(payload.data);
-      };
-      request.send(body);
-    });
-  },
+  uploadMaterialFiles: (id: number, files: File[], onProgress: (value: number) => void, onProcessing: () => void) =>
+    uploadAssignmentFiles<AssignmentMaterialFile[]>("materials", id, files, `/api/admin/assignments/${id}/materials`, {}, onProgress, onProcessing),
   removeMaterialFile: (assignmentId: number, fileId: number) =>
     apiRequest<AssignmentMaterialFile[]>(`/api/admin/assignments/${assignmentId}/materials/${fileId}`, { method: "DELETE" }),
   getAdmin: (id: number) => apiRequest<AdminAssignmentDetail>(`/api/admin/assignments/${id}`),

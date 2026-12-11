@@ -136,9 +136,9 @@ func (s *Service) OpenReviewImage(ctx context.Context, actor Actor, imageID uint
 	default:
 		return nil, forbidden("无权查看该评语图片")
 	}
-	content, err := s.files.open(image.StoragePath)
+	download, err := s.files.download(image.StoragePath, image.FileName, image.ContentType)
 	if err != nil {
 		return nil, internalError("读取评语图片失败", err)
 	}
-	return &Download{FileName: image.FileName, ContentType: image.ContentType, Content: content}, nil
+	return download, nil
 }

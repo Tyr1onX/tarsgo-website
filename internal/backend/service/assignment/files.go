@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"io"
 	"mime/multipart"
 	"tarsgo-backend/model"
 )
@@ -44,23 +45,52 @@ func (s *Service) OpenFile(ctx context.Context, actor Actor, fileID uint64) (*Do
 	default:
 		return nil, forbidden("无权下载该提交附件")
 	}
-	content, err := s.files.open(file.StoragePath)
+	download, err := s.files.download(file.StoragePath, file.FileName, file.ContentType)
 	if err != nil {
 		return nil, internalError("读取附件失败", err)
 	}
-	return &Download{FileName: file.FileName, ContentType: file.ContentType, Content: content}, nil
+	return download, nil
 }
 
 func (s *Service) UploadMaterialFiles(ctx context.Context, actor Actor, assignmentID uint64, headers []*multipart.FileHeader) ([]MaterialFileView, error) {
-	if err := requireAdmin(actor); err != nil {
+	if _, err := s.checkUploadAccess(ctx, actor, "materials", assignmentID); err != nil {
 		return nil, err
 	}
 	validated, err := validateUploads(headers, true)
 	if err != nil {
 		return nil, err
 	}
+	validated, cleanup, err := s.materials.prepare(ctx, validated)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	return s.uploadPreparedMaterials(ctx, actor, assignmentID, validated)
+}
+
+// UploadMaterialReader also serves Feishu imports without constructing a full multipart body.
+func (s *Service) UploadMaterialReader(ctx context.Context, actor Actor, assignmentID uint64, name string, size int64, source io.Reader) ([]MaterialFileView, error) {
+	if _, err := s.checkUploadAccess(ctx, actor, "materials", assignmentID); err != nil {
+		return nil, err
+	}
+	name = cleanAssignmentFileName(name)
+	if name == "" || size <= 0 {
+		return nil, badRequest("附件名称或大小不合法")
+	}
+	files, cleanup, err := s.materials.prepare(ctx, []validatedUpload{{fileName: name, contentType: "application/octet-stream", size: size, source: source}})
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	return s.uploadPreparedMaterials(ctx, actor, assignmentID, files)
+}
+
+func (s *Service) uploadPreparedMaterials(ctx context.Context, actor Actor, assignmentID uint64, validated []validatedUpload) ([]MaterialFileView, error) {
+	if err := requireAdmin(actor); err != nil {
+		return nil, err
+	}
 	storedPaths := make([]string, 0, len(validated))
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var item model.Assignment
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&item, assignmentID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -191,11 +221,11 @@ func (s *Service) OpenMaterialFile(ctx context.Context, actor Actor, fileID uint
 	default:
 		return nil, forbidden("无权下载教学资料")
 	}
-	content, err := s.materials.open(file.StoragePath)
+	download, err := s.materials.download(file.StoragePath, file.FileName, file.ContentType)
 	if err != nil {
 		return nil, internalError("读取教学资料失败", err)
 	}
-	return &Download{FileName: file.FileName, ContentType: file.ContentType, Content: content}, nil
+	return download, nil
 }
 
 func (s *Service) loadMaterialFiles(ctx context.Context, assignmentID uint64) ([]MaterialFileView, error) {

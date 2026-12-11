@@ -39,6 +39,7 @@ export async function apiRequest<T>(
     cache?: RequestCache;
     signal?: AbortSignal;
     accountAction?: boolean;
+    headers?: Record<string, string>;
   } = {},
 ): Promise<T> {
   const requestSessionVersion = authSessionVersion?.() ?? -1;
@@ -56,6 +57,7 @@ export async function apiRequest<T>(
     credentials: "include",
     headers: {
       Accept: "application/json",
+      ...options.headers,
       ...(options.accountAction ? { "X-Tarsgo-Account-Action": "1" } : {}),
       ...(!isFormData && hasBody && !isNativeRequestBody(bodySource) ? { "Content-Type": "application/json" } : {}),
     },

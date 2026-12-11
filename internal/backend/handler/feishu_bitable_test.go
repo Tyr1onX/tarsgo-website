@@ -332,7 +332,7 @@ func TestBitableUploadUsesAttachmentMediaAPIAndOriginalFilename(t *testing.T) {
 				}
 				return testFeishuHTTPResponse(`{"code":0,"data":{"file_token":"box_test"}}`), nil
 			})}
-			token, err := h.uploadBitableFile(t.Context(), "token", assignment.FileView{FileName: tc.fileName}, []byte("file body"))
+			token, err := h.uploadBitableFile(t.Context(), "token", assignment.FileView{FileName: tc.fileName, Size: int64(len("file body"))}, strings.NewReader("file body"))
 			if err != nil || token != "box_test" {
 				t.Fatalf("upload token=%q err=%v", token, err)
 			}
@@ -432,7 +432,7 @@ func TestBitableLargeAttachmentUsesChunkedMediaUpload(t *testing.T) {
 		}
 	})}
 
-	token, err := h.uploadBitableFile(t.Context(), "token", assignment.FileView{FileName: "large.zip"}, content)
+	token, err := h.uploadBitableFile(t.Context(), "token", assignment.FileView{FileName: "large.zip", Size: int64(len(content))}, bytes.NewReader(content))
 	if err != nil || token != "box_large" {
 		t.Fatalf("chunked upload token=%q err=%v", token, err)
 	}
@@ -466,9 +466,9 @@ func TestBitableAttachmentFailureKeepsOtherFilesAndExistingCopies(t *testing.T) 
 	}
 	upload := h.uploadBitableAttachments(t.Context(), "token", assignment.Actor{ID: 7}, assignment.SubmissionView{ID: 99, Files: files}, func(_ context.Context, _ assignment.Actor, id uint64) (*assignment.Download, error) {
 		byID := map[uint64]*assignment.Download{
-			1: {FileName: "kept.pdf", Content: []byte("keep")},
-			2: {FileName: "broken.pdf", Content: []byte("error")},
-			3: {FileName: "next.png", Content: []byte("next")},
+			1: mockAttachment("kept.pdf", "keep"),
+			2: mockAttachment("broken.pdf", "error"),
+			3: mockAttachment("next.png", "next"),
 		}
 		return byID[id], nil
 	}, previous)
@@ -519,8 +519,8 @@ func TestBitableRecordStillCreatesWhenOneAttachmentUploadFails(t *testing.T) {
 		{ID: 2, FileName: "following.png", Size: 4},
 	}
 	contents := map[uint64]*assignment.Download{
-		1: {FileName: "broken.pdf", Content: []byte("error")},
-		2: {FileName: "following.png", Content: []byte("next")},
+		1: mockAttachment("broken.pdf", "error"),
+		2: mockAttachment("following.png", "next"),
 	}
 	openFile := func(_ context.Context, _ assignment.Actor, fileID uint64) (*assignment.Download, error) {
 		return contents[fileID], nil
@@ -633,4 +633,11 @@ func mustJSON(t *testing.T, value any) string {
 		t.Fatal(err)
 	}
 	return string(encoded)
+}
+
+type attachmentReader struct{ *strings.Reader }
+
+func (attachmentReader) Close() error { return nil }
+func mockAttachment(name, content string) *assignment.Download {
+	return &assignment.Download{FileName: name, Size: int64(len(content)), Reader: attachmentReader{strings.NewReader(content)}}
 }

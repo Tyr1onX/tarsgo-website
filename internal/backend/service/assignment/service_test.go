@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -125,11 +126,9 @@ func TestMemberCannotWithdrawOrRepublishAssignment(t *testing.T) {
 func TestWithdrawnAssignmentIsNotFoundBeforeSubmissionValidation(t *testing.T) {
 	db, mock := newAssignmentMockGorm(t)
 	expectAssignmentGroupIDs(mock, 22, 41)
-	mock.ExpectBegin()
 	mock.ExpectQuery("(?s)SELECT \\* FROM `assignments` WHERE id = \\? AND group_id IN \\(\\?\\) AND publication_status = \\?.*LIMIT \\?").
 		WithArgs(uint64(91), uint64(41), model.AssignmentPublicationPublished, 1).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "group_id", "publication_status"}))
-	mock.ExpectRollback()
 	_, err := (&Service{db: db, now: time.Now}).Submit(context.Background(), Actor{ID: 22, RoleName: model.RoleNameUser}, 91, nil)
 	assertAssignmentStatus(t, err, http.StatusNotFound)
 }
@@ -285,8 +284,8 @@ func TestSuperAdminCanDownloadSubmissionFileWithoutTechnicalMembership(t *testin
 	if err != nil {
 		t.Fatalf("super-admin could not access another group's submission file: %v", err)
 	}
-	if string(download.Content) != "private answer" {
-		t.Fatalf("download content = %q", download.Content)
+	if data := readDownload(t, download); string(data) != "private answer" {
+		t.Fatalf("download content = %q", data)
 	}
 }
 
@@ -418,17 +417,22 @@ func TestTeachingMaterialsAndSubmissionsAboveLegacySizeLimitsSaveAndDownload(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, file := range validated {
-		hash, err := hashAssignmentUpload(file.header)
-		if err != nil {
-			t.Fatalf("hash large teaching material %s: %v", file.fileName, err)
-		}
-		file.contentHash = hash
+	prepared, cleanup, err := store.prepare(context.Background(), validated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	for _, file := range prepared {
 		stored, err := store.save(context.Background(), 91, 22, file, time.Now(), true)
 		if err != nil {
 			t.Fatalf("save %s: %v", file.fileName, err)
 		}
-		data, err := store.open(stored.storagePath)
+		reader, err := store.open(stored.storagePath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(reader)
+		reader.Close()
 		if err != nil || int64(len(data)) != file.header.Size || stored.size != file.header.Size {
 			t.Fatalf("download %s: bytes=%d size=%d error=%v", file.fileName, len(data), stored.size, err)
 		}
@@ -483,7 +487,7 @@ func TestCurrentGroupMemberCanDownloadFullGroupMaterialWithoutSnapshot(t *testin
 	}
 	service := &Service{db: db, materials: store}
 	download, err := service.OpenMaterialFile(context.Background(), Actor{ID: 22, RoleName: model.RoleNameUser}, 71)
-	if err != nil || string(download.Content) != "teaching material" {
+	if err != nil || string(readDownload(t, download)) != "teaching material" {
 		t.Fatalf("assigned member could not download material: download=%v err=%v", download, err)
 	}
 }
@@ -491,15 +495,13 @@ func TestCurrentGroupMemberCanDownloadFullGroupMaterialWithoutSnapshot(t *testin
 func TestTeachingMaterialsAreLockedAfterFirstSubmission(t *testing.T) {
 	db, mock := newAssignmentMockGorm(t)
 	created := time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC)
-	mock.ExpectBegin()
-	mock.ExpectQuery("(?s)SELECT \\* FROM `assignments` WHERE .*id` = \\? ORDER BY.*LIMIT \\? FOR UPDATE").
+	mock.ExpectQuery("(?s)SELECT \\* FROM `assignments` WHERE .*id` = \\? ORDER BY.*LIMIT \\?").
 		WithArgs(uint64(91), 1).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "group_id", "creator_id", "title", "description", "due_at", "attachment_requirements", "is_group_wide", "created_at", "updated_at"}).
 			AddRow(91, 41, 8, "作业", "说明", created.Add(time.Hour), "", true, created, created))
 	expectAssignmentGroupIDs(mock, 8, 41)
 	mock.ExpectQuery("(?s)SELECT count\\(\\*\\) FROM `assignment_submissions` WHERE assignment_id = \\?").
 		WithArgs(uint64(91)).WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(1))
-	mock.ExpectRollback()
 	service := &Service{db: db}
 	_, err := service.UploadMaterialFiles(context.Background(), Actor{ID: 8, RoleName: model.RoleNameAdmin}, 91,
 		[]*multipart.FileHeader{multipartHeader(t, "资料.pdf", []byte("%PDF-1.7\n"))})
@@ -509,13 +511,11 @@ func TestTeachingMaterialsAreLockedAfterFirstSubmission(t *testing.T) {
 func TestGroupAdminCannotUploadTeachingMaterialsToAnotherGroup(t *testing.T) {
 	db, mock := newAssignmentMockGorm(t)
 	created := time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC)
-	mock.ExpectBegin()
-	mock.ExpectQuery("(?s)SELECT \\* FROM `assignments` WHERE .*id` = \\? ORDER BY.*LIMIT \\? FOR UPDATE").
+	mock.ExpectQuery("(?s)SELECT \\* FROM `assignments` WHERE .*id` = \\? ORDER BY.*LIMIT \\?").
 		WithArgs(uint64(91), 1).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "group_id", "creator_id", "title", "description", "due_at", "attachment_requirements", "is_group_wide", "created_at", "updated_at"}).
 			AddRow(91, 42, 8, "跨组作业", "说明", created.Add(time.Hour), "", true, created, created))
 	expectAssignmentGroupIDs(mock, 8, 41)
-	mock.ExpectRollback()
 	service := &Service{db: db}
 	_, err := service.UploadMaterialFiles(context.Background(), Actor{ID: 8, RoleName: model.RoleNameAdmin}, 91,
 		[]*multipart.FileHeader{multipartHeader(t, "资料.pdf", []byte("%PDF-1.7\n"))})
@@ -540,7 +540,12 @@ func TestFileStoreKeepsFilesInsidePrivateRootAndUsesOpaqueNames(t *testing.T) {
 	if saved.fileName != "资料.pdf" || saved.storagePath == "../资料.pdf" || saved.storagePath == "12/22/资料.pdf" {
 		t.Fatalf("unsafe storage metadata: %#v", saved)
 	}
-	content, err := store.open(saved.storagePath)
+	reader, err := store.open(saved.storagePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, err := io.ReadAll(reader)
+	reader.Close()
 	if err != nil || !bytes.Equal(content, []byte("%PDF-1.7\nfile")) {
 		t.Fatalf("saved attachment not readable: %q, %v", content, err)
 	}
@@ -613,4 +618,14 @@ func assertAssignmentStatus(t *testing.T, err error, status int) {
 	if !errors.As(err, &serviceErr) || serviceErr.Status != status {
 		t.Fatalf("error = %v, want service status %d", err, status)
 	}
+}
+
+func readDownload(t *testing.T, download *Download) []byte {
+	t.Helper()
+	defer download.Reader.Close()
+	data, err := io.ReadAll(download.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
 }

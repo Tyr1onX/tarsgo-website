@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useOutletContext, useSearchParams } from "react-router";
 
 import { FileUploadField, type FileUploadStatus } from "~/components/file-upload-field";
-import { ApiError } from "~/lib/api-client";
 import type { DashboardLayoutOutletContext } from "~/routes/dashboard/layout";
 import {
   assignmentClient,
@@ -57,6 +56,10 @@ export default function MyAssignmentsRoute() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const activeUploadCancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => activeUploadCancel.current?.(), [currentUser.id]);
   const [fileUploadStatus, setFileUploadStatus] = useState<FileUploadStatus>("pending");
   const [error, setError] = useState("");
   const listRequestId = useRef(0);
@@ -193,7 +196,11 @@ export default function MyAssignmentsRoute() {
     setSubmissionError("");
     setSubmittedAssignmentID(null);
     try {
-      const updated = await assignmentClient.submit(detail.assignment.id, files);
+      setProcessing(false);
+      setUploadProgress(0);
+      const request = assignmentClient.submit(detail.assignment.id, files, setUploadProgress, () => { setProcessing(true); setFileUploadStatus("uploaded"); });
+      activeUploadCancel.current = request.cancel;
+      const updated = await request.promise;
       if (currentUserId.current !== accountId || detailRequestId.current !== activeRequest) return;
       setDetail(updated);
       setFilter((current) => matchesFilter(updated.assignment, current) ? current : "all");
@@ -205,14 +212,11 @@ export default function MyAssignmentsRoute() {
       if (currentUserId.current === accountId && detailRequestId.current === activeRequest) {
         setFileUploadStatus("failed");
         const message = cause instanceof Error ? cause.message : "提交失败，请稍后重试";
-        setSubmissionError(cause instanceof ApiError && cause.status === 413
-          ? "附件过大，上传失败。请减小文件大小后重试。"
-          : cause instanceof TypeError
-            ? "网络连接中断，附件未完成上传，请重新提交。"
-            : message);
+        setSubmissionError(message);
       }
     } finally {
-      if (currentUserId.current === accountId) setSaving(false);
+      activeUploadCancel.current = null;
+      if (currentUserId.current === accountId) { setSaving(false); setProcessing(false); setUploadProgress(null); }
     }
   }
 
@@ -232,6 +236,7 @@ export default function MyAssignmentsRoute() {
         multiple
         hint="最多 10 个附件"
         status={fileUploadStatus}
+        progress={uploadProgress}
         disabled={saving}
         validateSelection={(next) => {
           if (next.length > maxSubmissionFiles) return "最多提交 10 个文件。";
@@ -239,7 +244,7 @@ export default function MyAssignmentsRoute() {
           return null;
         }}
       /></div>
-      <div className="flex flex-wrap items-center justify-between gap-3"><button type="submit" className="admin-button admin-button--primary" disabled={saving || files.length === 0}>{saving ? "提交中…" : assignment?.status === "needs_redo" ? "重新提交" : assignment?.status === "submitted" ? "更新提交" : "提交作业"}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><button type="submit" className="admin-button admin-button--primary" disabled={saving || files.length === 0}>{saving ? processing ? "服务器处理中…" : `上传中 ${uploadProgress ?? 0}%` : assignment?.status === "needs_redo" ? "重新提交" : assignment?.status === "submitted" ? "更新提交" : "提交作业"}</button>{saving && !processing ? <button type="button" className="admin-button admin-button--quiet" onClick={() => activeUploadCancel.current?.()}>取消上传</button> : null}</div>
     </form>
   ) : null;
 

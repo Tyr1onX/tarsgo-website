@@ -281,7 +281,7 @@ func (h *FeishuHandler) uploadBitableAttachments(ctx context.Context, token stri
 			continue
 		}
 		download, err := openFile(ctx, actor, file.ID)
-		if err == nil && (download == nil || int64(len(download.Content)) != file.Size) {
+		if err == nil && (download == nil || download.Size != file.Size || download.Reader == nil) {
 			err = errors.New("assignment attachment content does not match its stored size")
 		}
 		if err == nil {
@@ -289,11 +289,14 @@ func (h *FeishuHandler) uploadBitableAttachments(ctx context.Context, token stri
 		}
 		if err == nil {
 			var fileToken string
-			fileToken, err = h.uploadBitableFile(ctx, token, file, download.Content)
+			fileToken, err = h.uploadBitableFile(ctx, token, file, download.Reader)
 			lastUpload = time.Now()
 			if err == nil {
 				result.tokens = append(result.tokens, map[string]string{"file_token": fileToken})
 			}
+		}
+		if download != nil && download.Reader != nil {
+			_ = download.Reader.Close()
 		}
 		if err != nil {
 			log.Printf("feishu bitable attachment failed submission=%d file=%d: %v", submission.ID, file.ID, err)
@@ -332,7 +335,7 @@ func takeBitableAttachment(previous []bitableAttachment, used []bool, file assig
 	return ""
 }
 
-func (h *FeishuHandler) uploadBitableFile(ctx context.Context, token string, file assignment.FileView, content []byte) (string, error) {
+func (h *FeishuHandler) uploadBitableFile(ctx context.Context, token string, file assignment.FileView, content io.Reader) (string, error) {
 	parentType := "bitable_file"
 	ext := strings.ToLower(filepath.Ext(file.FileName))
 	if isFeishuImageExtension(ext) {
@@ -342,7 +345,7 @@ func (h *FeishuHandler) uploadBitableFile(ctx context.Context, token string, fil
 	if err != nil {
 		return "", err
 	}
-	if len(content) > bitableMediaUploadLimit {
+	if file.Size > bitableMediaUploadLimit {
 		return h.uploadBitableFileChunked(ctx, token, file, parentType, extra, content)
 	}
 	return h.uploadBitableFileSingle(ctx, token, file, parentType, extra, content)
@@ -356,14 +359,15 @@ func bitableMediaExtra(appToken string) (string, error) {
 	return string(extra), nil
 }
 
-func (h *FeishuHandler) uploadBitableFileSingle(ctx context.Context, token string, file assignment.FileView, parentType, extra string, content []byte) (string, error) {
+func (h *FeishuHandler) uploadBitableFileSingle(ctx context.Context, token string, file assignment.FileView, parentType, extra string, content io.Reader) (string, error) {
 	var body bytes.Buffer
+	body.Grow(int(file.Size) + 4096)
 	writer := multipart.NewWriter(&body)
 	for name, value := range map[string]string{
 		"file_name":   file.FileName,
 		"parent_type": parentType,
 		"parent_node": h.cfg.BitableAppToken,
-		"size":        strconv.Itoa(len(content)),
+		"size":        strconv.FormatInt(file.Size, 10),
 		"extra":       extra,
 	} {
 		if err := writer.WriteField(name, value); err != nil {
@@ -374,7 +378,7 @@ func (h *FeishuHandler) uploadBitableFileSingle(ctx context.Context, token strin
 	if err != nil {
 		return "", err
 	}
-	if _, err := part.Write(content); err != nil {
+	if _, err := io.CopyN(part, content, file.Size); err != nil {
 		return "", err
 	}
 	if err := writer.Close(); err != nil {
@@ -392,12 +396,12 @@ func (h *FeishuHandler) uploadBitableFileSingle(ctx context.Context, token strin
 	return result.FileToken, nil
 }
 
-func (h *FeishuHandler) uploadBitableFileChunked(ctx context.Context, token string, file assignment.FileView, parentType, extra string, content []byte) (string, error) {
+func (h *FeishuHandler) uploadBitableFileChunked(ctx context.Context, token string, file assignment.FileView, parentType, extra string, content io.Reader) (string, error) {
 	prepareBody, err := json.Marshal(map[string]any{
 		"file_name":   file.FileName,
 		"parent_type": parentType,
 		"parent_node": h.cfg.BitableAppToken,
-		"size":        len(content),
+		"size":        file.Size,
 		"extra":       extra,
 	})
 	if err != nil {
@@ -411,11 +415,11 @@ func (h *FeishuHandler) uploadBitableFileChunked(ctx context.Context, token stri
 	if err := h.bitableRequest(ctx, http.MethodPost, feishuBitablePrepareURL, nil, bytes.NewReader(prepareBody), "application/json; charset=utf-8", token, &prepared); err != nil {
 		return "", err
 	}
-	if prepared.UploadID == "" || prepared.BlockSize <= 0 || prepared.BlockNum <= 0 {
+	if prepared.UploadID == "" || prepared.BlockSize <= 0 || prepared.BlockSize > bitableMediaUploadLimit || prepared.BlockNum <= 0 {
 		return "", errors.New("Feishu Bitable chunked upload returned an invalid upload plan")
 	}
-	expectedBlockNum := (len(content) + prepared.BlockSize - 1) / prepared.BlockSize
-	if prepared.BlockNum != expectedBlockNum {
+	expectedBlockNum := 1 + (file.Size-1)/int64(prepared.BlockSize)
+	if int64(prepared.BlockNum) != expectedBlockNum {
 		return "", fmt.Errorf("Feishu Bitable chunked upload returned %d blocks for %d expected", prepared.BlockNum, expectedBlockNum)
 	}
 
@@ -424,18 +428,14 @@ func (h *FeishuHandler) uploadBitableFileChunked(ctx context.Context, token stri
 		if err := waitForBitableMediaSlot(ctx, lastRequest); err != nil {
 			return "", err
 		}
-		start := seq * prepared.BlockSize
-		end := start + prepared.BlockSize
-		if end > len(content) {
-			end = len(content)
-		}
-		partContent := content[start:end]
+		partSize := min(int64(prepared.BlockSize), file.Size-int64(seq)*int64(prepared.BlockSize))
 		var partBody bytes.Buffer
+		partBody.Grow(int(partSize) + 4096)
 		writer := multipart.NewWriter(&partBody)
 		for name, value := range map[string]string{
 			"upload_id": prepared.UploadID,
 			"seq":       strconv.Itoa(seq),
-			"size":      strconv.Itoa(len(partContent)),
+			"size":      strconv.FormatInt(partSize, 10),
 		} {
 			if err := writer.WriteField(name, value); err != nil {
 				return "", err
@@ -445,7 +445,7 @@ func (h *FeishuHandler) uploadBitableFileChunked(ctx context.Context, token stri
 		if err != nil {
 			return "", err
 		}
-		if _, err := part.Write(partContent); err != nil {
+		if _, err := io.CopyN(part, content, partSize); err != nil {
 			return "", err
 		}
 		if err := writer.Close(); err != nil {

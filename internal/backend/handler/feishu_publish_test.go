@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -97,27 +98,6 @@ func TestParseFeishuCohortIDs(t *testing.T) {
 	}
 }
 
-func TestFeishuMultipartFilesPreservesNamesAndContents(t *testing.T) {
-	want := []byte("teaching material")
-	form, cleanup, err := feishuMultipartFiles([]feishuMaterialBytes{{Name: "说明.pdf", Content: want}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
-	if len(form.File["files"]) != 1 || form.File["files"][0].Filename != "说明.pdf" {
-		t.Fatalf("unexpected parsed files: %#v", form.File)
-	}
-	file, err := form.File["files"][0].Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-	got, err := io.ReadAll(file)
-	if err != nil || !bytes.Equal(got, want) {
-		t.Fatalf("multipart content changed: got=%q err=%v", got, err)
-	}
-}
-
 func TestFeishuResourceNameFallbackUsesMIMEExtension(t *testing.T) {
 	name := "飞书教学资料-abc12345" + filepath.Ext(mimeExtension("image/png", []byte("png")))
 	if name != "飞书教学资料-abc12345.png" {
@@ -140,8 +120,14 @@ func TestFeishuMessageResourceDownloadUsesPrivateMessageResourceAPI(t *testing.T
 		}
 		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"application/pdf"}}, Body: io.NopCloser(bytes.NewReader(want))}, nil
 	})}
-	got, contentType, err := h.downloadFeishuMessageResource(context.Background(), "token", "om_private", "file_key_1", "file")
-	if err != nil || !bytes.Equal(got, want) || contentType != "application/pdf" {
+	file, size, contentType, err := h.downloadFeishuMessageResource(context.Background(), "token", "om_private", "file_key_1", "file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(file.Name())
+	defer file.Close()
+	got, err := io.ReadAll(file)
+	if err != nil || size != int64(len(want)) || !bytes.Equal(got, want) || contentType != "application/pdf" {
 		t.Fatalf("resource download content=%q type=%q err=%v", got, contentType, err)
 	}
 }

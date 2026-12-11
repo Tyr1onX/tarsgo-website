@@ -71,6 +71,26 @@ func (s *Service) Create(ctx context.Context, actor Actor, input CreateInput) (*
 // materials in one transaction. The web publishing handler still requires its
 // configured uploads; Feishu card publishing may attach materials afterward.
 func (s *Service) CreateWithMaterialFiles(ctx context.Context, actor Actor, input CreateInput, requestID string, headers []*multipart.FileHeader) (*AssignmentPublishResult, error) {
+	if _, err := s.checkUploadAccess(ctx, actor, "publish", input.GroupID); err != nil {
+		return nil, err
+	}
+	validated := []validatedUpload{}
+	var err error
+	if len(headers) > 0 {
+		validated, err = validateUploads(headers, true)
+		if err != nil {
+			return nil, err
+		}
+	}
+	validated, cleanup, err := s.materials.prepare(ctx, validated)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	return s.createWithPreparedMaterials(ctx, actor, input, requestID, validated)
+}
+
+func (s *Service) createWithPreparedMaterials(ctx context.Context, actor Actor, input CreateInput, requestID string, validated []validatedUpload) (*AssignmentPublishResult, error) {
 	if err := requireAdmin(actor); err != nil {
 		return nil, err
 	}
@@ -82,19 +102,7 @@ func (s *Service) CreateWithMaterialFiles(ctx context.Context, actor Actor, inpu
 	if err != nil {
 		return nil, err
 	}
-	validated := []validatedUpload{}
-	if len(headers) > 0 {
-		validated, err = validateUploads(headers, true)
-		if err != nil {
-			return nil, err
-		}
-	}
-	for index := range validated {
-		validated[index].contentHash, err = hashAssignmentUpload(validated[index].header)
-		if err != nil {
-			return nil, badRequest("附件内容读取失败，请重新选择文件")
-		}
-	}
+
 	requestHash, err := assignmentPublishHash(input, validated)
 	if err != nil {
 		return nil, internalError("计算发布请求校验值失败", err)
@@ -259,7 +267,7 @@ func assignmentPublishHash(input CreateInput, files []validatedUpload) (string, 
 	}
 	fingerprints := make([]fileFingerprint, 0, len(files))
 	for _, file := range files {
-		fingerprints = append(fingerprints, fileFingerprint{Name: file.fileName, Size: file.header.Size, Hash: file.contentHash})
+		fingerprints = append(fingerprints, fileFingerprint{Name: file.fileName, Size: file.size, Hash: file.contentHash})
 	}
 	request := struct {
 		GroupID                uint64            `json:"groupId"`
