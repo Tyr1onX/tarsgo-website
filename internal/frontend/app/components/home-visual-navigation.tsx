@@ -116,6 +116,14 @@ const homeNavigationModules: HomeNavigationModule[] = [
     placement: "home-visual-card--events",
   },
   {
+    title: "校内赛",
+    description: "浏览参赛队伍，完成组队报名。",
+    href: "/campus-competition",
+    image: "/assets/images/ContestMoment/contest-moment-02.webp",
+    alt: "吉甲大师团队赛事现场。",
+    placement: "home-visual-card--campus",
+  },
+  {
     title: "设计实验室",
     description: "从共同的结构出发，生长出不同的可能。",
     href: "/design-lab",

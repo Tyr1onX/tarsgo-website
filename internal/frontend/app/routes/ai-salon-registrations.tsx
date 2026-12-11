@@ -1,3 +1,4 @@
+import { usePublicIdentity } from "~/lib/public-identity";
 import { BrandLoader } from "~/components/brand-loader";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -7,7 +8,6 @@ import {
   SalonShell,
   salonPanel,
   salonPrimaryButton,
-  useSalonIdentity,
 } from "~/components/ai-salon-shared";
 import {
   salonClient,
@@ -20,7 +20,7 @@ export function meta() {
   return [{ title: "我的报名 | 吉甲 AI 沙龙 | TARSGO" }];
 }
 export default function AISalonRegistrations() {
-  const { user, authError } = useSalonIdentity();
+  const { user, authError } = usePublicIdentity();
   const [data, setData] = useState<{
     userId: number;
     records: SalonRecord[];

@@ -41,6 +41,7 @@ test("one stable business directory exposes only accessible member functions", (
   assert.deepEqual(memberMenu[0]?.children.map(({ key, href }) => [key, href]), [
     ["weekly-reports", "/dashboard/weekly-reports"],
     ["training-materials", "/dashboard/training-materials"],
+    ["campus-competition", "/campus-competition"],
     ["leave-workbench", "/dashboard/leave"],
     ["users-registrations", "/dashboard/users/registrations"],
   ]);
@@ -48,12 +49,12 @@ test("one stable business directory exposes only accessible member functions", (
     ["team-status", "/dashboard/workbench/operations"],
     ["people-directory", "/dashboard/workbench/organization"],
   ]);
-  assert.deepEqual(linkKeys(getUnifiedDashboardMenu(account("user"), true)[0]), ["weekly-reports", "my-assignments", "training-materials", "leave-workbench", "users-registrations"]);
+  assert.deepEqual(linkKeys(getUnifiedDashboardMenu(account("user"), true)[0]), ["weekly-reports", "my-assignments", "training-materials", "campus-competition", "leave-workbench", "users-registrations"]);
   assert.deepEqual(getUnifiedDashboardMenu(account("user", false)).map(({ key, children }) => [key, linkKeys({ children })]), [
-    ["daily-work", ["training-materials", "users-registrations"]],
+    ["daily-work", ["training-materials", "campus-competition", "users-registrations"]],
     ["interactive-experience", ["pixel-jijia", "battle-simulation"]],
   ]);
-  assert.deepEqual(linkKeys(getUnifiedDashboardMenu(account("admin"), true)[0]), ["weekly-reports", "my-assignments", "training-materials", "leave-workbench"]);
+  assert.deepEqual(linkKeys(getUnifiedDashboardMenu(account("admin"), true)[0]), ["weekly-reports", "my-assignments", "training-materials", "campus-competition", "leave-workbench"]);
   assert.equal(memberMenu.flatMap(({ children }) => children).some(({ key }) => key === "timetable" || key === "work-manual"), false);
 });
 
@@ -117,13 +118,13 @@ test("admin capabilities extend the same directory without duplicate leave links
   const adminWithoutWorkbench = getUnifiedDashboardMenu(account("admin", false), true);
   assert.deepEqual(menuKeys(adminWithoutWorkbench), ["daily-work", "members-training", "recruitment", "collaboration-operations", "interactive-experience"]);
   assert.equal(adminWithoutWorkbench.flatMap(({ children }) => children).some(({ href }) => href === "/dashboard/leave"), false);
-  assert.deepEqual(linkKeys(adminWithoutWorkbench[0]), ["training-materials"]);
+  assert.deepEqual(linkKeys(adminWithoutWorkbench[0]), ["training-materials", "campus-competition"]);
 
   const superAdminMenu = getUnifiedDashboardMenu(account("super_admin"), false);
   assert.deepEqual(menuKeys(superAdminMenu), ["daily-work", "members-training", "recruitment", "collaboration-operations", "team-information", "interactive-experience"]);
   assert.deepEqual(linkKeys(superAdminMenu[2]), ["candidate-processing", "recruitment-management", "recruitment-analytics"]);
   assert.deepEqual(linkKeys(superAdminMenu[1]), ["accounts", "assignment-management", "training-assessments"]);
-  assert.deepEqual(linkKeys(superAdminMenu[3]), ["collection-forms", "timetable-availability", "email-management"]);
+  assert.deepEqual(linkKeys(superAdminMenu[3]), ["collection-forms", "campus-competition-management", "timetable-availability", "email-management"]);
   assert.deepEqual(linkKeys(superAdminMenu[4]), ["team-state", "team-status", "people-directory"]);
   assert.deepEqual(superAdminMenu[4].children[0], {
     key: "team-state", label: "技术研发总览", href: "/dashboard/admin/team-state", iconKey: "analytics",
@@ -143,6 +144,9 @@ test("management deep links keep role restrictions without broadening page acces
   assert.equal(canAccessDashboardAdminPath("admin", "/dashboard/admin/forms"), true);
   assert.equal(canAccessDashboardAdminPath("super_admin", "/dashboard/admin/forms"), true);
   assert.equal(canAccessDashboardAdminPath("user", "/dashboard/admin/forms"), false);
+  for (const role of ["admin", "super_admin", "user"]) {
+    assert.equal(canAccessDashboardAdminPath(role, "/dashboard/admin/campus-competition"), role === "super_admin");
+  }
   assert.equal(canAccessDashboardAdminPath("admin", "/dashboard/admin/registrations"), true);
   assert.equal(canAccessDashboardAdminPath("admin", "/dashboard/admin/recruitment"), false);
   assert.equal(canAccessDashboardAdminPath("super_admin", "/dashboard/admin/recruitment-analytics"), true);

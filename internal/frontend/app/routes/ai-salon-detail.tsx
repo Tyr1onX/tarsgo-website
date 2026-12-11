@@ -1,3 +1,4 @@
+import { usePublicIdentity } from "~/lib/public-identity";
 import ReactMarkdown from "react-markdown";
 import { useEffect, useState, type FormEvent } from "react";
 import { BrandLoader } from "~/components/brand-loader";
@@ -10,7 +11,6 @@ import {
   SalonShell,
   salonButton,
   salonPrimaryButton,
-  useSalonIdentity,
 } from "~/components/ai-salon-shared";
 import { accountProfilePath, getAccountProfile, profileComplete, type AccountProfile } from "~/lib/account-profile";
 import {
@@ -32,7 +32,7 @@ export function meta() {
 }
 export default function AISalonDetail() {
   const { id = "" } = useParams();
-  const { user, authError } = useSalonIdentity();
+  const { user, authError } = usePublicIdentity();
   const [event, setEvent] = useState<SalonEvent | null>(() => getCachedSalonEvent(id));
   const [privateData, setPrivateData] = useState<{
     userId: number;
