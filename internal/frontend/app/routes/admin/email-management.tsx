@@ -1,4 +1,5 @@
 import { BrandLoader } from "~/components/brand-loader";
+import { CustomEmailComposer } from "~/routes/admin/custom-email-composer";
 import mail from "@iconify-icons/lucide/mail";
 import send from "@iconify-icons/lucide/send";
 import { Icon } from "@iconify/react";
@@ -153,6 +154,8 @@ export default function EmailManagementPage() {
         </div>
 
         {errorMessage ? <div role="alert" className="admin-notice admin-notice--error">{errorMessage}</div> : null}
+
+        <CustomEmailComposer configured={config?.configured === true} />
 
         <section className="glass-panel overflow-hidden rounded-2xl">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-border-subtle)] px-6 py-4">

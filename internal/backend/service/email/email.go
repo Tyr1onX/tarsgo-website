@@ -82,11 +82,11 @@ func (s *Sender) SendEmailWithReceipt(ctx context.Context, message Message, idem
 		if len(extensions) > 0 {
 			extension = extensions[0]
 		}
-		payload["html"] = markup + `<p><img src="cid:admission-image" alt="录取群二维码" style="max-width:100%;height:auto"></p>`
+		payload["html"] = markup + `<p><img src="cid:inline-image" alt="邮件图片" style="max-width:100%;height:auto"></p>`
 		payload["attachments"] = []map[string]string{{
-			"filename":   "admission-image" + extension,
+			"filename":   "inline-image" + extension,
 			"content":    base64.StdEncoding.EncodeToString(message.InlineImage),
-			"content_id": "admission-image",
+			"content_id": "inline-image",
 		}}
 	}
 	encoded, err := json.Marshal(payload)

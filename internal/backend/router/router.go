@@ -445,6 +445,10 @@ func New(cfg *config.Config, db *gorm.DB) *gin.Engine {
 	adminAPI.GET("/registrations/:id/files/:fieldKey/:index", registrationHandler.OpenRegistrationFile)
 
 	systemConfigAPI := superAdminAPI.Group("/system-config")
+	customEmailHandler := handler.NewCustomEmailHandler(systemconfig.NewCustomEmailService(db, cfg.Email))
+	systemConfigAPI.POST("/email/custom/recipients", customEmailHandler.Resolve)
+	systemConfigAPI.POST("/email/custom/send", customEmailHandler.Send)
+	systemConfigAPI.GET("/email/custom/history", customEmailHandler.History)
 	systemConfigAPI.GET("/email", systemConfigHandler.GetEmailConfig)
 	systemConfigAPI.PUT("/email/templates", systemConfigHandler.SaveEmailNotificationTemplates)
 	systemConfigAPI.POST("/email/test", systemConfigHandler.TestEmailConfig)
