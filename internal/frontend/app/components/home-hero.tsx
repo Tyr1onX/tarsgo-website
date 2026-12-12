@@ -76,7 +76,16 @@ export function HomeHero() {
         deadline = window.setTimeout(fallback, 5000);
         video
           .play()
-          .then(() => {
+          .then(async () => {
+            if (signal.aborted) return;
+            // The prototype dissolves the parked seal into the same video at 6 opacity units/s.
+            // Keep the final rendered frame over the playing video until the dissolve is complete.
+            const fade = scroll.current!.animate(
+              [{ opacity: 1 }, { opacity: 0 }],
+              { duration: 1000 / 6, easing: "linear", fill: "forwards" },
+            );
+            signal.addEventListener("abort", () => fade.cancel(), { once: true });
+            await fade.finished;
             if (!signal.aborted) setPhase("film");
           })
           .catch(fallback);
