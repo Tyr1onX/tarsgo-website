@@ -7,6 +7,8 @@ const routes = await readFile(new URL("../routes.ts", import.meta.url), "utf8");
 const home = await readFile(new URL("../routes/home.tsx", import.meta.url), "utf8");
 const publicFooter = await readFile(new URL("../components/public-footer.tsx", import.meta.url), "utf8");
 const salonShell = await readFile(new URL("../components/ai-salon-shared.tsx", import.meta.url), "utf8");
+const hero = await readFile(new URL("../components/home-hero.tsx", import.meta.url), "utf8");
+const heroStyles = await readFile(new URL("../components/home-hero.css", import.meta.url), "utf8");
 const homeVisualNavigation = await readFile(new URL("../components/home-visual-navigation.tsx", import.meta.url), "utf8");
 const aboutRoute = await readFile(new URL("../routes/about.tsx", import.meta.url), "utf8");
 const robotsRoute = await readFile(new URL("../routes/robots.tsx", import.meta.url), "utf8");
@@ -104,15 +106,16 @@ test("featured sponsor logos load eagerly and mobile logo slots stay bounded", a
 
 test("the original home keeps its video and legacy anchors while archive content lives in its own component", () => {
   for (const anchor of ["hero", "about", "robots"]) {
-    const anchorSource = anchor === "about" ? aboutPage : anchor === "robots" ? robotsRoute : home;
+    const anchorSource = anchor === "about" ? aboutPage : anchor === "robots" ? robotsRoute : hero;
     assert.ok(anchorSource.includes(`id="${anchor}"`), `missing legacy home anchor #${anchor}`);
   }
   assert.ok(historyArchive.includes('id="achievements"'), "missing legacy archive anchor #achievements");
   assert.ok(eventsArchive.includes('id="certificates"'), "missing archive anchor #certificates");
   assert.match(home, /"#certificates": "\/events-and-honors#certificates"/);
   assert.ok(joinExperience.includes("id=\"join\""), "missing legacy join anchor #join");
-  assert.match(home, /hero-showreel-[a-f0-9]{8}\.mp4/);
-  assert.match(home, /<source media="\(min-width: 640px\) and \(prefers-reduced-motion: no-preference\)" src="\/assets\/images\/Video\/hero-showreel-[a-f0-9]{8}\.mp4"/);
+  assert.match(hero, /hero-showreel-[a-f0-9]{8}\.mp4/);
+  assert.equal((hero.match(/<video\b/g) ?? []).length, 1);
+  assert.doesNotMatch(hero, /autoPlay|\bloop\b|<iframe/);
   assert.match(historyRoute, /<TeamHistoryArchive \/>/);
   assert.match(historyData, /year: 2018,[\s\S]*?year: 2026,/);
   assert.match(historyArchive, /href=\{`#team-history-\$\{year\}`\}/);
@@ -123,7 +126,7 @@ test("the original home keeps its video and legacy anchors while archive content
 });
 
 test("homepage hero and navigation share a compact fingerprinted poster", async () => {
-  const posterPath = home.match(/poster="(\/assets\/images\/Robot\/hero-robot-[a-f0-9]{8}\.webp)"/)?.[1];
+  const posterPath = heroStyles.match(/url\("(\/assets\/images\/Robot\/hero-robot-[a-f0-9]{8}\.webp)"\)/)?.[1];
   assert.ok(posterPath, "hero poster must use a fingerprinted image");
   assert.ok(homeVisualNavigation.includes(`image: "${posterPath}"`), "navigation must reuse the same image");
 
@@ -190,12 +193,13 @@ test("public photo illustrations do not show redundant explanatory captions", as
   assert.match(historyArchive, /image\.sourceIds\.map/);
 });
 
-test("the homepage keeps all twelve illustrated entries and preserves legacy navigation", () => {
+test("the homepage keeps all ten active illustrated entries and preserves legacy navigation", () => {
   const modules = homeVisualNavigation.match(/const homeNavigationModules: HomeNavigationModule\[\] = \[([\s\S]*?)\n\];/)?.[1] ?? "";
   assert.deepEqual(Array.from(modules.matchAll(/title: "([^"]+)"/g), ([, title]) => title), [
-    "认识吉甲", "机器人展示", "加入吉甲", "像素吉甲", "战场模拟", "吉甲社区", "AI 沙龙", "赛事与荣誉", "校内赛", "设计实验室", "团队历程", "低空微专业",
+    "认识吉甲", "机器人展示", "加入吉甲", "像素吉甲", "战场模拟", "吉甲社区", "AI 沙龙", "赛事与荣誉", "团队历程", "低空微专业",
   ]);
-  assert.equal((modules.match(/image: /g) ?? []).length, 12);
+  assert.equal((modules.match(/image: /g) ?? []).length, 10);
+  assert.doesNotMatch(modules, /href: "\/(?:campus-competition|design-lab)"/);
   assert.equal((modules.match(/experience: true/g) ?? []).length, 4);
   assert.equal((modules.match(/href: "\/dashboard"/g) ?? []).length, 1);
   assert.equal((modules.match(/href: "\/programs\/ai-salon"/g) ?? []).length, 1);
@@ -204,7 +208,7 @@ test("the homepage keeps all twelve illustrated entries and preserves legacy nav
   assert.match(homeVisualNavigation, /prefetch=\{module\.experience \? "intent" : "viewport"\}/);
   assert.match(routes, /route\("programs\/ai-salon",/);
   assert.doesNotMatch(home, /25 张荣誉证书原图/);
-  for (const path of ["/about", "/robots", "/join", "/events-and-honors", "/campus-competition", "/design-lab", "/team-history", "/micro-specialties/low-altitude-intelligent-sensing-control"]) {
+  for (const path of ["/about", "/robots", "/join", "/events-and-honors", "/team-history", "/micro-specialties/low-altitude-intelligent-sensing-control"]) {
     assert.ok(modules.includes(`href: "${path}"`), `missing homepage route ${path}`);
   }
   for (const [anchor, destination] of [
@@ -216,9 +220,6 @@ test("the homepage keeps all twelve illustrated entries and preserves legacy nav
   ]) {
     assert.ok(home.includes(`"${anchor}": "${destination}"`), `missing legacy mapping for ${anchor}`);
   }
-  assert.match(home, /autoPlay=\{!prefersReducedMotion\}/);
-  assert.match(home, /preload=\{prefersReducedMotion \? "none" : "metadata"\}/);
-  assert.match(home, /if \(prefersReducedMotion\) heroVideoRef\.current\?\.pause\(\)/);
   assert.match(home, /<HomeVisualNavigation \/>/);
   assert.doesNotMatch(home, /home-base-feature|to="\/base"|从每日通信开始/);
   assert.doesNotMatch(home, /home-space-entry--manage|个人工作台/);
@@ -301,8 +302,8 @@ test("the homepage preserves photo proportions with a single equal-width desktop
   const tabletGrid = styles.match(/@media \(min-width: 768px\) and \(max-width: 1023px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(desktopGrid, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(desktopGrid, /--home-photo-height: clamp\(17\.5rem, 21vw, 20rem\)/);
-  assert.match(desktopGrid, /grid-template-rows: var\(--home-photo-height\) calc\(var\(--home-photo-height\) \* 0\.85\) var\(--home-photo-height\)/);
-  assert.match(tabletGrid, /grid-template-rows: var\(--home-photo-height\) repeat\(2, calc\(var\(--home-photo-height\) \* 0\.7\)\) var\(--home-photo-height\)/);
+  assert.match(desktopGrid, /grid-template-rows: var\(--home-photo-height\) calc\(var\(--home-photo-height\) \* 0\.85\) var\(--home-photo-height\);/);
+  assert.match(tabletGrid, /grid-template-rows: var\(--home-photo-height\) repeat\(2, calc\(var\(--home-photo-height\) \* 0\.7\)\) var\(--home-photo-height\);/);
   for (const [card, placement] of [
     ["about", /grid-column: 1; grid-row: 1;/],
     ["robots", /grid-column: 2; grid-row: 1;/],
@@ -567,8 +568,8 @@ test("public footer stays shared across public content pages and keeps only its 
 });
 
 test("homepage mobile view prioritizes navigation without duplicating the desktop gallery", () => {
-  assert.match(home, /public-home-hero relative min-h-\[64svh\]/);
-  assert.match(home, /flex min-h-\[64svh\] items-center sm:min-h-\[92svh\]/);
+  assert.match(hero, /className="public-home-hero"/);
+  assert.match(heroStyles, /\.public-home-hero\s*\{[^}]*height: 100dvh/);
   assert.match(home, /<PublicFooter compactMobile=\{routePage === "home"\} \/>/);
   assert.match(homeVisualNavigation, /className="home-mobile-navigation[^"]*sm:hidden"/);
   assert.match(homeVisualNavigation, /homeNavigationModules\s*\.filter\(\(module\) => module\.href !== "\/about" && module\.href !== "\/join"\)/);

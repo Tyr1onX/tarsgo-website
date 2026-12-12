@@ -144,6 +144,20 @@ test("auth identity requests are deduplicated and API 500 keeps the last verifie
   }
 });
 
+test("guest navbar rechecks do not echo account-change broadcasts after session expiry", async (t) => {
+  const messages = [];
+  t.mock.method(BroadcastChannel.prototype, "postMessage", message => messages.push(message.type));
+  const user = { id: 91322, role: { id: 1, name: "user" } };
+  t.mock.method(globalThis, "fetch", async () => Response.json({ code: 401 }, { status: 401 }))
+    .mock.mockImplementationOnce(async () => Response.json({ code: 0, data: { user } }));
+
+  assert.deepEqual(await getCurrentUser({ force: true }), user);
+  await assert.rejects(getCurrentUser({ force: true }), { status: 401 });
+  assert.deepEqual(messages, ["identity-changed"]);
+  await assert.rejects(getCurrentUser({ force: true }), { status: 401 });
+  assert.deepEqual(messages, ["identity-changed"]);
+});
+
 test("logout clears the previous account's in-memory weekly dashboard snapshot", async () => {
   const originalFetch = globalThis.fetch;
   const user = { id: 91_323, email: "logout@example.test", role: { id: 1, name: "admin", displayName: "管理员" } };

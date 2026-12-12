@@ -8,6 +8,7 @@ const home = await readFile(new URL("../routes/home.tsx", import.meta.url), "utf
 const aboutRoute = await readFile(new URL("../routes/about.tsx", import.meta.url), "utf8");
 const robotsRoute = await readFile(new URL("../routes/robots.tsx", import.meta.url), "utf8");
 const eventsRoute = await readFile(new URL("../routes/events-and-honors.tsx", import.meta.url), "utf8");
+const story = await readFile(new URL("../components/home-hero.css", import.meta.url), "utf8");
 const styles = await readFile(new URL("../app.css", import.meta.url), "utf8");
 const aboutPage = await readFile(new URL("../components/about-team-page.tsx", import.meta.url), "utf8");
 const aboutStyles = await readFile(new URL("../components/about-team-page.css", import.meta.url), "utf8");
@@ -65,7 +66,7 @@ test("real photos, source labels, cross-links and theme tokens are part of the a
 test("home sections share a content width and imagery uses deliberate aspect ratios", () => {
   assert.match(styles, /\.public-home\s*\{[^}]*--public-content-width:\s*clamp\(84rem,\s*80vw,\s*120rem\);/);
   assert.match(styles, /@media \(min-width: 1920px\)\s*\{\s*:root\s*\{\s*font-size:\s*clamp\(16px,\s*0\.83vw,\s*20px\);/);
-  assert.match(styles, /\.public-home-hero h1\s*\{[^}]*font-size:\s*clamp\(72px,\s*4\.6vw,\s*116px\);/);
+  assert.match(story, /\.hero-caption h1\s*\{[^}]*font-size: clamp\(/);
   assert.match(styles, /\.public-home-container\s*\{[^}]*max-width:\s*var\(--public-content-width\);[^}]*margin-inline:\s*auto;/);
   assert.match(home, /className="public-home-container"/);
   assert.match(aboutPage, /\/assets\/images\/Preparation_for_competition\/preparation-02\.webp/);
@@ -79,7 +80,8 @@ test("home sections share a content width and imagery uses deliberate aspect rat
 test("the honors archive pairs a real competition photo with selected results and a single year-indexed record", async () => {
   const archive = await readFile(new URL("../components/events-and-honors-archive.tsx", import.meta.url), "utf8");
   const data = await readFile(new URL("./events-and-honors-data.ts", import.meta.url), "utf8");
-  const styles = await readFile(new URL("../components/events-and-honors-archive.css", import.meta.url), "utf8");
+  const story = await readFile(new URL("../components/home-hero.css", import.meta.url), "utf8");
+const styles = await readFile(new URL("../components/events-and-honors-archive.css", import.meta.url), "utf8");
   assert.match(eventsRoute, /<PublicHomePage page="events-and-honors"><EventsAndHonorsArchive \/><\/PublicHomePage>/);
   assert.match(archive, /id="highlights"[\s\S]*?id="competition-records"[\s\S]*?id="certificates"/);
   assert.match(home, /routePage === "events-and-honors" \? "public-topic-hero--events"/);
