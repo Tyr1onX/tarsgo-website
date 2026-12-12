@@ -4,7 +4,7 @@ import test from "node:test";
 
 const appCss = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 const adminCss = readFileSync(new URL("../admin-design.css", import.meta.url), "utf8");
-const story = readFileSync(new URL("../components/home-story.css", import.meta.url), "utf8");
+const story = readFileSync(new URL("../components/home-hero.css", import.meta.url), "utf8");
 const timeCoordinationRoute = readFileSync(new URL("../routes/admin/timetable-availability.tsx", import.meta.url), "utf8");
 
 test("both themes provide semantic foreground and status tokens", () => {

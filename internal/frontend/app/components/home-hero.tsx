@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import "./home-story.css";
+import "./home-hero.css";
 
 const footage = 5.25;
 const seal = 1.1;

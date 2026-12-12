@@ -1,0 +1,238 @@
+/* The canvas scrolls on its own track. The film and the document stay at the same origin. */
+:root[data-home-opening="pending"] .public-home:has(#hero[data-phase="initial"])::after,
+.imprint-scroll {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  content: "";
+  background: radial-gradient(ellipse at 64% 54%, #84958c, #18201f 38%, #0b0e0e 82%);
+}
+:root:has(.public-home #hero) {
+  scrollbar-gutter: stable;
+}
+:root:has(.imprint-skip) {
+  overflow: hidden;
+}
+.imprint-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: none;
+  outline: none;
+}
+.imprint-scroll::after {
+  content: "";
+  display: block;
+  height: 175svh;
+}
+.imprint-scroll canvas {
+  display: block;
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.imprint-skip {
+  position: fixed;
+  z-index: 81;
+  right: max(1.4rem, 4vw);
+  bottom: max(1.6rem, env(safe-area-inset-bottom));
+  min-height: 44px;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: #edf1ed;
+  text-shadow: 0 1px 4px #0b0e0e;
+  cursor: pointer;
+}
+.imprint-skip span {
+  margin-left: 0.6rem;
+  font-size: 1rem;
+}
+.public-home:has(.imprint-skip) :is(nav, #home-navigation, .home-mobile-navigation, .home-sponsors, footer, .hero-caption) {
+  visibility: hidden;
+}
+.public-home:has(#hero[data-phase="home"]) nav[aria-label="主导航"] {
+  animation: home-enter 0.95s both;
+}
+.public-home:has(#hero) .site-navbar:not(.site-navbar--scrolled) {
+  background: linear-gradient(180deg, rgb(4 12 11 / 72%), transparent);
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.public-home:has(#hero) .site-navbar:not(.site-navbar--scrolled) .site-logo__image--dark {
+  display: block;
+}
+.public-home:has(#hero) .site-navbar:not(.site-navbar--scrolled) .site-logo__image--light {
+  display: none;
+}
+.public-home:has(#hero) .site-navbar:not(.site-navbar--scrolled) a[href="/login"] {
+  color: #edf1ed;
+  border-color: #edf1ed87;
+  background: #0b0e0e33;
+}
+.public-home-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  height: 100dvh;
+  background: #0b0e0e url("/assets/images/Robot/hero-robot-166a7390.webp") center/cover;
+  color: #edf1ed;
+}
+.public-home-hero:has(video[data-playing]) {
+  background: #000;
+}
+.public-home-hero video {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  max-width: none;
+  width: min(232vw, max(100%, 177.77778dvh));
+  height: auto;
+  aspect-ratio: 16/9;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    width 1.65s cubic-bezier(0.22, 0.75, 0.25, 1),
+    top 1.65s cubic-bezier(0.22, 0.75, 0.25, 1);
+}
+.public-home-hero video[data-playing] {
+  opacity: 1;
+}
+.public-home-hero[data-phase="home"] video {
+  width: max(100%, 177.77778dvh);
+}
+.hero-caption {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding-block: 12svh;
+  background:
+    linear-gradient(0deg, #0b1110ed, transparent 72%), linear-gradient(75deg, #0b16159c, transparent 66%);
+}
+[data-phase="home"] .hero-caption {
+  animation: home-enter 1.2s both;
+}
+[data-phase="home"] .hero-caption :is(p, h1, .hero-actions) {
+  animation: home-rise 1s cubic-bezier(0.22, 0.74, 0.3, 1) both;
+}
+[data-phase="home"] .hero-caption h1 {
+  animation-delay: 0.13s;
+}
+[data-phase="home"] .hero-actions {
+  animation-delay: 0.28s;
+}
+@keyframes home-enter {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+.hero-caption p {
+  font-size: clamp(0.8rem, 1.15vw, 1.2rem);
+  letter-spacing: 0.14em;
+}
+.hero-caption p span {
+  padding-left: 1.2rem;
+  margin-left: 1rem;
+  border-left: 1px solid #d0ad69;
+  letter-spacing: 0.09em;
+}
+.hero-caption h1 {
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+
+  line-height: 1.19;
+}
+.hero-caption h1 {
+  font-size: clamp(2.35rem, min(7vw, 13vh), 9rem);
+  margin: 1.3rem 0 2.7rem;
+}
+.hero-caption em {
+  font-style: normal;
+  color: #f1d794;
+}
+.hero-actions {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+}
+.hero-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6em;
+  font-size: 0.94rem;
+  min-height: 46px;
+  font-weight: 600;
+}
+.hero-actions a:first-child {
+  padding: 0.25rem 1.4rem;
+  background: #edcf8d;
+  color: #101715;
+}
+.hero-actions span {
+  font-size: 1.25em;
+  transition: transform 0.35s;
+}
+.hero-actions a:hover span[aria-hidden] {
+  transform: translateX(4px);
+}
+@media (max-aspect-ratio: 3/4) {
+  .public-home-hero[data-phase="home"] video {
+    top: 34%;
+    width: max(100vw, 120.9dvh);
+  }
+  [data-phase="home"] .hero-caption {
+    background: linear-gradient(0deg, #0b0e0e 32%, transparent 65%);
+  }
+}
+@media (max-width: 700px) {
+  .hero-caption {
+    padding-block: 11svh;
+  }
+  .hero-caption p {
+    letter-spacing: 0.06em;
+    font-size: 0.75rem;
+  }
+  .hero-caption p span {
+    padding-left: 0.7rem;
+    margin-left: 0.6rem;
+  }
+  .hero-caption h1 {
+    font-size: 11vw;
+    margin-bottom: 2rem;
+  }
+  .hero-actions {
+    gap: 1.5rem;
+  }
+  .hero-actions a {
+    font-size: 0.86rem;
+    gap: 1em;
+  }
+
+}
+@media (max-height: 480px) {
+  .hero-caption {
+    padding-block: 6vh;
+  }
+  .hero-caption h1 {
+    font-size: 10vh;
+    margin: 0.6rem 0 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-home:has(#hero) *,
+  .public-home:has(#hero) *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
