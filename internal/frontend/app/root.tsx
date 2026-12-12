@@ -89,6 +89,15 @@ export default function App() {
   const pageAnimation = useRef<Animation | null>(null);
 
   useLayoutEffect(() => {
+    // Visitors who enter a content or business route have already bypassed the intro.
+    // Returning home must not block navigation or account operations.
+    if (location.pathname !== "/") {
+      try {
+        window.sessionStorage.setItem("tarsgo-opening-seen", "1");
+      } catch {
+        // Storage is optional.
+      }
+    }
     if (previousPathname.current === location.pathname) return;
     previousPathname.current = location.pathname;
 

@@ -104,6 +104,8 @@ export async function testRMUCWorld({origin,command,evaluate,until,screenshot,ch
     checkpoint("logout");
     // The full-screen arena has no account menu. Use the public site's actual logout control.
     await command("Page.navigate",{url:origin+"/"});
+    await wait('document.querySelector("#hero")?.dataset.phase==="home"',"returning member enters homepage without intro");
+    assert.equal(await evaluate('document.querySelectorAll(".imprint-scroll,.imprint-skip").length'),0);
     await click(".navbar-profile-button");
     // Wait for the real menu to finish initializing. Activate its DOM button
     // rather than relying on synthetic coordinate/keyboard timing during layout.
