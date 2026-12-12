@@ -40,11 +40,13 @@ const themeBootstrapScript = `(() => {
   if (meta) meta.setAttribute("content", resolved === "light" ? "#F3F1EB" : "#0B0E0E");
   try {
     if (
-      window.location.pathname === "/" &&
+      window.location.pathname === "/" && !window.location.hash &&
+      !navigator.connection?.saveData &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       window.sessionStorage.getItem("tarsgo-opening-seen") !== "1"
     ) {
       root.dataset.homeOpening = "pending";
+      setTimeout(() => { delete root.dataset.homeOpening; }, 8000);
     }
   } catch {}
 })();`;

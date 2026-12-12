@@ -480,17 +480,8 @@ export async function getCurrentUser(options: { force?: boolean; includeGroups?:
       const isCurrentUnauthorizedRequest = requestGeneration === currentUserRequestGeneration
         && error instanceof ApiError
         && (error.status === 401 || error.status === 403);
-      if (isCurrentUnauthorizedRequest && authSessionCache.version === requestVersion) {
-        clearCurrentAccountPrivateData();
-        clearCurrentAccountGrowthSnapshot();
-      }
-      const stateChanged = isCurrentUnauthorizedRequest && authSessionCache.acceptAnonymousRequest(requestVersion);
-      if (stateChanged) {
-        invalidateCurrentUserRequest();
-        invalidateUserGroupConfirmationStateCache();
-        notifyAuthStateChange(null);
-        announceAccountSessionChange();
-      }
+      // A guest check prompted by another tab must not echo its identity-change event.
+      if (isCurrentUnauthorizedRequest) expireSessionAfterUnauthorized(requestVersion);
       throw error;
     })
     .finally(() => {

@@ -4,7 +4,7 @@ import test from "node:test";
 
 const appCss = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 const adminCss = readFileSync(new URL("../admin-design.css", import.meta.url), "utf8");
-const homeRoute = readFileSync(new URL("../routes/home.tsx", import.meta.url), "utf8");
+const story = readFileSync(new URL("../components/home-story.css", import.meta.url), "utf8");
 const timeCoordinationRoute = readFileSync(new URL("../routes/admin/timetable-availability.tsx", import.meta.url), "utf8");
 
 test("both themes provide semantic foreground and status tokens", () => {
@@ -52,7 +52,6 @@ test("workbench status colors use semantic tokens without a duplicate light pale
 });
 
 test("public image hero keeps its intentionally light text over the dark shade", () => {
-  assert.match(homeRoute, /public-home-hero/);
-  assert.match(homeRoute, /text-white/);
-  assert.match(appCss, /\.public-home-hero-shade\s*\{[^}]*rgba\(10, 14, 14/s);
+  assert.match(story, /\.public-home-hero\s*\{[^}]*color: #edf1ed/);
+  assert.match(story, /\.hero-caption\s*\{[^}]*linear-gradient\(0deg, #0b1110ed/);
 });
