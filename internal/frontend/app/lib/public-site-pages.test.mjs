@@ -193,12 +193,13 @@ test("public photo illustrations do not show redundant explanatory captions", as
   assert.match(historyArchive, /image\.sourceIds\.map/);
 });
 
-test("the homepage keeps all twelve illustrated entries and preserves legacy navigation", () => {
+test("the homepage keeps all ten active illustrated entries and preserves legacy navigation", () => {
   const modules = homeVisualNavigation.match(/const homeNavigationModules: HomeNavigationModule\[\] = \[([\s\S]*?)\n\];/)?.[1] ?? "";
   assert.deepEqual(Array.from(modules.matchAll(/title: "([^"]+)"/g), ([, title]) => title), [
-    "认识吉甲", "机器人展示", "加入吉甲", "像素吉甲", "战场模拟", "吉甲社区", "AI 沙龙", "赛事与荣誉", "校内赛", "设计实验室", "团队历程", "低空微专业",
+    "认识吉甲", "机器人展示", "加入吉甲", "像素吉甲", "战场模拟", "吉甲社区", "AI 沙龙", "赛事与荣誉", "团队历程", "低空微专业",
   ]);
-  assert.equal((modules.match(/image: /g) ?? []).length, 12);
+  assert.equal((modules.match(/image: /g) ?? []).length, 10);
+  assert.doesNotMatch(modules, /href: "\/(?:campus-competition|design-lab)"/);
   assert.equal((modules.match(/experience: true/g) ?? []).length, 4);
   assert.equal((modules.match(/href: "\/dashboard"/g) ?? []).length, 1);
   assert.equal((modules.match(/href: "\/programs\/ai-salon"/g) ?? []).length, 1);
@@ -207,7 +208,7 @@ test("the homepage keeps all twelve illustrated entries and preserves legacy nav
   assert.match(homeVisualNavigation, /prefetch=\{module\.experience \? "intent" : "viewport"\}/);
   assert.match(routes, /route\("programs\/ai-salon",/);
   assert.doesNotMatch(home, /25 张荣誉证书原图/);
-  for (const path of ["/about", "/robots", "/join", "/events-and-honors", "/campus-competition", "/design-lab", "/team-history", "/micro-specialties/low-altitude-intelligent-sensing-control"]) {
+  for (const path of ["/about", "/robots", "/join", "/events-and-honors", "/team-history", "/micro-specialties/low-altitude-intelligent-sensing-control"]) {
     assert.ok(modules.includes(`href: "${path}"`), `missing homepage route ${path}`);
   }
   for (const [anchor, destination] of [
@@ -301,8 +302,8 @@ test("the homepage preserves photo proportions with a single equal-width desktop
   const tabletGrid = styles.match(/@media \(min-width: 768px\) and \(max-width: 1023px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(desktopGrid, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(desktopGrid, /--home-photo-height: clamp\(17\.5rem, 21vw, 20rem\)/);
-  assert.match(desktopGrid, /grid-template-rows: var\(--home-photo-height\) calc\(var\(--home-photo-height\) \* 0\.85\) var\(--home-photo-height\)/);
-  assert.match(tabletGrid, /grid-template-rows: var\(--home-photo-height\) repeat\(2, calc\(var\(--home-photo-height\) \* 0\.7\)\) var\(--home-photo-height\)/);
+  assert.match(desktopGrid, /grid-template-rows: var\(--home-photo-height\) calc\(var\(--home-photo-height\) \* 0\.85\) var\(--home-photo-height\);/);
+  assert.match(tabletGrid, /grid-template-rows: var\(--home-photo-height\) repeat\(2, calc\(var\(--home-photo-height\) \* 0\.7\)\) var\(--home-photo-height\);/);
   for (const [card, placement] of [
     ["about", /grid-column: 1; grid-row: 1;/],
     ["robots", /grid-column: 2; grid-row: 1;/],
