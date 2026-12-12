@@ -1,7 +1,9 @@
+import { prepareDrive } from "./drive";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { landscape, leaves, lightbox, footprintOf } from "./studio";
+import { brandPlate } from "./brand";
 import { lens } from "./lens";
 
 import { INFANTRY_APPEARANCE_ASSETS } from "../../lib/rmuc-infantry-appearance-assets";
@@ -40,6 +42,7 @@ export function startImprint(
   });
   const post = lens(renderer, seal);
   const { floor, uniforms } = landscape(scene, mirror);
+  const plate = brandPlate(scene, signal);
   const x0 = 9.55,
     z0 = 1.7;
   // Render the real hero's normals from the viewing camera. The thin leaves
@@ -104,7 +107,6 @@ export function startImprint(
   const footprint = new T.PlaneGeometry(1.3, 1.3);
   function cast(group: T.Group, child: T.Group) {
     group.add(child);
-    child.scale.setScalar(1.55);
     const foot = new T.Mesh(footprint, shadowMat);
     foot.rotation.x = -PI / 2;
     foot.position.y = 0.006;
@@ -223,6 +225,7 @@ export function startImprint(
       });
     }
   }
+  let leadDrive: (t: number) => void, partnerDrive: (t: number) => void;
   let ready = false,
     profile: Float32Array | undefined;
   async function load() {
@@ -235,6 +238,10 @@ export function startImprint(
     cast(main, hero);
     cast(mate, partner);
     field(track);
+    leadDrive = prepareDrive(main, hero, "04");
+    partnerDrive = prepareDrive(mate, partner, "03");
+    leadDrive(0);
+    partnerDrive(0);
     proof.add(hero.clone());
     await renderer.compileAsync(scene, camera);
     ready = true;
@@ -312,13 +319,28 @@ export function startImprint(
     const parallax = 1 - step(10, 16, t);
     const portrait = 1 - step(0.55, 1, camera.aspect);
     const crane = portrait * 0.54 * step(12.6, 14.95, t) * (1 - step(15.55, 18.85, t));
-    const a = yaw + mouse.x * 0.135 * parallax,
-      b = pitch + mouse.y * 0.066 * parallax + crane;
+    // Pass to the right of 04 instead of taking the lens through its chassis.
+    const pass = step(12.5, 13.65, t) * (1 - step(13.65, 14.95, t));
+    const a = yaw + mouse.x * 0.135 * parallax + (0.69 - 0.64 * portrait) * pass,
+      b = pitch + mouse.y * 0.066 * parallax + crane + 0.18 * pass;
     const safe = mix(1.33 - 0.29 * step(5, 8, t) + 0.12 * step(12, 14, t), mix(1.68, 0.947, portrait), wide);
-    const zoom = max(1, safe / camera.aspect);
-    const r = radius * zoom;
-    target.set(main.position.x, height, main.position.z);
+    const pair = portrait * step(15.3, 16.2, t) * (1 - step(16.6, 18.6, t));
+    const zoom = max(1, (safe + 0.9 * portrait * step(14.95, 15.95, t) * (1 - step(15.95, 17.2, t))) / camera.aspect);
+    const opening = 1 - step(0, 1.45, t);
+    const stacked = camera.aspect < 1.16;
+    const follow = step(12.75, 14.55, t) * (1 - step(15.15, 17.25 - 0.65 * portrait, t));
+    const r =
+      mix(radius, 1.74, follow) *
+      zoom *
+      (1 + opening * (stacked ? 0.09 : 0.25 + 0.32 * (1 - step(1.16, 1.7, camera.aspect))));
+    const axle = step(8.4, 9.95, t) * (1 - step(10.3, 11.9, t));
+    target.set(main.position.x, mix(height, 0.195, axle), main.position.z);
+    if (stacked) target.y -= 0.094 * r * opening;
+    else target.x -= 0.114 * camera.aspect * r * opening;
     target.z -= (1.14 + 0.32 * portrait) * step(13.45, 15.9, t);
+    target.lerp(V(mate.position.x, 0.225, mate.position.z), follow);
+    target.x = mix(target.x, (main.position.x + mate.position.x) / 2, pair);
+    target.z = mix(target.z, (main.position.z + mate.position.z) / 2, pair);
     target.lerp(V(x0, 0, -z0), wide);
     camera.position
       .set(sin(a) * cos(b), sin(b), cos(a) * cos(b))
@@ -330,21 +352,19 @@ export function startImprint(
     camera.fov = fov;
     camera.near = 0.022 + 0.25 * wide;
     camera.updateProjectionMatrix();
+    const exit = step(0, 0.74, t);
+    plate(camera, exit, mouse);
+    if (scroll.style.getPropertyValue("--invitation") !== String(1 - exit))
+      scroll.style.setProperty("--invitation", String(1 - exit));
     return r - 0.38 * step(0, 3, t) * (1 - step(4, 8, t));
   }
   function choreography(t: number, clock: number) {
     fieldTime.value = t;
     twist(t, clock, mouse, profile);
-    const up = step(4.05, 5.5, t),
-      run = step(10.85, 17.55, t);
-    const bend = step(14.25, 17.35, t),
-      move = step(11.7, 17.65, t);
-    main.visible = up > 0;
-    main.position.set(4.48 * run, 0.75 * (up - 1) + 0.024 * bend, -0.86 * bend);
-    main.rotation.y = -0.15 + 0.27 * bend;
-    mate.visible = t > 11.45;
-    mate.position.set(4.37 * move - 0.23, -0.55 * (1 - step(11.45, 12.98, t)) + 0.024 * bend, -3.43 + 0.84 * bend);
-    mate.rotation.y = 0.13 - 0.29 * bend;
+    if (ready) {
+      leadDrive(t);
+      partnerDrive(t);
+    }
     const power = step(6.85, 8.25, t);
     for (const m of lamps) m.emissiveIntensity = 0.02 + power * (1.85 + 1.7 * Math.exp(-((t - 8.32) ** 2) * 3));
     const raise = step(10.9, 14.4, t);
@@ -355,9 +375,7 @@ export function startImprint(
       }
     floor.position.y = -0.001 - 0.42 * step(13.24, 14.5, t);
     ground.constant = -floor.position.y;
-    shadowMat.opacity = up;
-    main.rotation.x = 0.026 * step(13.2, 13.48, t);
-    mate.rotation.x = -main.rotation.x;
+    shadowMat.opacity = step(4.05, 5.5, t);
     key.intensity = 2.5 - 1.74 * raise;
     fill.intensity = 1.4 - 0.98 * raise;
     edgeLight.intensity = step(5.3, 7.3, t) * (1 - step(16, 19, t)) * 1.64;
@@ -467,7 +485,11 @@ export function startImprint(
       cancelAnimationFrame(request);
       clearTimeout(deadline);
       observer.disconnect();
-      const resources = new Set<T.Material | T.BufferGeometry>([footprint, shadowMat, proof.overrideMaterial!]);
+      const resources = new Set<T.Material | T.BufferGeometry>([
+        footprint,
+        shadowMat,
+        proof.overrideMaterial!,
+      ]);
       scene.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();
         if (o instanceof T.Mesh) {

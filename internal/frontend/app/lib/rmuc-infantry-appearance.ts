@@ -1,10 +1,10 @@
+import { mountCadWheel, placePart, type WheelRig } from "./rmuc-wheels.ts";
 import * as THREE from "three";
 import { registerArmorFace } from "./rmuc-armor-appearance.ts";
 
 const wheelParts=["wheel-1","wheel-2","wheel-3","wheel-4"] as const;
 const requiredParts=["base","upper",...wheelParts];
 const candidates=[...requiredParts,"steer-1","steer-2","steer-3","steer-4"];
-type WheelRig={axleYaw:number;steeringCenter?:[number,number,number]};
 const proxyMaterial=new THREE.MeshBasicMaterial();
 
 function sourcePart(name:string) {
@@ -44,11 +44,6 @@ function armorProxy(group:THREE.Group,panel:THREE.Mesh,light:THREE.Mesh) {
   registerArmorFace(panel,normal.clone().transformDirection(inverse),new THREE.Vector3(0,1,0).transformDirection(inverse));
   group.add(detector);
   return normal;
-}
-
-function placePart(group:THREE.Group,pivot:THREE.Vector3,origin:THREE.Vector3) {
-  group.position.copy(pivot).sub(origin);
-  for(const child of group.children)child.position.sub(pivot);
 }
 
 // Create the active CAD entity directly. It has no concealed procedural body,
@@ -160,18 +155,8 @@ export function createCadInfantry(asset:THREE.Group,team:"red"|"blue") {
   const rig=asset.userData.wheelRig as WheelRig[];
   for(const [index,part] of wheelParts.entries()){
     const wheel=parts.get(part)!;
-    const bounds=new THREE.Box3().setFromObject(wheel),center=bounds.getCenter(new THREE.Vector3());
-    const size=bounds.getSize(new THREE.Vector3()),{axleYaw,steeringCenter}=rig[index];
     const steer=parts.get("steer-"+(index+1))!;
-    const mount=steeringCenter?new THREE.Vector3(...steeringCenter):origin;
-    placePart(wheel,center,mount);
-    const display=new THREE.Group();display.rotation.y=-axleYaw;
-    for(const child of [...wheel.children])display.add(child);
-    wheel.add(display);wheel.name=part;wheel.rotation.order="YXZ";wheel.rotation.y=axleYaw;
-    wheel.userData.rollRadius=size.y/2;
-    if(steeringCenter){
-      steer.name="steer-"+(index+1);placePart(steer,mount,origin);steer.add(wheel);robot.add(steer);
-    }else robot.add(wheel);
+    const {center,bounds}=mountCadWheel(robot,wheel,steer,part,rig[index],origin);
 
     // The training contact box remains in the original chassis footprint.
     const guard=new THREE.Group();guard.name="cad-wheel-contact";

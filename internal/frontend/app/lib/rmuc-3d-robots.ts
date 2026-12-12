@@ -487,34 +487,7 @@ export function chassisRadius(robot:THREE.Group) {
   return Math.sqrt(radiusSquared);
 }
 
-export function updateRobotWheels(wheels:readonly THREE.Object3D[],radius:number,scale:number,
-  dx:number,dz:number,yaw:number,yawChange:number,dt:number){
-  const sin=Math.sin(yaw-yawChange/2),cos=Math.cos(yaw-yawChange/2);
-  const x=cos*dx-sin*dz,z=sin*dx+cos*dz;
-  for(const wheel of wheels){
-    const rollRadius=wheel.userData.rollRadius as number|undefined;
-    if(!rollRadius){
-      // Keep the procedural exhibit's fixed-wheel animation.
-      const forward=-Math.sin(yaw)*dx-Math.cos(yaw)*dz;
-      const lateral=Math.cos(yaw)*dx-Math.sin(yaw)*dz;
-      wheel.rotation.x+=(forward+Math.sign(wheel.position.x*wheel.position.z)*lateral+wheel.position.x*scale*yawChange)/radius;
-      continue;
-    }
-    const steer=wheel.parent?.name.startsWith("steer-")?wheel.parent:null;
-    const anchor=steer??wheel;
-    const localX=x+anchor.position.z*scale*yawChange,localZ=z-anchor.position.x*scale*yawChange;
-    if(steer&&Math.hypot(localX,localZ)>1e-6){
-      const turn=Math.atan2(-localX,-localZ)-wheel.rotation.y-steer.rotation.y;
-      // Orient the wheel line via the shortest turn. Reverse rolling takes
-      // up the opposite direction without flipping the steering carrier.
-      const shortest=Math.atan2(Math.sin(2*turn),Math.cos(2*turn))/2;
-      const travel=8*dt; // display response, in radians per simulation second
-      steer.rotation.y+=THREE.MathUtils.clamp(shortest,-travel,travel);
-    }
-    const heading=wheel.rotation.y+(steer?.rotation.y??0);
-    wheel.rotation.x+=(Math.sin(heading)*localX+Math.cos(heading)*localZ)/(rollRadius*scale);
-  }
-}
+export { updateRobotWheels } from "./rmuc-wheels.ts";
 
 export function addRobotPreviews(field: THREE.Group, scene: THREE.Scene, terrain: ArenaTerrain, cadAssets:ReadonlyMap<string,THREE.Group>=new Map()) {
   const exhibit = new THREE.Group();
