@@ -32,21 +32,60 @@
   height: 100%;
   pointer-events: none;
 }
-.imprint-skip {
+.imprint-invitation {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.6rem, env(safe-area-inset-bottom));
+  translate: -50%;
+  color: #fff3d8;
+  font-size: .8rem;
+  letter-spacing: .28em;
+  text-shadow: 0 1px 4px #0b0e0e;
+  opacity: var(--invitation, 1);
+  pointer-events: none;
+}
+.imprint-invitation::after {
+  content: "";
+  display: block;
+  margin: .45rem auto;
+  width: .55rem;
+  height: .55rem;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  rotate: 45deg;
+}
+.imprint-skip,
+.imprint-sound {
   position: fixed;
   z-index: 81;
-  right: max(1.4rem, 4vw);
   bottom: max(1.6rem, env(safe-area-inset-bottom));
   min-height: 44px;
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  color: #edf1ed;
-  text-shadow: 0 1px 4px #0b0e0e;
+  color: #fff3d8;
   cursor: pointer;
 }
-.imprint-skip span {
-  margin-left: 0.6rem;
-  font-size: 1rem;
+.imprint-skip {
+  left: max(1rem, 4vw);
+  padding-inline: 1rem;
+  background: #0b1413;
+}
+.imprint-skip:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.imprint-sound {
+  right: max(1rem, 4vw);
+  width: 44px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 1px 3px #07110f);
+}
+.imprint-sound[aria-pressed="false"] {
+  color: #edf1edcc;
+}
+.imprint-sound:focus-visible,
+.imprint-skip:focus-visible {
+  outline: 2px solid #fff3d8;
+  outline-offset: 2px;
 }
 .public-home:has(.imprint-skip) :is(nav, #home-navigation, .home-mobile-navigation, .home-sponsors, footer, .hero-caption) {
   visibility: hidden;
