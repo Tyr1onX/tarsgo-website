@@ -92,3 +92,11 @@ test("all native upload entry points use the shared field except the existing av
   assert.match(avatar, /aria-label="更换头像"/);
   assert.match(avatar, /avatar: file/);
 });
+
+test("compact upload shows its field label and campus badge has a clear upload action and format hint", async () => {
+  assert.ok(field.includes('<strong>{variant === "dropzone" ? chooserLabel : label}</strong>'));
+  const editor = await source("../components/campus-team-editor.tsx");
+  assert.ok(editor.includes('label="队徽（选填）"'));
+  assert.ok(editor.includes('triggerLabel={badgeUrl || badgeFiles.length ? "更换队徽" : "上传队徽"}'));
+  assert.ok(editor.includes('hint="JPG、PNG 或 WebP，不超过 10 MB"'));
+});

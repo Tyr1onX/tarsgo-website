@@ -117,7 +117,7 @@ export function FileUploadField({
           <span className="file-upload-field__upload-icon" aria-hidden="true"><UploadIcon /></span>
         ) : null}
         <div className="file-upload-field__chooser-copy">
-          {variant === "dropzone" ? <strong>{chooserLabel}</strong> : null}
+          <strong>{variant === "dropzone" ? chooserLabel : label}</strong>
           {hint ? <span id={helperId}>{hint}</span> : variant === "dropzone" ? <span>点击选择{multiple ? "或拖入文件" : "文件"}</span> : null}
         </div>
         <button

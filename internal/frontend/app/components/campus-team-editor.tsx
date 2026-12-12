@@ -83,7 +83,7 @@ export function CampusTeamEditor({ event, team, actor, admin, onClose, onSaved }
       <label className="admin-field-label">队伍名称<input className="admin-field" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label className="admin-field-label">队伍口号（选填）<textarea className="admin-field" maxLength={300} rows={2} value={slogan} onChange={(e) => setSlogan(e.target.value)} /></label>
       {badgeUrl && <div className="flex items-center gap-3"><img className="size-16 rounded-lg object-contain" src={badgeUrl} alt="当前队徽" /><button type="button" className="admin-button admin-button--secondary" onClick={() => { setBadgeUrl(""); setBadgeFiles([]); }}>移除队徽</button></div>}
-      <FileUploadField label="队徽（选填）" variant="compact" accept="image/jpeg,image/png,image/webp" files={badgeFiles} onFilesChange={setBadgeFiles}
+      <FileUploadField label="队徽（选填）" variant="compact" triggerLabel={badgeUrl || badgeFiles.length ? "更换队徽" : "上传队徽"} hint="JPG、PNG 或 WebP，不超过 10 MB" accept="image/jpeg,image/png,image/webp" files={badgeFiles} onFilesChange={setBadgeFiles}
         validateSelection={(files) => files.some((file) => file.size > 10 * 1024 * 1024) ? "图片不能超过 10 MB" : null} />
       <div className="space-y-2">
         <h3 className="font-semibold">参赛成员</h3>
