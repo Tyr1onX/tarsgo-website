@@ -1,3 +1,4 @@
+import { cue, end, type OpeningSound } from "./sound";
 import { prepareDrive } from "./drive";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -15,6 +16,7 @@ export function startImprint(
   signal: AbortSignal,
   handoff: () => void,
   fallback: () => void,
+  sound: { current: OpeningSound | null },
 ) {
   if (signal.aborted) return;
   const gl = canvas.getContext("webgl2", { powerPreference: "high-performance" });
@@ -427,8 +429,6 @@ export function startImprint(
     post.render(t, focus, camera.near);
   }
 
-  const cue = 8,
-    end = 25.6;
   let t = 0,
     last = performance.now(),
     auto = false,
@@ -462,6 +462,7 @@ export function startImprint(
       clock += dt;
       mouse.lerp(pointer, 1 - Math.exp(-dt * 4.8));
       draw(t, clock);
+      sound.current?.frame(t, auto, main, mate, camera);
       if (t >= end && auto) return handoff();
       // Bail out on sustained severe frame starvation, excluding hidden tabs and initial compilation.
       if (document.hidden || clock < 1) {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { createOpeningSound, type OpeningSound } from "./home-imprint/sound";
 import "./home-hero.css";
 
 const footage = 5.25;
@@ -20,6 +21,25 @@ export function HomeHero() {
   const scroll = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const opening = phase === "imprint" || phase === "film";
+
+  const sound = useRef<OpeningSound | null>(null);
+  const [audible, setAudible] = useState(false);
+
+  function silence() {
+    sound.current?.dispose();
+    sound.current = null;
+    setAudible(false);
+  }
+
+  function toggleSound() {
+    if (sound.current) return silence();
+    try {
+      sound.current = createOpeningSound(silence);
+      setAudible(true);
+    } catch {
+      silence();
+    }
+  }
 
   function enter() {
     try {
@@ -60,7 +80,12 @@ export function HomeHero() {
       if (event.key === "Escape") enter();
     }
     document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
+    window.addEventListener("pagehide", silence);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("pagehide", silence);
+      silence();
+    };
   }, [opening]);
 
   useEffect(() => {
@@ -95,7 +120,7 @@ export function HomeHero() {
           if (signal.aborted) return;
           clearTimeout(deadline);
           scroll.current!.focus({ preventScroll: true });
-          startImprint(canvas.current!, scroll.current!, signal, handoff, fallback);
+          startImprint(canvas.current!, scroll.current!, signal, handoff, fallback, sound);
         })
         .catch(fallback);
       return () => {
@@ -126,7 +151,9 @@ export function HomeHero() {
         onSeeked={(event) => {
           if (phase === "home") void event.currentTarget.play().catch(() => {});
         }}
+        onWaiting={() => sound.current?.waiting()}
         onPlaying={(event) => {
+          if (opening) sound.current?.film(event.currentTarget.currentTime - seal);
           event.currentTarget.dataset.playing = "true";
         }}
         onError={(event) => {
@@ -137,7 +164,9 @@ export function HomeHero() {
           delete event.currentTarget.dataset.playing;
         }}
         onTimeUpdate={(event) => {
-          if (phase === "film" && event.currentTarget.currentTime >= footage) enter();
+          if (phase !== "film") return;
+          if (event.currentTarget.currentTime >= footage) enter();
+          else sound.current?.film(event.currentTarget.currentTime - seal);
         }}
         onEnded={(event) => {
           event.currentTarget.currentTime = footage;
@@ -150,9 +179,22 @@ export function HomeHero() {
         </div>
       )}
       {opening && (
-        <button type="button" className="imprint-skip" onClick={enter}>
-          跳过开场 <span aria-hidden="true">↗</span>
-        </button>
+        <>
+          <button type="button" className="imprint-skip" onClick={enter}>跳过开场</button>
+          <button
+            type="button"
+            className="imprint-sound"
+            aria-label="开场声音"
+            aria-pressed={audible}
+            title={audible ? "关闭声音" : "开启声音"}
+            onClick={toggleSound}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
+              <path d="M3 10v4m4.5-7v10M12 3v18m4.5-14v10M21 10v4" />
+              {!audible && <path d="M3 21 21 3" />}
+            </svg>
+          </button>
+        </>
       )}
       <div className="hero-caption" inert={opening}>
         <div className="public-home-container">
