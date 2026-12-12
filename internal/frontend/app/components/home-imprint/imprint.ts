@@ -9,7 +9,6 @@ import { CAD_MODELS } from "../../lib/rmul-3d-cad-assets";
 
 export function startImprint(
   canvas: HTMLCanvasElement,
-  video: HTMLVideoElement,
   scroll: HTMLElement,
   signal: AbortSignal,
   handoff: () => void,
@@ -35,11 +34,10 @@ export function startImprint(
   const { sin, cos, min, max, PI } = Math;
   const mix = T.MathUtils.lerp,
     step = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
-  // The parked film frame is both the ink mask and the final, pixel-matched plate.
-  const plate = document.createElement("canvas");
-  plate.width = 1;
-  plate.height = 1;
-  const seal = new T.CanvasTexture(plate);
+  // Original imprint mask and final plate, matched to the parked film frame.
+  const seal = new T.TextureLoader().load("/assets/images/Home/imprint-seal-bdc275a5.png", undefined, undefined, () => {
+    if (!signal.aborted) fallback();
+  });
   const post = lens(renderer, seal);
   const { floor, uniforms } = landscape(scene, mirror);
   const x0 = 9.55,
@@ -438,12 +436,6 @@ export function startImprint(
             if (!signal.aborted) fallback();
           });
       }
-      if (plate.width === 1 && video.readyState >= 2 && !video.seeking && video.currentTime > 0) {
-        plate.width = video.videoWidth;
-        plate.height = video.videoHeight;
-        plate.getContext("2d")!.drawImage(video, 0, 0);
-        seal.needsUpdate = true;
-      }
       const dest = min(ready ? cue : 0.74, (cue * fraction) / 0.985);
       if (fraction < 0.97) auto = false;
       if (ready && fraction >= 0.985 && t >= cue - 0.025) auto = true;
@@ -451,7 +443,6 @@ export function startImprint(
       else t += T.MathUtils.clamp((dest - t) * (1 - Math.exp(-dt * 7.6)), -4.5 * dt, 4 * dt);
       clock += dt;
       mouse.lerp(pointer, 1 - Math.exp(-dt * 4.8));
-      if (t > 21 && plate.width === 1) return fallback();
       draw(t, clock);
       if (t >= end && auto) return handoff();
       // Bail out on sustained severe frame starvation, excluding hidden tabs and initial compilation.

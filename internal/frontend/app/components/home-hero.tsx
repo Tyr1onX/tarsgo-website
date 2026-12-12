@@ -95,7 +95,7 @@ export function HomeHero() {
           if (signal.aborted) return;
           clearTimeout(deadline);
           scroll.current!.focus({ preventScroll: true });
-          startImprint(canvas.current!, video, scroll.current!, signal, handoff, fallback);
+          startImprint(canvas.current!, scroll.current!, signal, handoff, fallback);
         })
         .catch(fallback);
       return () => {
