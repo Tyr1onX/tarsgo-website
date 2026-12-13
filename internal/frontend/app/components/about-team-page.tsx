@@ -1,3 +1,4 @@
+import { Symbiosis } from "./symbiosis/gallery";
 import { useState } from "react";
 import { Link } from "react-router";
 import { teamHistorySources } from "../data/team-history";
@@ -119,6 +120,7 @@ export function AboutTeamPage({ groups }: { groups: AboutGroup[] }) {
             <div className="about-section-heading">
               <p className="about-eyebrow">ONE ROBOT, MANY HANDS</p>
               <h2 id="about-groups-heading">一台机器人，由五种专长共同完成。</h2>
+              <Symbiosis groups={groups} />
             </div>
             <ul className="about-groups-list">
               {groups.map((group, index) => (
