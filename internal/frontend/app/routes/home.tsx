@@ -270,7 +270,7 @@ export function PublicHomePage({ page = "home", children }: { page?: PublicPage;
       <div className="public-route-content">
       {routePage === "home" ? (
         <HomeHero />
-      ) : routePage === "join" ? null : (
+      ) : routePage === "join" || routePage === "team-history" ? null : (
         <section className={"public-topic-hero relative isolate overflow-hidden " + (routePage === "robots" ? "public-topic-hero--robots" : routePage === "events-and-honors" ? "public-topic-hero--events" : "")}>
           <img
             src={topic?.image}

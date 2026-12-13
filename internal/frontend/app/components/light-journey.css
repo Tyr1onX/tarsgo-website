@@ -1,0 +1,309 @@
+.lj {
+  height: 1100svh;
+  background: #070d14;
+  color: #fff6e2;
+}
+.lj-stage {
+  height: 100svh;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    circle at 70% 45%,
+    #764927,
+    #142533 22%,
+    #060b12 55%
+  );
+}
+.lj-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.lj-stage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #030914db, transparent 63%),
+    linear-gradient(#03091399, transparent 28%, transparent 70%, #030913e6);
+  z-index: -1;
+}
+.lj header,
+.lj nav,
+.lj-shot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inset-inline: 7%;
+}
+.lj header {
+  top: max(88px, 12%);
+  font-size: 13px;
+  letter-spacing: 0.13em;
+}
+.lj nav {
+  bottom: 4%;
+  border-top: 1px solid #ffe4b644;
+  font: 14px monospace;
+}
+.lj button,
+.lj a {
+  cursor: pointer;
+}
+.lj nav button {
+  min-height: 44px;
+  padding: 0 1%;
+  color: #bec6ce;
+  border-top: 2px solid transparent;
+}
+.lj nav button[aria-current],
+.lj nav button:hover {
+  color: #ffce86;
+  border-color: currentColor;
+}
+.lj-shot {
+  top: 52%;
+  transform: translateY(-50%);
+  opacity: var(--opacity, 1);
+  perspective: 1100px;
+}
+.lj-text {
+  width: 44%;
+  text-shadow: 0 2px 10px #020a13;
+  transform: translateZ(calc(150px * var(--depth, 0)));
+}
+.lj small,
+.lj-film span,
+.lj b {
+  color: #f6c88c;
+  font: 13px monospace;
+  letter-spacing: 0.13em;
+}
+.lj strong {
+  display: block;
+  font:
+    normal clamp(76px, 10vw, 168px)/1.25 "Songti SC",
+    serif;
+  letter-spacing: 0.09em;
+  margin: 0.08em 0;
+}
+.lj h2 {
+  font:
+    500 clamp(20px, 2vw, 36px)/1.4 "Songti SC",
+    serif;
+}
+.lj p {
+  color: #dee4e9;
+  line-height: 1.85;
+  max-width: 26em;
+  margin: 1em 0;
+}
+.lj-text a,
+.lj-text button {
+  display: inline-block;
+  margin-top: 1.3em;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f3ca87aa;
+  font-size: 14px;
+}
+.lj a:hover,
+.lj-text button:hover {
+  color: #ffcb82;
+}
+.lj b {
+  display: block;
+  font-size: 17px;
+}
+.lj-film {
+  width: 47%;
+  transform: translateZ(calc(var(--depth, 0) * 480px)) rotateY(-14deg)
+    rotateZ(2deg);
+  background: #060e16;
+  padding: 8px;
+  border: 1px solid #ffdba780;
+  box-shadow:
+    0 0 50px #ffac4938,
+    12px 8px #151d24,
+    13px 9px #f7cb8744;
+}
+.lj-film img {
+  width: 100%;
+  max-height: 43svh;
+  object-fit: contain;
+}
+.lj-film span {
+  display: block;
+  padding: 10px 0 3px;
+}
+.lj-shot[data-year="2024"] .lj-film {
+  transform: translateZ(calc(76px + var(--depth, 0) * 480px));
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .lj-stage:after {
+    background: linear-gradient(
+      #03091399,
+      transparent 30%,
+      #030913da 52%,
+      #030913
+    );
+  }
+  .lj header {
+    top: 76px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .lj-shot {
+    flex-direction: column-reverse;
+    top: 53%;
+    gap: 2svh;
+  }
+  .lj-text {
+    width: 100%;
+  }
+  .lj-shot:not(:has(.lj-film)) {
+    top: 62%;
+  }
+  .lj strong {
+    font-size: 8svh;
+  }
+  .lj p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 7px 0;
+  }
+  .lj-text a,
+  .lj-text button {
+    margin-top: 8px;
+  }
+  .lj-film {
+    width: 84%;
+    padding: 3px;
+  }
+  .lj-film img {
+    max-height: 21svh;
+  }
+  .lj-film span,
+  .lj small {
+    font-size: 11px;
+    padding: 4px 0;
+  }
+  .lj nav {
+    inset-inline: 2%;
+    bottom: 1%;
+    font-size: 11px;
+  }
+  .lj nav button {
+    padding: 0;
+    min-width: 24px;
+  }
+  .lj b {
+    font-size: 14px;
+  }
+  .lj-shot[data-year="2024"] .lj-film {
+    transform: translateZ(calc(var(--depth, 0) * 480px));
+  }
+}
+@media (max-height: 600px) {
+  .lj-stage {
+    min-height: 570px;
+  }
+  .lj header {
+    top: 64px;
+  }
+  .lj strong {
+    font-size: 56px;
+  }
+  .lj p {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lj-stage canvas {
+    display: none;
+  }
+  .lj-film {
+    transform: none;
+  }
+}
+.lj-stage:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: repeating-radial-gradient(
+    circle at 70% 45%,
+    transparent 0 31px,
+    #ffd38a38 32px,
+    transparent 33px 46px
+  );
+}
+.lj-shot:not([data-year]) strong {
+  font-size: min(9vw, 16svh);
+}
+.team-history-archive {
+  scroll-margin-top: 76px;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .lj-shot:not([data-year]) strong {
+    font-size: 14vw;
+  }
+  .lj header {
+    top: 80px;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .lj-film img {
+    max-height: 16svh;
+  }
+  .lj p {
+    font-size: 12px;
+  }
+  .lj-shot {
+    top: 54%;
+    gap: 6px;
+  }
+  .lj h2 {
+    font-size: 16px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .lj-stage {
+    min-height: 0;
+  }
+  .lj header {
+    top: 62px;
+    font-size: 10px;
+  }
+  .lj nav {
+    bottom: 0;
+    font-size: 10px;
+  }
+  .lj-shot {
+    top: 54%;
+  }
+  .lj strong,
+  .lj-shot:not([data-year]) strong {
+    font-size: 9svh;
+  }
+  .lj h2 {
+    font-size: 14px;
+  }
+  .lj p,
+  .lj b,
+  .lj small,
+  .lj-film span,
+  .lj-text a,
+  .lj-text button {
+    font-size: 11px;
+    margin: 3px 0;
+    line-height: 1.35;
+  }
+  .lj-film img {
+    max-height: 35svh;
+  }
+}
