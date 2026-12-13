@@ -579,10 +579,10 @@ export function flight(
     const view = views[state.index],
       wide = smooth(time, 0.35, 12.4);
     const distance = view
-      ? view[2] * Math.max(1, 0.71 / camera.aspect)
+      ? view[2] * Math.max(1, 0.86 / camera.aspect)
       : T.MathUtils.lerp(3.85, Math.max(11.72, 14.85 / camera.aspect), wide);
     const az = view
-      ? -0.32 + 0.09 * sin(time * 0.49)
+      ? (-0.32 + 0.09 * sin(time * 0.49)) * smooth(camera.aspect, 0.16, 0.95)
       : 0.4 * cos(0.195 * time) + 0.32 * (1 - wide);
     point.set(
       view?.[0] ?? 0.29 * (1 - wide),
