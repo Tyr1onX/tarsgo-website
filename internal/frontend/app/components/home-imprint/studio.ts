@@ -46,7 +46,7 @@ export function lightbox(renderer: T.WebGLRenderer) {
   tex.dispose();
   return result;
 }
-const noise = `
+export const noise = `
 float hash(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
   v+=dot(v,v.yzx+33.33);
@@ -57,7 +57,11 @@ float noise(vec2 p){
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
 float fbm(vec2 p){
+  #ifdef ARENA_LAKE
+  return .68*noise(p)+.32*noise(p*2.13);
+  #else
   return .55*noise(p)+.27*noise(p*2.13)+.13*noise(p*4.34)+.05*noise(p*9.1);
+  #endif
 }`;
 const world = `
 varying vec3 pos;
@@ -69,8 +73,8 @@ void main(){
 }`;
 
 // A folded caldera around the lake. Angle samples wrap so the orbit never crosses a seam.
-function caldera(scene: T.Scene) {
-  const N = 1792;
+export function caldera(scene: T.Scene | T.Group, N = 1792) {
+  const realtime = N < 1792;
   const points: number[] = [],
     indices: number[] = [],
     zones: number[] = [],
@@ -102,6 +106,8 @@ function caldera(scene: T.Scene) {
   }
   function strip(layer: number, steps: number) {
     const first = zones.length;
+    // The simulator can look back over the ridgeline from above.
+    const rows = steps + (realtime ? 1 : 0);
     for (let i = 0; i < N; i++) {
       const s = i / N,
         a = tau * s,
@@ -113,8 +119,8 @@ function caldera(scene: T.Scene) {
         0.44 + 0.28 * n(13) + 0.24 * n(32) + 0.18 * n(79) + 0.107 * n(210) + 0.063 * n(447) + 0.034 * n(927);
       const h = (crown - 0.35 * cut) * (0.9 + 0.15 * cos(8 * a - 0.83) + 0.11 * sin(17 * a));
       const shore = 0.8 + 1.4 * n(14) + 0.64 * n(27) + 0.3 * n(140);
-      for (let j = 0; j <= steps; j++) {
-        const u = j / steps;
+      for (let j = 0; j <= rows; j++) {
+        const u = Math.min(j / steps, 1);
         const flute = n(108) * 0.36 + n(238) * 0.2 + n(49) * 0.44;
         const gully = Math.abs(sin(a * 43 + 2.1 * n(65) + u * 2.3 + sin(14 * a) * 2 + 0.52 * n(401)));
         let r, y;
@@ -143,27 +149,31 @@ function caldera(scene: T.Scene) {
             u * (near ? 1.63 : 3.85) * ridge * crown * (0.64 + 0.58 * flute) * (1 - 0.73 * cut) -
             0.23 * gully * sin(Math.PI * u);
         }
+        if (j > steps) {
+          r += layer === 1 ? 14 : 4;
+          y = -0.45;
+        }
         points.push(x * r, y, z * r);
         zones.push(layer);
         if (layer === 3 && y > 0.04 && n(43) > 0.34 && j >= 3) {
           const seed = fract(sin(i * 73.61 + j * 43.79) * 4529.32);
-          if (seed < 0.76) {
+          if (seed < (realtime ? 0.45 : 0.76)) {
             const offset = 0.29 * sin(83 * seed);
             fir(x * (r + offset), y - 0.05, z * (r + offset), 0.17 + 0.33 * seed * (0.36 + n(26)), seed * 47);
           }
         }
-        if (j < steps) {
-          const l = first + i * (steps + 1) + j,
-            k = first + ((i + 1) % N) * (steps + 1) + j;
+        if (j < rows) {
+          const l = first + i * (rows + 1) + j,
+            k = first + ((i + 1) % N) * (rows + 1) + j;
           indices.push(l, k, l + 1, l + 1, k, k + 1);
         }
       }
     }
   }
   strip(0, 1);
-  strip(1, 33);
-  strip(2, 12);
-  strip(3, 6);
+  strip(1, realtime ? 15 : 33);
+  strip(2, realtime ? 6 : 12);
+  strip(3, realtime ? 4 : 6);
   const woods = new T.BufferGeometry();
   woods.setAttribute("position", new T.Float32BufferAttribute(firs, 3));
   woods.setAttribute("color", new T.Float32BufferAttribute(needles, 3));
@@ -180,20 +190,21 @@ function caldera(scene: T.Scene) {
       vertexShader: `
       attribute float zone;
       varying float layer;
-      varying vec3 pos,n;
+      varying vec3 pos,n,worldPos;
       void main(){
         pos=position;n=normal;layer=zone;
-        gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+        worldPos=(modelMatrix*vec4(pos,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
       }`,
       fragmentShader:
         noise +
         `
     varying float layer;
-    varying vec3 pos,n;
+    varying vec3 pos,n,worldPos;
     void main(){
       if(pos.y<0.)discard;
       vec3 norm=normalize(n);
-      vec3 view=normalize(pos-cameraPosition);
+      vec3 view=normalize(worldPos-cameraPosition);
       vec3 sun=normalize(vec3(.43,.14,-1.));
       float glow=exp(-length(view-sun)*4.);
       float height=pos.y;
@@ -221,21 +232,27 @@ function caldera(scene: T.Scene) {
       haze+=exp(-abs(height-1.95-.65*sin(.34*p.x))*1.9)*.38*cloud*rim;
       haze*=1.-.67*step(2.5,layer);
       vec3 color=mix(rock,air,haze)+vec3(.51,.28,.105)*glow*glow*(.12+.43*rim);
+      #ifndef ARENA_LAKE
       float contour=height*(layer>2.5?6.:3.6);
       float width=max(.0001,fwidth(contour));
       float line=1.-smoothstep(.012,.02+width,abs(fract(contour+.5)-.5));
       float carved=line*(1.-smoothstep(.17,.58,width))*(1.-rim);
       color+=vec3(.088,.053,.02)*carved*(.36+.64*stone);
+      #endif
       color+=vec3(.077,.054,.024)*exp(-height*26.);
       gl_FragColor=vec4(color,1.);
+      #ifdef ARENA_LAKE
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #endif
     }`,
     }),
   );
   scene.add(terrain);
+  return terrain;
 }
 
-export function landscape(scene: T.Scene, mirror: T.WebGLRenderTarget) {
-  caldera(scene);
+export function lakeSky(scene: T.Scene | T.Group) {
   const sky = new T.Mesh(
     new T.SphereGeometry(105, 48, 24),
     new T.ShaderMaterial({
@@ -260,11 +277,21 @@ export function landscape(scene: T.Scene, mirror: T.WebGLRenderTarget) {
       c+=gold*(.43*exp(-r*4.9)+.72*exp(-r*14.))*(.65+.63*cloud+.15*silk);
       c+=vec3(2.6,1.88,.86)*(1.-smoothstep(.054,.055,r))*(.65+.63*cloud);
       gl_FragColor=vec4(c,1.);
+      #ifdef ARENA_LAKE
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #endif
     }`,
     }),
   );
   sky.renderOrder = -100;
   scene.add(sky);
+  return sky;
+}
+
+export function landscape(scene: T.Scene, mirror: T.WebGLRenderTarget) {
+  caldera(scene);
+  lakeSky(scene);
   const uniforms = {
     reflection: { value: mirror.texture },
     vp: { value: new T.Matrix4() },

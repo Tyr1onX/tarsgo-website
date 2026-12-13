@@ -28,6 +28,7 @@ import { ROBOT_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
 import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_X, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
+import { createLake } from "./rmuc-3d-lake";
 import { createStadium, STADIUM_WIDTH, STADIUM_DEPTH } from "./rmuc-3d-stadium";
 import {createWorldControls,worldButton,type WorldAction,type WorldCommand} from "./rmuc-3d-world-controls";
 import { createTerritoryTeachingVisuals,createTerritoryMatchVisuals,createBasicTeachingVisuals } from "./rmuc-3d-teaching-visual";
@@ -115,7 +116,7 @@ export function mountArena(
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e0e);
   scene.fog = new THREE.Fog(0x0b0e0e, 65, 180);
-  const camera = new THREE.PerspectiveCamera(72, 1, .025, 220);
+  const camera = new THREE.PerspectiveCamera(72, 1, .025, 400);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   let nativeRatio=pixelRatio();
   renderer.setPixelRatio(nativeRatio);
@@ -156,6 +157,8 @@ export function mountArena(
     new THREE.MeshStandardMaterial({ color: 0x252d2b, roughness: .85 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -.06;
+  // Preserve the original projectile plane and its raycast visibility.
+  ground.material.colorWrite = ground.material.depthWrite = false;
   scene.add(ground);
   const explorer = new THREE.Vector3();
   // Observer-only concourse between the arena rail and first seating tier.
@@ -186,6 +189,9 @@ export function mountArena(
   function clearWorldHover(){hoverPoint=null;hoverKey="";tooltip.hidden=true;canvas.style.cursor="";invalidate();}
   const stadium = createStadium(renderer.capabilities.getMaxAnisotropy());
   scene.add(stadium);
+  const compact = window.matchMedia("(pointer: coarse)").matches;
+  let landscape = createLake(settings.quality,compact);
+  scene.add(landscape.lake);
 
   let disposed = false, ready = false, frame = 0, firstFrameStarted=0;
   const pendingAssets=new Set<THREE.Group>();
@@ -374,7 +380,12 @@ export function mountArena(
   audio.setVolume(settings.volume);audio.setEnabled(!settings.muted);
   function applySettings(value:ArenaSettings){
     if(value.quality===settings.quality&&value.muted===settings.muted&&value.volume===settings.volume&&value.sensitivity===settings.sensitivity&&value.invertY===settings.invertY)return;
-    const changed=value.quality!==settings.quality;settings=value;if(changed){qualityCalibration.reset();renderer.setPixelRatio(nativeRatio=pixelRatio());}audio.setVolume(value.volume);audio.setEnabled(!value.muted);publish();invalidate();
+    const changed=value.quality!==settings.quality;settings=value;if(changed){
+      scene.remove(landscape.lake);
+      disposeObjects(landscape.lake);
+      landscape = createLake(settings.quality,compact);
+      scene.add(landscape.lake);
+      qualityCalibration.reset();renderer.setPixelRatio(nativeRatio=pixelRatio());}audio.setVolume(value.volume);audio.setEnabled(!value.muted);publish();invalidate();
   }
   const turnWithSettings=(dx:number,dy:number)=>turnView(look,dx*settings.sensitivity,dy*settings.sensitivity*(settings.invertY?-1:1));
   let countdownCue=0;
@@ -783,6 +794,7 @@ export function mountArena(
     };
     if(match)robotFeedback?.update(match,camera,activeRobot()?.team??(mode==="ai-first"?groundIdentity(observed?.object.name??"")?.team:undefined)??radarPerspective,reducedMotion.matches,{firstPerson:mode==="first"||mode==="ai-first",shieldTrace});
     if(settings.quality==="auto")qualityCalibration.beginFrame(time,ready&&!paused&&!document.hidden&&match?.phase==="running"&&!experiment?.running,mode);
+    landscape.clock.value=time*.001;
     try{renderer.render(scene, camera);}catch(error){if(firstFrameStarted){firstFrameStarted=0;onError("战场渲染失败，请重试");return;}throw error;}finally{qualityCalibration.endFrame();robotFeedback?.restoreMaterials();if(hidden)hidden.object.visible=true;if(mode==="follow"&&following()){camera.position.copy(followDesired);camera.updateMatrixWorld(true);}}
     if(traceEnabled){qaFrames++;qaFrameMs=performance.now()-frameStart;canvas.dataset.worldTargets=JSON.stringify(worldControls?.targets()??{});canvas.dataset.worldFrame=JSON.stringify({view:mode,driving:!!driving,panel:controlPanel,guided});canvas.dataset.geometryCount=String(renderer.info.memory.geometries);canvas.dataset.textureCount=String(renderer.info.memory.textures);canvas.dataset.drawCalls=String(renderer.info.render.calls);}
     if(firstFrameStarted){performance.measure("arena:first-frame",{start:firstFrameStarted,end:performance.now()});firstFrameStarted=0;onReady();}
