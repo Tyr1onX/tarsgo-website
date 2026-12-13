@@ -40,6 +40,12 @@ commit_file public/assets/pixel-jijia/campus-buildings-v3.png
 expect_scope '' true false false
 commit_file internal/frontend/app/routes/dashboard/operations-works.tsx
 expect_scope '' false false true
+commit_file internal/frontend/app/routes/dashboard/operations-work-detail.tsx
+expect_scope '' false false true
+commit_file internal/backend/handler/operations_production.go
+expect_scope '' false false true
+commit_file internal/frontend/app/routes/dashboard/operations-work-new.tsx
+expect_scope '' false false false
 commit_file internal/frontend/app/lib/auth-client.ts
 expect_scope '' true true true
 commit_file internal/frontend/app/routes/login.tsx
