@@ -4,6 +4,7 @@ import { teamHistorySources, teamHistoryYears, type TeamHistorySource } from "..
 import { honorAwards } from "../lib/events-and-honors-data";
 import { PublicPhotoLightbox, Reveal, useScrollSpy, type PublicLightboxPhoto } from "./public-motion";
 import "./team-history-archive.css";
+import { LightJourney } from "./light-journey";
 
 function HistorySource({ sourceId }: { sourceId: keyof typeof teamHistorySources }) {
   const source: TeamHistorySource = teamHistorySources[sourceId];
@@ -65,7 +66,9 @@ export function TeamHistoryArchive() {
   );
 
   return (
-    <section id="achievements" className="team-history-archive border-t border-[var(--theme-border-subtle)] py-12 sm:py-16">
+    <>
+    <LightJourney enlarge={(year) => setLightboxIndex(galleryPhotos.findIndex((p) => p.year === year))} />
+    <section tabIndex={-1} id="achievements" className="team-history-archive border-t border-[var(--theme-border-subtle)] py-12 sm:py-16">
       <div className="public-home-container">
         <Reveal>
           <div className="team-history-identities" aria-label="平台与战队身份">
@@ -168,5 +171,6 @@ export function TeamHistoryArchive() {
         onSelect={setLightboxIndex}
       />
     </section>
+    </>
   );
 }

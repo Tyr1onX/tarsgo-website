@@ -1,0 +1,360 @@
+.lj {
+  height: 1100svh;
+  background: #070d14;
+  color: #fff6e2;
+}
+.lj-stage {
+  height: 100svh;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    circle at 70% 45%,
+    #764927,
+    #142533 22%,
+    #060b12 55%
+  );
+}
+.lj-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.lj-stage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#04100fa1, transparent 24%, transparent 64%, #04100ff5 94%),
+    radial-gradient(ellipse, transparent 35%, #04100f88);
+  z-index: -1;
+}
+.lj header,
+.lj nav,
+.lj-shot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inset-inline: 7%;
+}
+
+.lj header {
+  top: max(82px, 11%);
+  justify-content: flex-end;
+  gap: 18px;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+}
+.lj h1,
+.lj-controls,
+.lj header :is(button, a),
+.lj-links :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+}
+.lj h1 {
+  margin-right: auto;
+  gap: 12px;
+  font:
+    600 26px "Songti SC",
+    serif;
+  letter-spacing: 0.2em;
+  color: #f5d498;
+  text-shadow: 0 2px 8px #000;
+}
+.lj h1 span {
+  border-left: 1px solid #d4b57780;
+  padding-left: 16px;
+  font:
+    13px "Songti SC",
+    serif;
+  letter-spacing: 0.24em;
+  color: #f8edd8;
+}
+.lj svg {
+  width: 17px;
+  height: 17px;
+  color: #ecc886;
+  flex: none;
+}
+.lj h1 svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.15;
+}
+.lj-controls,
+.lj header > a,
+.lj-links {
+  background: linear-gradient(160deg, #1c302de8, #091714ed);
+  border: 1px solid #dac08861;
+  box-shadow:
+    0 6px 18px #0003,
+    inset 0 1px #fff1;
+  border-radius: 5px;
+}
+.lj button,
+.lj a {
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.lj :is(button, a):focus-visible {
+  outline: 2px solid #ffe2a2;
+  outline-offset: 3px;
+}
+.lj header :is(button, a),
+.lj-links :is(button, a) {
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  min-height: 40px;
+}
+.lj-controls button + button {
+  position: relative;
+}
+.lj-controls button + button:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 16px;
+  width: 1px;
+  background: #dab67b55;
+}
+.lj header :is(button, a):hover,
+.lj-links :is(button, a):hover {
+  background-color: #fbd38a20;
+  color: #ffe0a4;
+}
+.lj nav {
+  bottom: 2.5%;
+  font:
+    16px Georgia,
+    "Songti SC",
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.lj nav:before,
+.lj-thread {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 1px;
+  background: #d4b67d54;
+  left: 0;
+  width: 100%;
+}
+.lj-thread {
+  background: linear-gradient(90deg, #b18b4d, #ffe1a3);
+  transition: width 0.45s ease;
+}
+.lj nav button {
+  flex: 1;
+  position: relative;
+  padding-top: 6px;
+  min-height: 48px;
+  color: #d3d6cb;
+  letter-spacing: 0.07em;
+}
+.lj nav button:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: #12221e;
+  border: 1px solid #b49c70;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.lj nav button[aria-current],
+.lj nav button:hover {
+  color: #ffe0a4;
+  background: linear-gradient(#dcb87629, transparent);
+}
+.lj nav button[aria-current]:before {
+  background: #f8d593;
+  box-shadow:
+    0 0 0 3px #13201b,
+    0 0 0 4px #be995d;
+}
+.lj-shot {
+  inset-inline: 0;
+  bottom: max(12%, 82px);
+  justify-content: center;
+}
+.lj-links {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  font:
+    500 15px "Songti SC",
+    serif;
+  letter-spacing: 0.1em;
+}
+.lj-links :is(a, button) {
+  min-height: 42px;
+  border-radius: 3px;
+  padding: 0 23px;
+}
+.lj-links :is(a, button):last-child {
+  color: #2f2517;
+  background: linear-gradient(115deg, #c8a66a, #f5dfae 48%, #d3ae70);
+  box-shadow:
+    inset 0 0 0 1px #ffecbf,
+    inset 0 0 0 3px #865a212e;
+}
+.lj-links :last-child svg {
+  color: inherit;
+}
+.lj-links :is(a, button):last-child:hover {
+  filter: brightness(1.12);
+}
+.lj-zoom {
+  position: absolute;
+  bottom: 10svh;
+  width: min(90vw, 82svh);
+  height: 55svh;
+  cursor: zoom-in !important;
+}
+.lj-stage[data-bound="false"] .lj-shot {
+  flex-direction: column;
+  gap: 2svh;
+  text-align: center;
+  padding: 0 8%;
+}
+.lj-summary {
+  font:
+    clamp(16px, 2vw, 25px)/1.7 "Songti SC",
+    serif;
+}
+.lj-film img {
+  max-height: 34svh;
+  max-width: 76vw;
+}
+.team-history-archive {
+  scroll-margin-top: 76px;
+}
+@media (max-aspect-ratio: 94/100) {
+  .lj-zoom {
+    height: 65vw;
+    bottom: calc(47svh - 32vw);
+  }
+  .lj header {
+    top: 80px;
+    inset-inline: 4%;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .lj nav {
+    inset-inline: 2%;
+    bottom: 2%;
+    font-size: 11px;
+  }
+  .lj nav button {
+    padding: 0;
+    min-width: 24px;
+  }
+  .lj-links {
+    font-size: 12px;
+  }
+}
+@media (max-height: 600px) {
+  .lj header {
+    top: 65px;
+    font-size: 11px;
+  }
+  .lj nav {
+    bottom: 0;
+    font-size: 11px;
+  }
+  .lj-links {
+    font-size: 11px;
+    padding: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lj-pause,
+  .lj canvas {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .lj-shot .lj-mobile-caption {
+    text-wrap: balance;
+    position: absolute;
+    bottom: 8svh;
+    max-width: 85%;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #f0e6ce;
+    text-align: center;
+  }
+}
+@media (min-width: 601px) {
+  .lj-mobile-caption {
+    display: none;
+  }
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .lj header {
+    gap: 7px;
+    inset-inline: 3%;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .lj h1 {
+    font-size: 18px;
+    gap: 5px;
+    letter-spacing: 0.07em;
+  }
+  .lj h1 span {
+    display: none;
+  }
+  .lj h1 svg {
+    width: 20px;
+    height: 20px;
+  }
+  .lj header :is(button, a) {
+    padding: 0 7px;
+    gap: 4px;
+    min-height: 36px;
+  }
+  .lj header :is(button, a) svg {
+    width: 13px;
+  }
+  .lj nav button {
+    letter-spacing: 0;
+  }
+  .lj-links :is(button, a) {
+    padding: 0 12px;
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .lj header :is(a, button) svg {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .lj-shot {
+    bottom: 54px;
+  }
+  .lj-links :is(button, a) {
+    min-height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lj header .lj-pause,
+  .lj-controls {
+    display: none;
+  }
+  .lj-thread {
+    transition: none;
+  }
+}
