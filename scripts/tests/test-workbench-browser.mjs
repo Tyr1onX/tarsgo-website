@@ -35,11 +35,12 @@ export async function testWorkbench({origin,command,evaluate,until}){
   assert.equal(await evaluate(focused),true,"search keeps focus after navigation");
   const link=rows+`[href="${first.path}"]`;
   await click(link);
-  await wait(`location.pathname===${JSON.stringify(first.path)}`,"open filtered work");
+  const detail=`location.pathname===${JSON.stringify(first.path)}&&document.querySelector("main.operations-progress h1")?.textContent.trim()===${JSON.stringify(first.title)}`;
+  await wait(detail,"open filtered work with the selected title");
   await evaluate("history.back();true");
   await wait(`location.pathname===${JSON.stringify(path)}&&new URLSearchParams(location.search).get("q")===${JSON.stringify(query)}&&document.querySelector(${JSON.stringify(search)})?.value===${JSON.stringify(query)}&&!!document.querySelector(${JSON.stringify(link)})`,"back restores search and filtered row");
   await evaluate("history.forward();true");
-  await wait(`location.pathname===${JSON.stringify(first.path)}`,"forward restores detail");
+  await wait(detail,"forward restores detail");
   await evaluate("history.back();true");
   await wait(`location.pathname===${JSON.stringify(path)}&&document.querySelector(${JSON.stringify(search)})?.value===${JSON.stringify(query)}`,"second back restores search");
   await click(search);
@@ -47,5 +48,13 @@ export async function testWorkbench({origin,command,evaluate,until}){
   await insert("qa-no-matching-operation-20261128");
   await wait(`document.querySelector("main.operations-progress")?.textContent.includes("没有匹配的作品")`,"empty search result");
   assert.equal(await evaluate(focused),true,"empty result keeps search focus");
+  await click('nav[aria-label="作品类型"] button:nth-of-type(2)');
+  await wait(`document.querySelector("main.operations-progress")?.textContent.includes("没有匹配的发布记录")`,"posts respect the empty search");
+  // The isolated database replays the v71 publication history.
+  const title="吉甲大师 2026 秋季纳新回顾";
+  await click(search);
+  await evaluate(`document.querySelector(${JSON.stringify(search)}).select();true`);
+  await insert(title);
+  await wait(`new URLSearchParams(location.search).get("q")===${JSON.stringify(title)}&&Array.from(document.querySelectorAll(".operations-progress__library-row--post .operations-progress__library-main > :first-child")).some(el=>el.textContent.trim()===${JSON.stringify(title)})`,"published title found after changing query");
   console.log("WORKBENCH BROWSER ACCEPTANCE PASSED");
 }

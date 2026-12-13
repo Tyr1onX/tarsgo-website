@@ -45,7 +45,7 @@ else
             *)
                 if [[ "$path" =~ (^|/)(pixel[-_]|pixelassets/) ]]; then pixel=true; fi
                 if [[ "$path" =~ (^|/)(rmuc[-_]|rmul[-_])|test-rmuc-world-browser|pixel-jijia-arena|rmuc_progress ]]; then rmuc=true; fi
-                if [[ "$path" =~ operations-works|operations[-_]progress|dashboard/layout[.]tsx|test-workbench-browser ]]; then workbench=true; fi
+                if [[ "$path" =~ operations-works|operations-work-detail[.]tsx|operations_production[.]go|operations[-_]progress|dashboard/layout[.]tsx|test-workbench-browser ]]; then workbench=true; fi
                 ;;
         esac
     done <<< "$changed"
