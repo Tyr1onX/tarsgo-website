@@ -243,7 +243,7 @@
   );
 }
 .lj-shot:not([data-year]) strong {
-  font-size: min(9vw, 16svh);
+  font-size: min(8vw, 16svh);
 }
 .team-history-archive {
   scroll-margin-top: 76px;
