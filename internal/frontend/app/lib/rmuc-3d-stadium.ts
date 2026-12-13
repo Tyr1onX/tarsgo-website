@@ -72,6 +72,16 @@ export function createStadium(anisotropy=1) {
   box(steel,0,-.20,0,50.4,.24,26.4);
   for (const side of [-1, 1]) {
     const endColor = side === 1 ? red : blue;
+    // Pile caps rise through the water to the deck fascia. All reuse the
+    // existing concrete/steel batches and stay outside the playing surface.
+    for (let i=-6;i<=6;i++) {
+      box(wall,4*i,-.89,side*12.95,.68,1.5,.48);
+      box(steel,4*i,-.41,side*12.98,.95,.2,.54);
+    }
+    for (let i=-2;i<=2;i++) {
+      box(wall,side*24.96,-.89,4*i,.48,1.5,.68);
+      box(steel,side*24.98,-.41,4*i,.54,.2,.95);
+    }
     box(concourse,0,.015,side*10.25,49.8,.15,5.5);
     box(concourse,side*19.45,.015,0,10.9,.15,15);
     box(steel,0,.012,side*13.05,50.4,.184,.1);

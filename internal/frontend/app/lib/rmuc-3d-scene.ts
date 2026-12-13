@@ -28,6 +28,7 @@ import { ROBOT_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets";
 import { createArenaTerrain, moveOnArena, nearestDriveable, supportedHeight, FIELD_HALF_X, FIELD_HALF_Z, PLAYER_RADIUS, type ArenaTerrain } from "./rmuc-3d-terrain";
 import { findArenaPath, stepChassis, clearDefeatedPath, turnTowards, angleDelta, type ChassisMotion } from "./rmuc-3d-navigation";
 import { ARENA_ZONES, zonesAtPosition, launcherBench, type ZoneId, type ZoneKind } from "./rmuc-3d-zones";
+import { createArenaDisplay } from "./rmuc-3d-display";
 import { createLake } from "./rmuc-3d-lake";
 import { createStadium, STADIUM_WIDTH, STADIUM_DEPTH } from "./rmuc-3d-stadium";
 import {createWorldControls,worldButton,type WorldAction,type WorldCommand} from "./rmuc-3d-world-controls";
@@ -190,6 +191,7 @@ export function mountArena(
   const stadium = createStadium(renderer.capabilities.getMaxAnisotropy());
   scene.add(stadium);
   const compact = window.matchMedia("(pointer: coarse)").matches;
+  let display:ReturnType<typeof createArenaDisplay>|undefined;
   let landscape = createLake(settings.quality,compact);
   scene.add(landscape.lake);
 
@@ -209,6 +211,7 @@ export function mountArena(
   let mechanism: ReturnType<typeof installMechanisms> | null = null;
   let air:ReturnType<typeof createAirSystem>|null=null;
   let dartVisual:ReturnType<typeof createDartVisual>|null=null;
+  let shadowTick=-1;
   let contactShadows:ReturnType<typeof createArenaContactShadows>|null=null;
   let armorGlow:ReturnType<typeof createArmorGlow>|null=null;
   let robotFeedback:ReturnType<typeof createRobotFeedback>|null=null;
@@ -231,7 +234,6 @@ export function mountArena(
       simClock.deposit(performance.now());
       if(traceEnabled)qaBatches++;
       simClock.run(tick=>simulate(tick)&&!paused,8);
-      publish();
       // Defer expensive draws while draining a delayed frame's tick debt.
       // Render the newest authoritative state once caught up.
       if(simClock.debt<SIM_STEP_MS||paused||match?.phase!=="running")requestFrame();
@@ -565,10 +567,7 @@ export function mountArena(
     if(!disposed&&!frame)frame=requestAnimationFrame(render);
   }
   function invalidate(){
-    // A running match has exactly one redraw owner: its simulation scheduler.
-    // Camera changes, held keys, and event effects cannot enqueue more renders
-    // while it drains debt. Paused, ready, and experimental views still redraw
-    // on demand.
+    // Live rendering follows RAF. Only the simulation timer may resume it after a backlog.
     if(match?.phase==="running"&&!paused&&!experiment?.running)return;
     requestFrame();
   }
@@ -770,7 +769,12 @@ export function mountArena(
     else if (controls.enabled) controls.update();
     publish();
     const hidden=mode==="first"?driving:mode==="ai-first"?observed:null;
-    contactShadows?.update();
+    // Contact decals follow authoritative poses, not the camera.
+    const shadowStep=settings.quality==="low"?2:1;
+    const shadowPose=Math.floor(simClock.tick/shadowStep);
+    if(match?.phase!=="running"||paused||shadowTick!==shadowPose){
+      contactShadows?.update();shadowTick=shadowPose;
+    }
     if(hidden)hidden.object.visible=false;
     armorGlow?.update();updateHealthBars();
     if(guided&&match&&territoryLesson&&territoryVisuals&&!isIntroTopic(lesson.topic)&&!isBasicTopic(lesson.topic)&&!isResourceTopic(lesson.topic))territoryVisuals.update(match,camera,viewportHeight,driving?.object,{target:territoryLesson.practiceCaptured?territoryLesson.redStart:territoryLesson.redGoal,practice:lesson.step===10,done:lesson.done},lesson.topic);
@@ -795,7 +799,11 @@ export function mountArena(
     if(match)robotFeedback?.update(match,camera,activeRobot()?.team??(mode==="ai-first"?groundIdentity(observed?.object.name??"")?.team:undefined)??radarPerspective,reducedMotion.matches,{firstPerson:mode==="first"||mode==="ai-first",shieldTrace});
     if(settings.quality==="auto")qualityCalibration.beginFrame(time,ready&&!paused&&!document.hidden&&match?.phase==="running"&&!experiment?.running,mode);
     landscape.clock.value=time*.001;
-    try{renderer.render(scene, camera);}catch(error){if(firstFrameStarted){firstFrameStarted=0;onError("战场渲染失败，请重试");return;}throw error;}finally{qualityCalibration.endFrame();robotFeedback?.restoreMaterials();if(hidden)hidden.object.visible=true;if(mode==="follow"&&following()){camera.position.copy(followDesired);camera.updateMatrixWorld(true);}}
+    display?.prepare(camera,canvas.height,settings.quality);
+    try{renderer.render(scene, camera);}catch(error){if(firstFrameStarted){firstFrameStarted=0;onError("战场渲染失败，请重试");return;}throw error;}finally{display?.restore();qualityCalibration.endFrame();robotFeedback?.restoreMaterials();if(hidden)hidden.object.visible=true;if(mode==="follow"&&following()){camera.position.copy(followDesired);camera.updateMatrixWorld(true);}}
+    // Animate the camera, water and feedback at display cadence without
+    // consuming any extra referee ticks or competing with catch-up batches.
+    if(match?.phase==="running"&&!paused&&!document.hidden&&!experiment?.running&&simClock.debt<SIM_STEP_MS)requestFrame();
     if(traceEnabled){qaFrames++;qaFrameMs=performance.now()-frameStart;canvas.dataset.worldTargets=JSON.stringify(worldControls?.targets()??{});canvas.dataset.worldFrame=JSON.stringify({view:mode,driving:!!driving,panel:controlPanel,guided});canvas.dataset.geometryCount=String(renderer.info.memory.geometries);canvas.dataset.textureCount=String(renderer.info.memory.textures);canvas.dataset.drawCalls=String(renderer.info.render.calls);}
     if(firstFrameStarted){performance.measure("arena:first-frame",{start:firstFrameStarted,end:performance.now()});firstFrameStarted=0;onReady();}
 
@@ -2540,10 +2548,12 @@ export function mountArena(
       if(r?.heavy)launcherModels.set(r.id,bindLauncherModule(robot.object,benchModules,launcherBench(r.team).pad));
     }
     syncLaunchers();mechanism.applyDart(match);mechanism.setRuneLights(runeLights(match,"red"),runeLights(match,"blue"));
-    prepareShots=createArenaShotPreparer(shotRoots(),new Set([
+    const moving=new Set<THREE.Object3D>([
       mechanism.parts,coreGeometry.group,...coreGeometry.cores.map(c=>c.object),
       ...mechanism.dartBindings.flatMap(b=>[b.door,b.carriage]),benchModules,...fieldRobots.map(r=>r.object)
-    ]));
+    ]);
+    prepareShots=createArenaShotPreparer(shotRoots(),moving);
+    display=createArenaDisplay(scene,map,exhibit,moving);
     performance.measure("arena:initialize",{start:phaseStarted,end:performance.now()});
     pendingAssets.clear();
     ready = true;
@@ -2600,6 +2610,7 @@ export function mountArena(
       pendingAssets.clear();
       worldControls?.dispose();territoryVisuals?.dispose();basicVisuals?.dispose();matchTerritoryVisuals?.dispose();
       for(const {group} of healthBars.values())group.removeFromParent();healthGeometry.dispose();for(const material of Object.values(healthMaterials))material.dispose();healthBars.clear();
+      display?.dispose();
       disposeObjects(scene);
       for(const old of mechanism?.old??[])disposeObjects(old);
       for(const old of coreGeometry?.old??[])disposeObjects(old);

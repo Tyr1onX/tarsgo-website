@@ -21,6 +21,7 @@ export function createLake(quality: ArenaQuality, compact: boolean) {
   const water = new T.Mesh(
     new T.CircleGeometry(211, 96),
     new T.ShaderMaterial({
+      defines: quality === "low" || compact ? { SIMPLE_WATER: 1 } : {},
       uniforms: { clock: { value: 0 } },
       vertexShader: `
       varying vec3 pos;
@@ -37,13 +38,19 @@ export function createLake(quality: ArenaQuality, compact: boolean) {
         vec2 p=pos.xz;
         vec3 eye=normalize(cameraPosition-pos);
         float chop=noise(vec2(p.x*1.8,p.y*6.-clock*.37));
+        #ifdef SIMPLE_WATER
+        float f=chop;
+        #else
         float f=noise(vec2(p.x*5.+chop,p.y*28.+clock*.48));
+        #endif
         float ripple=(.58*chop+.42*f-.5)*(1.-smoothstep(.12,1.,length(fwidth(p))));
         float fres=pow(1.-max(eye.y,0.),3.);
-        float glint=pow(max(dot(eye.xz,normalize(vec2(-.44,1.))),0.),55.);
+        vec2 sun=normalize(vec2(-.44,1.));
+        float align=max(dot(eye.xz/max(.001,length(eye.xz)),sun),0.);
+        float glint=pow(align,88.)*(1.-smoothstep(.1,.6,eye.y));
         // Analytic sky reflection, no scene capture or second CAD pass.
         vec3 c=mix(vec3(.006,.054,.061),vec3(.075,.145,.15),fres)*(.95+ripple*.47);
-        c+=vec3(1.,.54,.19)*glint*(.36+pow(max(.48+ripple,0.),4.)*3.);
+        c+=vec3(1.,.54,.19)*glint*(.14+pow(max(.51+ripple,0.),5.)*4.);
         vec2 q=abs(p)-vec2(24.9,12.9);
         float shore=length(max(q,0.));
         c*=.53+.47*smoothstep(0.,2.2,shore);
