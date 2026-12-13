@@ -1,0 +1,137 @@
+.sym-entry {
+  margin-top: 18px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #ae925b;
+  padding: 10px 0;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+dialog.sym-theatre {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: #e9d9b3;
+  background: radial-gradient(
+    ellipse at 47% 40%,
+    #1b3436,
+    #091517 55%,
+    #020608 90%
+  );
+  font:
+    16px Georgia,
+    "Songti SC",
+    serif;
+  overflow: hidden;
+}
+.sym-theatre canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.sym-theatre header,
+.sym-theatre footer,
+.sym-theatre > p {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  text-align: center;
+}
+.sym-theatre header {
+  top: max(4%, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 26px;
+  letter-spacing: 0.18em;
+}
+.sym-theatre small {
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  margin-left: 12px;
+}
+.sym-theatre footer {
+  bottom: max(2%, env(safe-area-inset-bottom));
+}
+.sym-theatre button {
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: #c1cdc5;
+  background: none;
+  border: none;
+  padding: 11px clamp(8px, 1.6vw, 32px);
+  cursor: pointer;
+}
+.sym-theatre button:is(:hover, [aria-pressed="true"]) {
+  color: #ffdb93;
+  box-shadow: inset 0 -1px #c39a56;
+}
+.sym-theatre nav {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto;
+  width: fit-content;
+  border-bottom: 1px solid #e5cd8c30;
+}
+.sym-theatre footer div button {
+  font-size: 12px;
+  color: #b8ab93;
+}
+.sym-theatre p {
+  letter-spacing: 0.14em;
+  font-size: 14px;
+  text-shadow: 0 1px 5px black;
+  margin: 0 0 10px;
+}
+.sym-theatre > p {
+  top: 45%;
+}
+@media (max-width: 600px) {
+  .sym-theatre nav {
+    width: 100%;
+  }
+  .sym-theatre button {
+    padding: 13px 0;
+    font-size: 13px;
+    letter-spacing: 0;
+    flex: 1;
+  }
+  .sym-theatre header button {
+    flex: none;
+  }
+  .sym-theatre footer div button {
+    padding-inline: 22px;
+  }
+  .sym-theatre small {
+    margin-left: 2px;
+  }
+  .sym-theatre p {
+    font-size: 12px;
+  }
+}
+.sym-theatre::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    #020709a8,
+    transparent 15%,
+    transparent 72%,
+    #020709d9 94%
+  );
+}
+.sym-theatre header,
+.sym-theatre footer {
+  z-index: 1;
+}
