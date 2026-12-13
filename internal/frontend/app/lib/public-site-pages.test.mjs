@@ -568,7 +568,7 @@ test("public footer stays shared across public content pages and keeps only its 
 });
 
 test("homepage mobile view prioritizes navigation without duplicating the desktop gallery", () => {
-  assert.match(hero, /className="public-home-hero"/);
+  assert.match(hero, /className\s*=\s*["\']public-home-hero["\']/);
   assert.match(heroStyles, /\.public-home-hero\s*\{[^}]*height: 100dvh/);
   assert.match(home, /<PublicFooter compactMobile=\{routePage === "home"\} \/>/);
   assert.match(homeVisualNavigation, /className="home-mobile-navigation[^"]*sm:hidden"/);

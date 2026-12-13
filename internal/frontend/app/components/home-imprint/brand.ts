@@ -1,3 +1,4 @@
+import { baseName } from "./identity.ts";
 import * as T from "three";
 
 // The lettering sits in the negative space above and below the official wordmark.
@@ -15,7 +16,7 @@ export function brandPlate(scene: T.Scene, signal: AbortSignal) {
     ctx.fillStyle = "white";
     ctx.font = '600 88px "Songti SC", "SimSun", serif';
     ctx.letterSpacing = "8px";
-    ctx.fillText("吉林大学吉甲大师双创基地", 493, 169);
+    ctx.fillText(baseName, 493, 169);
     ctx.font = '500 53px "Helvetica Neue", sans-serif';
     ctx.letterSpacing = "14px";
     ctx.fillText("ROBOMASTER", 500, 502);
@@ -71,4 +72,8 @@ export function brandPlate(scene: T.Scene, signal: AbortSignal) {
     metal.uniforms.exit.value = exit;
     metal.uniforms.light.value = pointer.x * 0.32 - exit * 0.52;
   };
+}
+
+export function loadSeal(onError: () => void) {
+  return new T.TextureLoader().load("/assets/images/Home/imprint-seal-bdc275a5.png", undefined, undefined, onError);
 }
