@@ -3,7 +3,8 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { frameArena, lookDirection, turnView } from "./rmuc-3d-camera.ts";
 import { ROBOT_PREVIEWS, createRobotPreview } from "./rmuc-3d-robots.ts";
-import { createStadium, STADIUM_WIDTH, STADIUM_DEPTH } from "./rmuc-3d-stadium.ts";
+import { createStadium } from "./rmuc-3d-stadium.ts";
+import { createLake } from "./rmuc-3d-lake.ts";
 
 test("all four tactical presets frame the requested field on desktop and portrait screens", () => {
   const box = new THREE.Box3(new THREE.Vector3(-14,0,-8),new THREE.Vector3(14,3.8,8));
@@ -46,16 +47,16 @@ test("every driveable model has a camera mount attached to its rotating gimbal",
   }
 });
 
-test("stadium adds high and spacious red-blue stands with bounded instance draw calls", () => {
+test("open deck retains team bays and removes stands with bounded instance draw calls", () => {
   const stadium = createStadium(16);
   stadium.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(stadium);
   const size = bounds.getSize(new THREE.Vector3());
-  assert.ok(size.x >= STADIUM_WIDTH && size.z >= STADIUM_DEPTH && size.y >= 15);
+  assert.ok(size.x >= 49 && size.z >= 25 && bounds.max.y < 4.2 && bounds.min.y < -1);
   const instances = stadium.children.filter(child => child.isInstancedMesh);
   assert.ok(instances.length <= 10);
-  assert.ok(instances.some(mesh => mesh.material.color.getHex() === 0x63323b));
-  assert.ok(instances.some(mesh => mesh.material.color.getHex() === 0x304a73));
+  assert.ok(instances.some(mesh => mesh.material.color.getHex() === 0xa72b39));
+  assert.ok(instances.some(mesh => mesh.material.color.getHex() === 0x2454ad));
   const textures = new Set(instances.map(mesh=>mesh.material.map).filter(Boolean));
   assert.equal(textures.size,2);
   assert.ok([...textures].every(texture=>texture.image.width===512 && texture.image.height===512 && texture.anisotropy===4 && texture.generateMipmaps));
@@ -90,4 +91,29 @@ test("CAD surface detail shares two textures without replacing positions, normal
   assert.equal(a.geometry.attributes.position,pos);assert.equal(a.geometry.attributes.normal,norm);assert.equal(a.material.side,THREE.DoubleSide);
   assert.equal(a.material.map,b.material.map);assert.equal(road.material.map,a.material.map);assert.notEqual(a.material.map,c.material.map);assert.equal(a.material.roughnessMap,a.material.map);assert.equal(mark.material,markMaterial);assert.equal(mark.geometry.hasAttribute("uv"),false);
   assert.ok([a,c].every(o=>o.geometry.attributes.uv.count===o.geometry.attributes.position.count&&o.material.map.anisotropy===4));
+});
+
+test("lake stays outside the deck and out of scene raycasts at every quality", () => {
+  const counts = [];
+  for (const [quality, compact] of [["low", false], ["auto", true], ["medium", false], ["high", false]]) {
+    const { lake } = createLake(quality, compact);
+    lake.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, -1, 0));
+    assert.deepEqual(ray.intersectObject(lake, true), []);
+    const sectors = new Set();
+    lake.traverse(node => {
+      if (!node.geometry?.attributes.zone) return;
+      const p = node.geometry.attributes.position;
+      counts.push(p.count);
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(node.matrixWorld);
+        assert.ok(Math.hypot(v.x, v.z) > 29);
+        if (v.y > 5) sectors.add(Math.floor((Math.atan2(v.x, v.z) + Math.PI) * 16 / Math.PI) % 32);
+      }
+    });
+    assert.equal(sectors.size, 32);
+  }
+  assert.equal(counts[0], counts[1]);
+  assert.ok(counts[0] < counts[2] && counts[2] < counts[3]);
 });

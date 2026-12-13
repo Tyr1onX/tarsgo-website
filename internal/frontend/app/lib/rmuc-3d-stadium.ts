@@ -35,9 +35,6 @@ export function createStadium(anisotropy=1) {
   const concrete = surfaceTexture("concrete");concrete.anisotropy=Math.min(4,anisotropy);
   const wall = new THREE.MeshStandardMaterial({ color: 0x222a28, roughness: .92, map: concrete });
   const concourse = new THREE.MeshStandardMaterial({ color: 0x454e49, roughness: .94, map: concrete });
-  const seat = new THREE.MeshStandardMaterial({ color: 0x343c39, roughness: .9 });
-  const redSeat = new THREE.MeshStandardMaterial({ color: 0x63323b, roughness: .88 });
-  const blueSeat = new THREE.MeshStandardMaterial({ color: 0x304a73, roughness: .88 });
   const red = new THREE.MeshStandardMaterial({ color: 0xa72b39, emissive: 0x8a1824, emissiveIntensity: .85, roughness: .45 });
   const blue = new THREE.MeshStandardMaterial({ color: 0x2454ad, emissive: 0x1b499f, emissiveIntensity: .95, roughness: .45 });
   const white = new THREE.MeshStandardMaterial({ color: 0xf2eee1, emissive: 0xffebc9, emissiveIntensity: 2.2 });
@@ -53,7 +50,7 @@ export function createStadium(anisotropy=1) {
   }
 
   // The transparent panels, rails and corner columns match the physical
-  // locomotion boundary; the stands themselves remain outside the field.
+  // locomotion boundary; the lake is exclusively visual.
   for (const sign of [-1, 1]) {
     const z = sign * (FIELD_HALF_Z + .055);
     box(steel, 0, .22, z, 28.2, .42, .11);
@@ -69,14 +66,31 @@ export function createStadium(anisotropy=1) {
     box(sign === 1 ? red : blue, x - sign * .08, .38, 0, .035, .045, 14.9);
   }
 
-  // Keep the 28 × 15 m competition boundary unchanged. A wide concourse,
-  // two seating tiers and an open central roof aperture establish the scale.
+  // The recessed centre supports the CAD floor. Keep the console apron
+  // and service bays at their original walking height.
+  box(wall,0,-.83,0,49.8,1.54,25.8);
+  box(steel,0,-.20,0,50.4,.24,26.4);
   for (const side of [-1, 1]) {
     const endColor = side === 1 ? red : blue;
-    box(wall, 0, 8, side * 26.8, 72, 16, .6);
-    box(wall, side * 35.8, 8, 0, .6, 16, 54);
-    box(concourse, 0, .04, side * 17.25, 72, .1, 19.5);
-    box(concourse, side * 25, .04, 0, 22, .1, 54);
+    // Pile caps rise through the water to the deck fascia. All reuse the
+    // existing concrete/steel batches and stay outside the playing surface.
+    for (let i=-6;i<=6;i++) {
+      box(wall,4*i,-.89,side*12.95,.68,1.5,.48);
+      box(steel,4*i,-.41,side*12.98,.95,.2,.54);
+    }
+    for (let i=-2;i<=2;i++) {
+      box(wall,side*24.96,-.89,4*i,.48,1.5,.68);
+      box(steel,side*24.98,-.41,4*i,.54,.2,.95);
+    }
+    box(concourse,0,.015,side*10.25,49.8,.15,5.5);
+    box(concourse,side*19.45,.015,0,10.9,.15,15);
+    box(steel,0,.012,side*13.05,50.4,.184,.1);
+    box(steel,side*25.05,.012,0,.1,.184,26);
+    box(endColor,side*25.21,-.19,0,.035,.055,25.8);
+    for(const z of [-1,1]){
+      box(endColor,side*12.5,-.19,z*13.21,24.9,.055,.035);
+      for(let x=2;x<25;x+=3)box(white,side*x,.10,z*12.8,.62,.025,.045);
+    }
     // Pit pads sit beyond the field boundary, with marked parking bays and
     // workbenches. The blue pit also houses the 2026 spare/reference vehicles.
     const pitZ = side * 2.5;
@@ -94,54 +108,6 @@ export function createStadium(anisotropy=1) {
     }
     box(steel, side*23.8, 3.95, pitZ, .25,.24,8.2);
     box(white, side*23.65,3.78,pitZ,.28,.06,7.8);
-    // Long-side grandstands, aisle breaks and contrasting team blocks.
-    for (let tier = 0; tier < 2; tier++) {
-      for (let row = 0; row < 7; row++) {
-        const z = side * (13.1 + tier * 7.5 + row * .92);
-        const y = .35 + tier * 4.2 + row * .38;
-        box(steel, 0, y / 2, z, 64, y, .9);
-        for (let i = -34; i <= 34; i++) {
-          if (Math.abs(i) % 10 <= 1) continue;
-          const x = i * .9;
-          const mat = Math.abs(x) < 3 ? seat : x > 0 ? redSeat : blueSeat;
-          box(mat, x, y + .17, z, .69, .20, .53);
-          box(mat, x, y + .39, z + side * .25, .69, .46, .12);
-        }
-        box(steel, 0, y + .4, z + side * .43, 64, .045, .035);
-      }
-      const z = side * (19.3 + tier * 6.7);
-      box(steel, 0, 3.05 + tier * 4.3, z, 66, .3, 1.4);
-      for (const faction of [-1,1]) box(faction === 1 ? red : blue, faction * 16.5, 3.26+tier*4.3, z-side*.74, 32, .08, .07);
-    }
-    // Faction end zones: large scoreboard housing, entry portals, balconies.
-    box(steel, side*29.5, 2.7, 0, 9, 5.4, 35);
-    box(wall, side*24.95, 2.3, 0, .28, 4.3, 26);
-    for (const z of [-11, 11]) {
-      box(steel, side*24.75, 2.25, z, .45, 4.5, 5.4);
-      box(wall, side*24.45, 1.9, z, .15, 3.65, 4.4);
-      box(endColor, side*24.35, 3.85, z, .09, .12, 4.5);
-    }
-    box(steel, side*30.4, 10.4, 0, 1.05, 5.2, 16);
-    box(wall, side*29.8, 10.4, 0, .2, 4.5, 15.1);
-    box(endColor, side*29.62, 7.98, 0, .13, .16, 15.2);
-    box(endColor, side*29.62, 12.82, 0, .13, .16, 15.2);
-    for (const z of [-18,-9,9,18]) {
-      box(steel, side*34.5, 7.9, z, .72, 15.8, .72);
-      box(endColor, side*33.98, 10.4, z, .14, 4, .56);
-    }
-    // High perimeter trusses. No opaque ceiling above the official field:
-    // tactical overhead views must remain readable.
-    box(steel,0,15.3,side*25.7,72,.6,.7);
-    box(steel,side*34.8,15.3,0,.7,.6,52);
-    box(steel,0,12.8,side*21.8,70,.45,.6);
-    for(const x of [-32,-24,-16,-8,0,8,16,24,32]){
-      box(steel,x,7.6,side*26.1,.6,15.2,.65);
-      box(steel,x,14.1,side*23.75,.32,.4,4.6);
-      box(steel,x,12.9,side*21.8,2.6,.38,.6);
-      box(white,x,12.6,side*21.6,2.2,.09,.34);
-      box(white,x,15.0,side*25.4,1.4,.075,.24);
-    }
-    box(endColor,side*34.3,6.0,0,.12,.14,50);
   }
   for (const [material, matrices] of parts) {
     const mesh = new THREE.InstancedMesh(cube, material, matrices.length);
