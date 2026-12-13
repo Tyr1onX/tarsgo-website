@@ -28,8 +28,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #030914db, transparent 63%),
-    linear-gradient(#03091399, transparent 28%, transparent 70%, #030913e6);
+    linear-gradient(#04100fa1, transparent 24%, transparent 64%, #04100ff5 94%),
+    radial-gradient(ellipse, transparent 35%, #04100f88);
   z-index: -1;
 }
 .lj header,
@@ -41,274 +41,320 @@
   justify-content: space-between;
   inset-inline: 7%;
 }
+
 .lj header {
-  top: max(88px, 12%);
+  top: max(82px, 11%);
+  justify-content: flex-end;
+  gap: 18px;
   font-size: 13px;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.09em;
 }
-.lj nav {
-  bottom: 4%;
-  border-top: 1px solid #ffe4b644;
-  font: 14px monospace;
+.lj h1,
+.lj-controls,
+.lj header :is(button, a),
+.lj-links :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+}
+.lj h1 {
+  margin-right: auto;
+  gap: 12px;
+  font:
+    600 26px "Songti SC",
+    serif;
+  letter-spacing: 0.2em;
+  color: #f5d498;
+  text-shadow: 0 2px 8px #000;
+}
+.lj h1 span {
+  border-left: 1px solid #d4b57780;
+  padding-left: 16px;
+  font:
+    13px "Songti SC",
+    serif;
+  letter-spacing: 0.24em;
+  color: #f8edd8;
+}
+.lj svg {
+  width: 17px;
+  height: 17px;
+  color: #ecc886;
+  flex: none;
+}
+.lj h1 svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.15;
+}
+.lj-controls,
+.lj header > a,
+.lj-links {
+  background: linear-gradient(160deg, #1c302de8, #091714ed);
+  border: 1px solid #dac08861;
+  box-shadow:
+    0 6px 18px #0003,
+    inset 0 1px #fff1;
+  border-radius: 5px;
 }
 .lj button,
 .lj a {
   cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.lj :is(button, a):focus-visible {
+  outline: 2px solid #ffe2a2;
+  outline-offset: 3px;
+}
+.lj header :is(button, a),
+.lj-links :is(button, a) {
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  min-height: 40px;
+}
+.lj-controls button + button {
+  position: relative;
+}
+.lj-controls button + button:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 16px;
+  width: 1px;
+  background: #dab67b55;
+}
+.lj header :is(button, a):hover,
+.lj-links :is(button, a):hover {
+  background-color: #fbd38a20;
+  color: #ffe0a4;
+}
+.lj nav {
+  bottom: 2.5%;
+  font:
+    16px Georgia,
+    "Songti SC",
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.lj nav:before,
+.lj-thread {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 1px;
+  background: #d4b67d54;
+  left: 0;
+  width: 100%;
+}
+.lj-thread {
+  background: linear-gradient(90deg, #b18b4d, #ffe1a3);
+  transition: width 0.45s ease;
 }
 .lj nav button {
-  min-height: 44px;
-  padding: 0 1%;
-  color: #bec6ce;
-  border-top: 2px solid transparent;
+  flex: 1;
+  position: relative;
+  padding-top: 6px;
+  min-height: 48px;
+  color: #d3d6cb;
+  letter-spacing: 0.07em;
+}
+.lj nav button:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: #12221e;
+  border: 1px solid #b49c70;
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 .lj nav button[aria-current],
 .lj nav button:hover {
-  color: #ffce86;
-  border-color: currentColor;
+  color: #ffe0a4;
+  background: linear-gradient(#dcb87629, transparent);
+}
+.lj nav button[aria-current]:before {
+  background: #f8d593;
+  box-shadow:
+    0 0 0 3px #13201b,
+    0 0 0 4px #be995d;
 }
 .lj-shot {
-  top: 52%;
-  transform: translateY(-50%);
-  opacity: var(--opacity, 1);
-  perspective: 1100px;
+  inset-inline: 0;
+  bottom: max(12%, 82px);
+  justify-content: center;
 }
-.lj-text {
-  width: 44%;
-  text-shadow: 0 2px 10px #020a13;
-  transform: translateZ(calc(150px * var(--depth, 0)));
-}
-.lj small,
-.lj-film span,
-.lj b {
-  color: #f6c88c;
-  font: 13px monospace;
-  letter-spacing: 0.13em;
-}
-.lj strong {
-  display: block;
+.lj-links {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
   font:
-    normal clamp(76px, 10vw, 168px)/1.25 "Songti SC",
+    500 15px "Songti SC",
     serif;
-  letter-spacing: 0.09em;
-  margin: 0.08em 0;
+  letter-spacing: 0.1em;
 }
-.lj h2 {
-  font:
-    500 clamp(20px, 2vw, 36px)/1.4 "Songti SC",
-    serif;
+.lj-links :is(a, button) {
+  min-height: 42px;
+  border-radius: 3px;
+  padding: 0 23px;
 }
-.lj p {
-  color: #dee4e9;
-  line-height: 1.85;
-  max-width: 26em;
-  margin: 1em 0;
-}
-.lj-text a,
-.lj-text button {
-  display: inline-block;
-  margin-top: 1.3em;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #f3ca87aa;
-  font-size: 14px;
-}
-.lj a:hover,
-.lj-text button:hover {
-  color: #ffcb82;
-}
-.lj b {
-  display: block;
-  font-size: 17px;
-}
-.lj-film {
-  width: 47%;
-  transform: translateZ(calc(var(--depth, 0) * 480px)) rotateY(-14deg)
-    rotateZ(2deg);
-  background: #060e16;
-  padding: 8px;
-  border: 1px solid #ffdba780;
+.lj-links :is(a, button):last-child {
+  color: #2f2517;
+  background: linear-gradient(115deg, #c8a66a, #f5dfae 48%, #d3ae70);
   box-shadow:
-    0 0 50px #ffac4938,
-    12px 8px #151d24,
-    13px 9px #f7cb8744;
+    inset 0 0 0 1px #ffecbf,
+    inset 0 0 0 3px #865a212e;
+}
+.lj-links :last-child svg {
+  color: inherit;
+}
+.lj-links :is(a, button):last-child:hover {
+  filter: brightness(1.12);
+}
+.lj-zoom {
+  position: absolute;
+  bottom: 10svh;
+  width: min(90vw, 82svh);
+  height: 55svh;
+  cursor: zoom-in !important;
+}
+.lj-stage[data-bound="false"] .lj-shot {
+  flex-direction: column;
+  gap: 2svh;
+  text-align: center;
+  padding: 0 8%;
+}
+.lj-summary {
+  font:
+    clamp(16px, 2vw, 25px)/1.7 "Songti SC",
+    serif;
 }
 .lj-film img {
-  width: 100%;
-  max-height: 43svh;
-  object-fit: contain;
+  max-height: 34svh;
+  max-width: 76vw;
 }
-.lj-film span {
-  display: block;
-  padding: 10px 0 3px;
+.team-history-archive {
+  scroll-margin-top: 76px;
 }
-.lj-shot[data-year="2024"] .lj-film {
-  transform: translateZ(calc(76px + var(--depth, 0) * 480px));
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .lj-stage:after {
-    background: linear-gradient(
-      #03091399,
-      transparent 30%,
-      #030913da 52%,
-      #030913
-    );
+@media (max-aspect-ratio: 94/100) {
+  .lj-zoom {
+    height: 65vw;
+    bottom: calc(47svh - 32vw);
   }
   .lj header {
-    top: 76px;
+    top: 80px;
+    inset-inline: 4%;
     font-size: 11px;
     letter-spacing: 0;
   }
-  .lj-shot {
-    flex-direction: column-reverse;
-    top: 53%;
-    gap: 2svh;
-  }
-  .lj-text {
-    width: 100%;
-  }
-  .lj-shot:not(:has(.lj-film)) {
-    top: 62%;
-  }
-  .lj strong {
-    font-size: 8svh;
-  }
-  .lj p {
-    font-size: 14px;
-    line-height: 1.55;
-    margin: 7px 0;
-  }
-  .lj-text a,
-  .lj-text button {
-    margin-top: 8px;
-  }
-  .lj-film {
-    width: 84%;
-    padding: 3px;
-  }
-  .lj-film img {
-    max-height: 21svh;
-  }
-  .lj-film span,
-  .lj small {
-    font-size: 11px;
-    padding: 4px 0;
-  }
   .lj nav {
     inset-inline: 2%;
-    bottom: 1%;
+    bottom: 2%;
     font-size: 11px;
   }
   .lj nav button {
     padding: 0;
     min-width: 24px;
   }
-  .lj b {
-    font-size: 14px;
-  }
-  .lj-shot[data-year="2024"] .lj-film {
-    transform: translateZ(calc(var(--depth, 0) * 480px));
+  .lj-links {
+    font-size: 12px;
   }
 }
 @media (max-height: 600px) {
-  .lj-stage {
-    min-height: 570px;
-  }
   .lj header {
-    top: 64px;
-  }
-  .lj strong {
-    font-size: 56px;
-  }
-  .lj p {
-    font-size: 13px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lj-stage canvas {
-    display: none;
-  }
-  .lj-film {
-    transform: none;
-  }
-}
-.lj-stage:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -3;
-  background: repeating-radial-gradient(
-    circle at 70% 45%,
-    transparent 0 31px,
-    #ffd38a38 32px,
-    transparent 33px 46px
-  );
-}
-.lj-shot:not([data-year]) strong {
-  font-size: min(8vw, 16svh);
-}
-.team-history-archive {
-  scroll-margin-top: 76px;
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .lj-shot:not([data-year]) strong {
-    font-size: 14vw;
-  }
-  .lj header {
-    top: 80px;
-  }
-}
-@media (max-height: 700px) and (orientation: portrait) {
-  .lj-film img {
-    max-height: 16svh;
-  }
-  .lj p {
-    font-size: 12px;
-  }
-  .lj-shot {
-    top: 54%;
-    gap: 6px;
-  }
-  .lj h2 {
-    font-size: 16px;
-  }
-}
-@media (max-height: 570px) and (orientation: landscape) {
-  .lj-stage {
-    min-height: 0;
-  }
-  .lj header {
-    top: 62px;
-    font-size: 10px;
+    top: 65px;
+    font-size: 11px;
   }
   .lj nav {
     bottom: 0;
-    font-size: 10px;
-  }
-  .lj-shot {
-    top: 54%;
-  }
-  .lj strong,
-  .lj-shot:not([data-year]) strong {
-    font-size: 9svh;
-  }
-  .lj h2 {
-    font-size: 14px;
-  }
-  .lj p,
-  .lj b,
-  .lj small,
-  .lj-film span,
-  .lj-text a,
-  .lj-text button {
     font-size: 11px;
-    margin: 3px 0;
-    line-height: 1.35;
   }
-  .lj-film img {
-    max-height: 35svh;
+  .lj-links {
+    font-size: 11px;
+    padding: 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lj-pause {
+  .lj-pause,
+  .lj canvas {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .lj-shot .lj-mobile-caption {
+    text-wrap: balance;
+    position: absolute;
+    bottom: 8svh;
+    max-width: 85%;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #f0e6ce;
+    text-align: center;
+  }
+}
+@media (min-width: 601px) {
+  .lj-mobile-caption {
+    display: none;
+  }
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .lj header {
+    gap: 7px;
+    inset-inline: 3%;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .lj h1 {
+    font-size: 18px;
+    gap: 5px;
+    letter-spacing: 0.07em;
+  }
+  .lj h1 span {
+    display: none;
+  }
+  .lj h1 svg {
+    width: 20px;
+    height: 20px;
+  }
+  .lj header :is(button, a) {
+    padding: 0 7px;
+    gap: 4px;
+    min-height: 36px;
+  }
+  .lj header :is(button, a) svg {
+    width: 13px;
+  }
+  .lj nav button {
+    letter-spacing: 0;
+  }
+  .lj-links :is(button, a) {
+    padding: 0 12px;
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .lj header :is(a, button) svg {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .lj-shot {
+    bottom: 54px;
+  }
+  .lj-links :is(button, a) {
+    min-height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lj header .lj-pause,
+  .lj-controls {
+    display: none;
+  }
+  .lj-thread {
+    transition: none;
   }
 }
