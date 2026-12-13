@@ -14,8 +14,8 @@ export function brandPlate(scene: T.Scene, signal: AbortSignal) {
     ctx.drawImage(logo, 0, 0);
     ctx.fillStyle = "white";
     ctx.font = '600 88px "Songti SC", "SimSun", serif';
-    ctx.letterSpacing = "32px";
-    ctx.fillText("吉林大学吉甲大师战队", 493, 169);
+    ctx.letterSpacing = "8px";
+    ctx.fillText("吉林大学吉甲大师双创基地", 493, 169);
     ctx.font = '500 53px "Helvetica Neue", sans-serif';
     ctx.letterSpacing = "14px";
     ctx.fillText("ROBOMASTER", 500, 502);
