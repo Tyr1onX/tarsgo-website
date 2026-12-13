@@ -200,7 +200,7 @@ export function HomeHero() {
       <div className="hero-caption" inert={opening}>
         <div className="public-home-container">
           <p>
-            吉林大学吉甲大师战队 <span>RoboMaster</span>
+            吉林大学吉甲大师双创基地 <span>RoboMaster</span>
           </p>
           <h1>
             从构想，到<em>赛场</em>
