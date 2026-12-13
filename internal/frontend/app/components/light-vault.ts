@@ -11,16 +11,21 @@ import {
 // keeps the cost independent of the number of teeth and engraved strokes.
 const fragmentShader = `
 uniform float time,aspect,px;
+uniform float elapsed;
 varying vec2 coord;
 float hash(float n){return fract(sin(n*13.421)*4123.64);}
 float stroke(float d,float width){return 1.-smoothstep(0.,width,abs(d));}
 void main(){
+// One travelling pulse reaches the focus and radiates through the engravings.
+float beat=elapsed*1.15;
+float glow=pow(.5+.5*cos(beat),4.);
 float burst=exp(-3.*pow(abs(time-7.),2.));
 float end=smoothstep(9.,10.,time);
 vec2 uv=(coord-.5)*vec2(aspect,1.);
 float compact=1.-smoothstep(.76,1.05,aspect);
 vec2 center=mix(vec2(.204*aspect,.032),vec2(0.,.178),compact);
 center.x+=.036*sin(time*2.5);
+center+=vec2(.012*sin(beat*.5),.008*cos(beat*.5));
 vec2 q=uv-center;
 float floorY=mix(-.34,-.06,compact);
 float reflection=step(uv.y,floorY);
@@ -28,6 +33,7 @@ float grain=hash(floor(gl_FragCoord.y));
 if(reflection>.5){
  q.y=2.*floorY-uv.y-center.y;
  q.x+=.105*(grain-.5)*(floorY-uv.y+.06);
+ q.x+=.012*sin(uv.y*110.+beat*2.);
  q.y+=.016*(grain-.5);
 }
 float r=max(length(q),.0001), a=atan(q.y,q.x);
@@ -41,7 +47,7 @@ col+=gold*(.16+.10*ray)*exp(-r*6.);
 for(int i=0;i<LAYERS;i++){
  float z=float(i)+1.-fract(phase);
  float serial=float(i)+floor(phase);
- float angle=a+serial*.61+time*.14*cos(serial);
+ float angle=a+serial*.61+time*.14*cos(serial)+elapsed*(.046*cos(serial*3.14)+.012);
  float ring=zoom*(1.04+.21*sin(serial*.84))/(z+.28);
  // The summer school and open drawings bend the same vault into
  // oscillograms and polygonal sections, without borrowing archival images.
@@ -52,9 +58,11 @@ for(int i=0;i<LAYERS;i++){
  float tooth=angle*30.55775;
  float id=floor(tooth);
  float h=hash(mod(id,192.)+serial*201.);
- float arc=sin(angle*3.+serial);
+ float arc=sin(angle*3.+serial+beat*.32);
  float alpha=smoothstep(0.,.94,z)*(1.-smoothstep(float(LAYERS)-2.,float(LAYERS),z))*(1.-end);
  vec3 metal=mix(ice,gold,smoothstep(-.3,.4,arc+burst));
+ float echo=pow(.5+.5*cos(beat-ring*11.),8.);
+ metal+=gold*echo*.62;
  float edge=stroke(d,px*1.8);
  float ticks=stroke(fract(tooth)-.5,.16)*step(0.,d)*step(d,ring*(.015+.068*h));
  float leaf=step(.12,fract(tooth))*step(d,0.)*step(-ring*(.04+h*.18),d);
@@ -63,12 +71,14 @@ for(int i=0;i<LAYERS;i++){
  col+=metal*alpha*(edge*(.38+.5*sheen)+ticks*.64+leaf*(.035+.24*sheen)*h
  +stroke(d+.03*ring,px)*step(0.,arc)*.46+.06*exp(-abs(d)*100.));
 }
-float path=q.y+.28*r+.08*sin(r*12.-time*2.)*smoothstep(0.,.3,r);
+float path=q.y+.28*r+.08*sin(r*12.-time*2.+.24*sin(beat-r*5.))*smoothstep(0.,.3,r);
 float gate=smoothstep(.0,.18,-q.x);
 col+=gold*gate*(.24*exp(-abs(path)*22.)+1.2*stroke(path,px*2.)+.44*stroke(path+.022*r,px));
+float pulse=pow(.5+.5*cos(beat+r*8.),20.);
+col+=(gold+.45)*gate*pulse*(1.8*exp(-abs(path)*126.)+.32*exp(-abs(path)*24.));
 float dust=hash(floor((a+3.15)*460.));
-col+=gold*step(.925,dust)*pow(max(0.,cos(48.*r+64.*dust-time*6.)),64.)*.6;
-col+=(gold+.26)*(.012+.008*burst+.03*end)/(r+.003);
+col+=gold*step(.925,dust)*pow(max(0.,cos(48.*r+64.*dust-time*6.-beat*1.6)),64.)*.6;
+col+=(gold+.26)*(.011+.009*glow+.008*burst+.03*end)/(r+.003);
 col+=gold*exp(-abs(q.y)*370.-abs(q.x)*7.)*.69;
 col*=mix(1.,.13+grain*.36,reflection);
 col*=smoothstep(0.,.42,coord.x+.05)*(.76+.24*cos(uv.y*5.));
@@ -87,6 +97,7 @@ export function createVault(canvas: HTMLCanvasElement, refresh: () => void) {
   const geometry = new PlaneGeometry(2, 2);
   const lite = navigator.hardwareConcurrency <= 4 || innerWidth < 760;
   const uniforms = {
+    elapsed: { value: 0 },
     time: { value: 0 },
     aspect: { value: 1 },
     px: { value: 0.001 },
@@ -100,7 +111,7 @@ export function createVault(canvas: HTMLCanvasElement, refresh: () => void) {
   scene.add(new Mesh(geometry, material));
   canvas.addEventListener("webglcontextrestored", refresh);
   return {
-    paint(t: number, w: number, h: number) {
+    paint(t: number, elapsed: number, w: number, h: number) {
       const scale = Math.min(
         devicePixelRatio,
         1.5,
@@ -111,6 +122,7 @@ export function createVault(canvas: HTMLCanvasElement, refresh: () => void) {
         canvas.height !== Math.floor(h * scale)
       )
         renderer.setSize(w * scale, h * scale, false);
+      uniforms.elapsed.value = elapsed;
       uniforms.time.value = t;
       uniforms.aspect.value = w / h;
       uniforms.px.value = 1 / canvas.height;

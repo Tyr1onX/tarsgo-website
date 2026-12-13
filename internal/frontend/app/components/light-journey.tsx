@@ -62,6 +62,8 @@ const breakthrough = ["rm-2024-east-team", "rm-2024-national-team"]
 const last = years.length + 1;
 export function LightJourney({ enlarge }: { enlarge: (year: number) => void }) {
   const root = useRef<HTMLElement>(null);
+  const [paused, setPaused] = useState(false);
+  const toggle = useRef(() => {});
   const [index, setIndex] = useState(0);
   const [fallback, setFallback] = useState(false);
   const entry = years[index - 1];
@@ -95,7 +97,39 @@ export function LightJourney({ enlarge }: { enlarge: (year: number) => void }) {
       dead = false,
       pending = false,
       frame = 0;
-    function draw() {
+    let stopped = false,
+      elapsed = 0,
+      previous = 0,
+      timer = 0,
+      progressValue = 0;
+    // Scroll and ambient ticks share one frame. Idle ticks never update React or measure scroll.
+    function paint(now: number) {
+      frame = 0;
+      clearTimeout(timer);
+      if (!active || document.hidden || !painter) return;
+      if (previous && !stopped) elapsed += Math.min(100, now - previous) / 1000;
+      previous = now;
+      painter.paint(
+        progressValue,
+        elapsed,
+        stage.clientWidth,
+        stage.clientHeight,
+      );
+      if (!stopped)
+        timer = window.setTimeout(
+          () => {
+            if (!frame) frame = requestAnimationFrame(paint);
+          },
+          stage.clientWidth < 760 ? 40 : 26,
+        );
+    }
+    toggle.current = () => {
+      stopped = !stopped;
+      previous = 0;
+      setPaused(stopped);
+      queue();
+    };
+    function draw(now: number) {
       frame = 0;
       if (!active || document.hidden) return;
       const progress = Math.max(
@@ -113,13 +147,16 @@ export function LightJourney({ enlarge }: { enlarge: (year: number) => void }) {
       const fly = Math.max(0, (Math.abs(delta) - 0.27) / 0.23);
       stage.style.setProperty("--opacity", String(1 - 0.85 * fly * fly));
       stage.style.setProperty("--depth", String(Math.sign(delta) * fly * fly));
-      painter?.paint(p, stage.clientWidth, stage.clientHeight);
+      progressValue = p;
+      paint(now);
     }
     function queue() {
-      if (active && !frame && !document.hidden)
-        frame = requestAnimationFrame(draw);
+      if (frame) cancelAnimationFrame(frame);
+      if (active && !document.hidden) frame = requestAnimationFrame(draw);
     }
     function sync() {
+      previous = 0;
+      clearTimeout(timer);
       if (motion.matches) {
         painter?.dispose();
         painter = undefined;
@@ -152,6 +189,7 @@ export function LightJourney({ enlarge }: { enlarge: (year: number) => void }) {
     document.addEventListener("visibilitychange", sync);
     return () => {
       dead = true;
+      clearTimeout(timer);
       observer.disconnect();
       cancelAnimationFrame(frame);
       painter?.dispose();
@@ -167,6 +205,11 @@ export function LightJourney({ enlarge }: { enlarge: (year: number) => void }) {
         {!fallback && <canvas aria-hidden="true" />}
         <header>
           <h1>溯光　/　团队历程</h1>
+          {!fallback && (
+            <button className="lj-pause" onClick={() => toggle.current()}>
+              {paused ? "继续光影" : "暂停光影"}
+            </button>
+          )}
           <a href="#achievements">跳过动画 · 完整档案 ↓</a>
         </header>
         <div className="lj-shot" data-year={entry?.year}>

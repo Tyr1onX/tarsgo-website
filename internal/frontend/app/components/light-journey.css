@@ -307,3 +307,8 @@
     max-height: 35svh;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .lj-pause {
+    display: none;
+  }
+}
