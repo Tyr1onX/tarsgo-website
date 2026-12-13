@@ -1,3 +1,4 @@
+import { baseName } from "./home-imprint/identity";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { createOpeningSound, type OpeningSound } from "./home-imprint/sound";
@@ -173,7 +174,7 @@ export function HomeHero() {
         }}
       />
       {phase === "imprint" && (
-        <div className="imprint-scroll" ref={scroll} tabIndex={0} aria-label="吉林大学吉甲大师双创基地 TARSGO · RoboMaster 机器人研发 · 合印·长白">
+        <div className="imprint-scroll" ref={scroll} tabIndex={0} aria-label={`${baseName} TARSGO · RoboMaster 机器人研发 · 合印·长白`}>
           <canvas ref={canvas} aria-hidden="true" />
           <span className="imprint-invitation">向下滚动</span>
         </div>

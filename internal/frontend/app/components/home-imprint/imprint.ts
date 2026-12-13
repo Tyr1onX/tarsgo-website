@@ -4,7 +4,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { landscape, leaves, lightbox, footprintOf } from "./studio";
-import { brandPlate } from "./brand";
+import { brandPlate, loadSeal } from "./brand";
 import { lens } from "./lens";
 
 import { INFANTRY_APPEARANCE_ASSETS } from "../../lib/rmuc-infantry-appearance-assets";
@@ -39,7 +39,7 @@ export function startImprint(
   const mix = T.MathUtils.lerp,
     step = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
   // Original imprint mask and final plate, matched to the parked film frame.
-  const seal = new T.TextureLoader().load("/assets/images/Home/imprint-seal-bdc275a5.png", undefined, undefined, () => {
+  const seal = loadSeal(() => {
     if (!signal.aborted) fallback();
   });
   const post = lens(renderer, seal);

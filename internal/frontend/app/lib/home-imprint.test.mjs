@@ -1,3 +1,4 @@
+import { brandPlate, loadSeal } from "../components/home-imprint/brand.ts";
 import { gunzipSync } from "node:zlib";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { INFANTRY_APPEARANCE_ASSETS } from "./rmuc-infantry-appearance-assets.ts";
@@ -6,13 +7,29 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { Group, Mesh, BoxGeometry, Scene, Vector2, Vector3 } from "three";
+import { Group, Mesh, BoxGeometry, Scene, TextureLoader, Vector2, Vector3 } from "three";
 import { footprintOf, leaves } from "../components/home-imprint/studio.ts";
 
-test("imprint uses the original approved seal texture", () => {
-  const seal = readFileSync(
-    new URL("../../../../public/assets/images/Home/imprint-seal-bdc275a5.png", import.meta.url),
-  );
+test("opening paints the approved base name", (t) => {
+  const labels = [];
+  const context = { drawImage() {}, fillRect() {}, fillText(text) { labels.push(text); } };
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  globalThis.Image = class { set src(url) { this.onload(); } };
+  const controller = new AbortController();
+  t.after(() => {
+    controller.abort();
+    delete globalThis.Image;
+    delete globalThis.document;
+  });
+  brandPlate(new Scene(), controller.signal);
+  assert.equal(labels[0], "吉林大学吉甲大师双创基地");
+});
+
+test("imprint loads the approved seal texture", (t) => {
+  const load = t.mock.method(TextureLoader.prototype, "load", () => {});
+  loadSeal(() => assert.fail("seal loading failed"));
+  const [path] = load.mock.calls[0].arguments;
+  const seal = readFileSync(new URL("../../../../public" + path, import.meta.url));
   assert.equal(
     createHash("sha256").update(seal).digest("hex"),
     "bdc275a531368e0889ac51451c3b62590059741b3001742b4ee42fef1b8c38eb",
