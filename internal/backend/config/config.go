@@ -10,14 +10,15 @@ import (
 )
 
 type Config struct {
-	App      AppConfig
-	Database DatabaseConfig
-	CORS     CORSConfig
-	Auth     AuthConfig
-	Email    EmailConfig
-	Feishu   FeishuConfig
-	Douyin   DouyinConfig
-	Source   SourceConfig
+	App              AppConfig
+	Database         DatabaseConfig
+	CORS             CORSConfig
+	Auth             AuthConfig
+	Email            EmailConfig
+	Feishu           FeishuConfig
+	Douyin           DouyinConfig
+	Source           SourceConfig
+	AttachmentMirror AttachmentMirrorConfig
 }
 
 type AppConfig struct {
@@ -72,8 +73,13 @@ type FeishuConfig struct {
 }
 
 type DouyinConfig struct {
-	ClientKey string
+	ClientKey    string
 	ClientSecret string
+}
+
+type AttachmentMirrorConfig struct {
+	URL string
+	Key string `json:"-"`
 }
 
 type SourceConfig struct {
@@ -139,7 +145,8 @@ func Load() (*Config, error) {
 			BitableAppToken:   strings.TrimSpace(os.Getenv("FEISHU_BITABLE_APP_TOKEN")),
 			BitableTableID:    strings.TrimSpace(os.Getenv("FEISHU_BITABLE_TABLE_ID")),
 		},
-		Douyin: DouyinConfig{ClientKey: strings.TrimSpace(os.Getenv("DOUYIN_CLIENT_KEY")), ClientSecret: strings.TrimSpace(os.Getenv("DOUYIN_CLIENT_SECRET"))},
+		Douyin:           DouyinConfig{ClientKey: strings.TrimSpace(os.Getenv("DOUYIN_CLIENT_KEY")), ClientSecret: strings.TrimSpace(os.Getenv("DOUYIN_CLIENT_SECRET"))},
+		AttachmentMirror: AttachmentMirrorConfig{URL: strings.TrimSpace(os.Getenv("ATTACHMENT_MIRROR_URL")), Key: strings.TrimSpace(os.Getenv("ATTACHMENT_MIRROR_KEY"))},
 		Source: SourceConfig{
 			EnvFilePath: envFilePath,
 		},

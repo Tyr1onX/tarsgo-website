@@ -2,6 +2,7 @@ package router
 
 import (
 	"encoding/hex"
+	"log"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"tarsgo-backend/service/adminuser"
 	"tarsgo-backend/service/aisalon"
 	"tarsgo-backend/service/assignment"
+	"tarsgo-backend/service/attachmentmirror"
 	"tarsgo-backend/service/auth"
 	"tarsgo-backend/service/availability"
 	"tarsgo-backend/service/cobuilderbadge"
@@ -123,6 +125,14 @@ func New(cfg *config.Config, db *gorm.DB) *gin.Engine {
 	adminUserHandler := handler.NewAdminUserHandler(adminuser.NewService(adminuser.NewRepository(db)))
 	coBuilderBadgeHandler := handler.NewCoBuilderBadgeHandler(cobuilderbadge.NewService(cobuilderbadge.NewRepository(db)))
 	assignmentService := assignment.NewService(db)
+	if cfg.AttachmentMirror.URL != "" || cfg.AttachmentMirror.Key != "" {
+		client, err := attachmentmirror.NewClient(cfg.AttachmentMirror.URL, cfg.AttachmentMirror.Key)
+		if err != nil {
+			log.Print("assignment attachment mirror disabled: invalid configuration")
+		} else {
+			assignmentService.SetDownloadMirror(client)
+		}
+	}
 	feishuHandler := handler.NewFeishuHandler(cfg.Feishu, db, assignmentService)
 	assignmentHandler := handler.NewAssignmentHandler(assignmentService, feishuHandler)
 	trainingAssessmentHandler := handler.NewTrainingAssessmentHandler(db, assignmentService)

@@ -482,12 +482,19 @@ func (h *AssignmentHandler) OpenFile(c *gin.Context) {
 		h.fail(c, err)
 		return
 	}
+	defer file.Reader.Close()
+	c.Header("Cache-Control", "private, no-store")
+	if c.Query("source") != "origin" && c.Request.Header.Get("Range") == "" {
+		if target := h.service.MirrorDownloadURL(c.Request.Context(), file, fileID); target != "" {
+			c.Header("Referrer-Policy", "no-referrer")
+			c.Redirect(http.StatusTemporaryRedirect, target)
+			return
+		}
+	}
 	filename := url.PathEscape(file.FileName)
 	c.Header("Content-Type", file.ContentType)
 	c.Header("Content-Disposition", "attachment; filename*=UTF-8''"+filename)
 	c.Header("X-Content-Type-Options", "nosniff")
-	defer file.Reader.Close()
-	c.Header("Cache-Control", "private, no-store")
 	http.ServeContent(c.Writer, c.Request, file.FileName, time.Time{}, file.Reader)
 }
 
