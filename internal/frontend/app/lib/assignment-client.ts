@@ -6,6 +6,7 @@ export interface AssignmentFile {
   contentType: string;
   size: number;
   downloadUrl: string;
+  mirrorEligible?: boolean;
 }
 
 export interface AssignmentMaterialFile {

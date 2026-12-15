@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"tarsgo-backend/service/attachmentmirror"
 	"tarsgo-backend/service/privatefile"
 )
 
@@ -95,7 +96,7 @@ func (s *assignmentFileStore) download(path, name, contentType string) (*Downloa
 		file.Close()
 		return nil, fmt.Errorf("attachment is not a regular file")
 	}
-	return &Download{FileName: name, ContentType: contentType, Reader: file, Size: info.Size()}, nil
+	return &Download{FileName: name, ContentType: contentType, Reader: file, Size: info.Size(), MirrorEntry: attachmentmirror.NewEntry(path, file.Name(), info.Size(), info.ModTime())}, nil
 }
 
 func (s *assignmentFileStore) resolve(relativePath string) (string, error) {

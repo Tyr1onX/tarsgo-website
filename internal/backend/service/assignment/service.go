@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"tarsgo-backend/model"
+	"tarsgo-backend/service/attachmentmirror"
 	"time"
 	"unicode/utf8"
 )
@@ -40,6 +41,7 @@ type Service struct {
 	now       func() time.Time
 	uploadMu  sync.Mutex
 	uploads   map[string]*uploadBatch
+	mirror    *attachmentmirror.Client
 }
 
 type Actor struct {
@@ -72,11 +74,12 @@ type ReviewInput struct {
 }
 
 type FileView struct {
-	ID          uint64 `json:"id"`
-	FileName    string `json:"fileName"`
-	ContentType string `json:"contentType"`
-	Size        int64  `json:"size"`
-	DownloadURL string `json:"downloadUrl"`
+	ID             uint64 `json:"id"`
+	FileName       string `json:"fileName"`
+	ContentType    string `json:"contentType"`
+	Size           int64  `json:"size"`
+	DownloadURL    string `json:"downloadUrl"`
+	MirrorEligible bool   `json:"mirrorEligible,omitempty"`
 }
 
 type MaterialFileView struct {
@@ -173,6 +176,7 @@ type Download struct {
 	ContentType string
 	Reader      io.ReadSeekCloser
 	Size        int64
+	MirrorEntry attachmentmirror.Entry
 }
 
 type ServiceError struct {
@@ -553,6 +557,11 @@ func (s *Service) submitPrepared(ctx context.Context, actor Actor, assignmentID 
 		}
 		return nil, internalError("提交作业失败", err)
 	}
+	if s.mirror != nil {
+		for _, path := range storedPaths {
+			s.queueMirrorFile(path)
+		}
+	}
 	return s.GetMine(ctx, actor, assignmentID)
 }
 
@@ -680,7 +689,7 @@ func (s *Service) submissionViews(ctx context.Context, submissions []model.Assig
 			IsLate: submission.IsLate, Status: "submitted", Files: make([]FileView, 0, len(filesBySubmission[submission.ID])), Reviews: make([]ReviewView, 0, len(reviewsBySubmission[submission.ID])),
 		}
 		for _, file := range filesBySubmission[submission.ID] {
-			view.Files = append(view.Files, FileView{ID: file.ID, FileName: file.FileName, ContentType: file.ContentType, Size: file.Size, DownloadURL: fmt.Sprintf("/api/assignment-files/%d", file.ID)})
+			view.Files = append(view.Files, FileView{ID: file.ID, FileName: file.FileName, ContentType: file.ContentType, Size: file.Size, DownloadURL: fmt.Sprintf("/api/assignment-files/%d", file.ID), MirrorEligible: s.mirror != nil && file.Size >= attachmentmirror.MinFileSize && file.Size <= attachmentmirror.MaxFileSize})
 		}
 		for _, review := range reviewsBySubmission[submission.ID] {
 			reviewView := ReviewView{ID: review.ID, ReviewerID: review.ReviewerID, Decision: review.Decision, Comment: review.Comment, CreatedAt: readStoredUTCWall(review.CreatedAt)}

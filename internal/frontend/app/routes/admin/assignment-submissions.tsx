@@ -278,6 +278,7 @@ export function AssignmentReview({ groupId }: { groupId: number }) {
                           <a className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--admin-border-subtle)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)] transition-colors hover:border-[var(--admin-hover-border)] hover:bg-[var(--admin-surface-hover)]" href={file.downloadUrl}>
                             <span aria-hidden="true" className="text-[var(--admin-muted)]">↗</span><span className="min-w-0 truncate">{file.fileName}</span>
                           </a>
+                          {file.mirrorEligible ? <a className="ml-1 text-xs text-[var(--admin-muted)] underline-offset-2 hover:underline" href={file.downloadUrl + "?source=origin"} title="加速节点不可用时使用原服务器">备用下载</a> : null}
                         </li>)}
                       </ul>
                     </div>
@@ -286,7 +287,7 @@ export function AssignmentReview({ groupId }: { groupId: number }) {
                       <div className="mt-2 space-y-2">
                         {member.submissions.map((submission) => <div key={submission.id} className="rounded-lg border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-subtle)] p-3">
                           <p className="text-xs text-[var(--admin-muted)]">第 {submission.attempt} 次 · {formatAssignmentDate(submission.submittedAt)}</p>
-                          <ul className="mt-2 flex flex-wrap gap-2">{submission.files.map((file) => <li key={file.id}><a className="text-sm text-[var(--admin-accent-text)] underline-offset-2 hover:underline" href={file.downloadUrl}>{file.fileName}</a></li>)}</ul>
+                          <ul className="mt-2 flex flex-wrap gap-2">{submission.files.map((file) => <li key={file.id}><a className="text-sm text-[var(--admin-accent-text)] underline-offset-2 hover:underline" href={file.downloadUrl}>{file.fileName}</a>{file.mirrorEligible ? <a className="ml-2 text-xs text-[var(--admin-muted)] hover:underline" href={file.downloadUrl + "?source=origin"}>备用下载</a> : null}</li>)}</ul>
                           {submission.reviews.map((review) => <div key={review.id} className="mt-2 border-t border-[var(--admin-border-subtle)] pt-2">
                             <p className="text-xs font-medium text-[var(--admin-text)]">{review.score} 分 · {assignmentDecisionLabel(review.decision)} · {formatAssignmentDate(review.createdAt)}</p>
                             {review.comment ? <CommunityMarkdown source={review.comment} className="mt-2 whitespace-pre-wrap text-sm" /> : null}
