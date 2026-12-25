@@ -51,6 +51,13 @@ export function HomeHero() {
     setPhase("home");
   }
 
+  function skipToTopics() {
+    enter();
+    const topics = document.getElementById("home-topics");
+    topics?.focus({ preventScroll: true });
+    topics?.scrollIntoView({ behavior: "instant" });
+  }
+
   useLayoutEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -78,7 +85,7 @@ export function HomeHero() {
   useEffect(() => {
     if (!opening) return;
     function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") enter();
+      if (event.key === "Escape" && !document.querySelector(":popover-open, nav [aria-expanded=true]")) enter();
     }
     document.addEventListener("keydown", escape);
     window.addEventListener("pagehide", silence);
@@ -120,7 +127,7 @@ export function HomeHero() {
         .then(({ startImprint }) => {
           if (signal.aborted) return;
           clearTimeout(deadline);
-          scroll.current!.focus({ preventScroll: true });
+          if (document.activeElement === document.body) scroll.current!.focus({ preventScroll: true });
           startImprint(canvas.current!, scroll.current!, signal, handoff, fallback, sound);
         })
         .catch(fallback);
@@ -181,7 +188,7 @@ export function HomeHero() {
       )}
       {opening && (
         <>
-          <button type="button" className="imprint-skip" onClick={enter}>跳过开场</button>
+          <button type="button" className="imprint-skip" onClick={skipToTopics}>跳过开场 ↓</button>
           <button
             type="button"
             className="imprint-sound"
@@ -197,6 +204,7 @@ export function HomeHero() {
           </button>
         </>
       )}
+      {phase === "home" && <button type="button" className="hero-down" onClick={skipToTopics}>浏览下方 ↓</button>}
       <div className="hero-caption" inert={opening}>
         <div className="public-home-container">
           <p>

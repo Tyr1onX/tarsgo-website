@@ -1,7 +1,7 @@
 import type { Route } from "./+types/home";
 import { useEffect, useRef, useState } from "react";
 import { Navbar } from "../components/navbar";
-import { HomeVisualNavigation } from "../components/home-visual-navigation";
+import { PublicLinks, HomeVisualNavigation } from "../components/home-visual-navigation";
 import { HomeHero } from "../components/home-hero";
 import { PublicFooter } from "../components/public-footer";
 import { buildPublicMeta } from "../lib/social-meta";
@@ -266,7 +266,7 @@ export function PublicHomePage({ page = "home", children }: { page?: PublicPage;
   return (
     <div className="public-home relative min-h-screen overflow-x-clip bg-surface-primary text-fg-primary">
       <div className="relative z-10">
-      <Navbar />
+      <Navbar><PublicLinks /></Navbar>
       <div className="public-route-content">
       {routePage === "home" ? (
         <HomeHero />
@@ -293,7 +293,11 @@ export function PublicHomePage({ page = "home", children }: { page?: PublicPage;
         </section>
       )}
 
-      {routePage === "home" ? <HomeVisualNavigation /> : null}
+      {routePage === "home" ? (
+        <div id="home-topics" tabIndex={-1}>
+          <HomeVisualNavigation />
+        </div>
+      ) : null}
 
       {children}
 

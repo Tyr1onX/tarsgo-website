@@ -580,3 +580,12 @@ test("homepage mobile view prioritizes navigation without duplicating the deskto
   assert.match(styles, /\.home-sponsor-matrix\s*\{[^}]*display: grid;/);
   assert.ok(styles.includes(".public-site-footer--compact .public-footer-main"));
 });
+
+test("opening leaves the public header available and offers a visible shortcut to both topic layouts", () => {
+  assert.match(home, /<Navbar>\s*<PublicLinks \/>\s*<\/Navbar>/);
+  assert.match(homeVisualNavigation, /popoverTarget="public-topics"/);
+  assert.doesNotMatch(heroStyles, /:has\(\.imprint-skip\)[^{]*nav|\.imprint-skip:not\(:focus-visible\)/);
+  assert.match(hero, /className="imprint-skip" onClick=\{skipToTopics\}/);
+  assert.match(hero, /getElementById\("home-topics"\)[\s\S]*?scrollIntoView/);
+  assert.match(home, /id="home-topics" tabIndex=\{-1\}>\s*<HomeVisualNavigation \/>/);
+});
