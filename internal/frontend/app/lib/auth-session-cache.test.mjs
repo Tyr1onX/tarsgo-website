@@ -296,7 +296,7 @@ test("profile updates synchronize as profile data without being announced as acc
   assert.match(updateProfileSource, /announceProfileUpdate\(data\.user\)/);
   assert.doesNotMatch(updateProfileSource, /announceAccountSessionChange\(\)/);
   assert.match(authClientSource, /type: "profile-updated"/);
-  assert.match(homeSource, /<Navbar \/>/);
+  assert.match(homeSource, /<Navbar>/);
   assert.doesNotMatch(homeSource, /getOptionalCurrentUser|subscribeAuthStateChange|subscribeAccountSessionChange/);
 });
 

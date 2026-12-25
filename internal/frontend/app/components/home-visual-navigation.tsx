@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import { homeImagePreviews } from "../data/home-image-previews";
 
 const responsiveHomeImage = (
@@ -136,6 +136,31 @@ const homeNavigationModules: HomeNavigationModule[] = [
     placement: "home-visual-card--micro",
   },
 ];
+
+const primaryTopics = new Set(["/about", "/robots", "/events-and-honors", "/team-history", "/join"]);
+const primary = homeNavigationModules.filter(({ href }) => primaryTopics.has(href));
+const more = homeNavigationModules.filter(({ href }) => !primaryTopics.has(href));
+
+export function PublicLinks() {
+  const panel = useRef<HTMLDivElement>(null);
+  return (
+    <div className="public-links">
+      {primary.map(({ title, href }) => <NavLink key={href} to={href}>{title}</NavLink>)}
+      <button type="button" popoverTarget="public-topics" aria-label="栏目导航">
+        <span className="hidden xl:inline">更多</span>
+        <span className="xl:hidden">菜单</span> ▾
+      </button>
+      <div id="public-topics" popover="auto" ref={panel}>
+        {[...primary, ...more].map(({ title, href }) => (
+          <NavLink key={href} to={href} className={primaryTopics.has(href) ? "xl:hidden" : undefined}
+            onClick={() => panel.current?.hidePopover()}>
+            {title}
+          </NavLink>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function HomeVisualCard({ module }: { module: HomeNavigationModule }) {
   const imageRef = useRef<HTMLImageElement | null>(null);

@@ -30,6 +30,7 @@ import { ThemeControl } from "./theme-control";
 import { AccountMenuActionIcon, AccountMenuIdentity, AccountSessionChoices, useAccountSessionChoices } from "./account-session-choices";
 
 type NavbarProps = {
+  children?: React.ReactNode;
   currentUser?: AuthUser | null;
   authError?: boolean;
 };
@@ -39,7 +40,7 @@ type GroupIdentityStatus =
   | { userId: number; status: "ready"; state: UserGroupConfirmationState }
   | { userId: number; status: "error" };
 
-export function Navbar({ currentUser, authError = false }: NavbarProps) {
+export function Navbar({ children, currentUser, authError = false }: NavbarProps) {
   const [observedUser, setObservedUser] = useState<AuthUser | null | undefined>(() =>
     currentUser !== undefined ? currentUser : getCachedCurrentUser() ?? (hasKnownAnonymousSession() ? null : undefined),
   );
@@ -341,6 +342,7 @@ export function Navbar({ currentUser, authError = false }: NavbarProps) {
             <SiteLogo className="h-12 sm:h-[3.375rem]" />
           </Link>
 
+          {children}
           <div className="navbar-actions">
             <ThemeControl />
 
