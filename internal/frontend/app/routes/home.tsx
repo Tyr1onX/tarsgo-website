@@ -20,6 +20,7 @@ const sponsorLogos = [
   { name: "YELITE", image: "/assets/images/Sponsors/yelite-9c169cab.webp" },
   { name: "长春纳丝精密机械有限公司", image: "/assets/images/Sponsors/nasi-precision.svg", caption: "长春纳丝\n精密机械" },
   { name: "AMASS", image: "/assets/images/Sponsors/amass-28a9de74.webp" },
+  { name: "爱安特", image: "/assets/images/Sponsors/ant-fa-a3416b0c.webp" },
   { name: "创芯工坊", image: "/assets/images/Sponsors/cxgf-1215c6ef.webp" },
   { name: "吉地智联", image: "/assets/images/Sponsors/jdzl-f2d699c5.webp" },
   { name: "嘉立创CNC", image: "/assets/images/Sponsors/jlc-5f293e37.webp" },
