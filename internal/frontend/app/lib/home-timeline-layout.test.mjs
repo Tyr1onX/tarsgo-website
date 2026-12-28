@@ -190,7 +190,7 @@ test("the about route renders the brand and group system while the robot route d
 
 test("DJI occupies the first independent row before two featured sponsors and the remaining logos", async () => {
   const sponsorSource = home.match(/const sponsorLogos = \[([\s\S]*?)\n\];/)?.[1] ?? "";
-  assert.equal((sponsorSource.match(/name: /g) ?? []).length, 11);
+  assert.equal((sponsorSource.match(/name: /g) ?? []).length, 12);
   assert.ok(sponsorSource.indexOf("YELITE") < sponsorSource.indexOf("长春纳丝精密机械有限公司"));
   assert.ok(sponsorSource.indexOf("长春纳丝精密机械有限公司") < sponsorSource.indexOf("AMASS"));
 
@@ -207,6 +207,7 @@ test("DJI occupies the first independent row before two featured sponsors and th
   const logoNames = [
     ["yelite-9c169cab.webp", "YELITE"],
     ["amass-28a9de74.webp", "AMASS"],
+    ["ant-fa-a3416b0c.webp", "爱安特"],
     ["cxgf-1215c6ef.webp", "创芯工坊"],
     ["jdzl-f2d699c5.webp", "吉地智联"],
     ["jlc-5f293e37.webp", "嘉立创CNC"],
